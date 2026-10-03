@@ -5133,6 +5133,8 @@ export type Database = {
           gestion_type: string
           id: string
           montant_cash_par_ha: number
+          montant_da_par_ha: number
+          montant_depot_initial_par_ha: number
           montant_pi_par_ha: number
           montant_total_par_ha: number
           necessite_cotitulaire: boolean
