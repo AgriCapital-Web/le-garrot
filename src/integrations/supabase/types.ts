@@ -8586,10 +8586,6 @@ export type Database = {
       }
       create_depot_initial: { Args: { _client_id: string }; Returns: string }
       current_profile_id: { Args: never; Returns: string }
-      create_depot_initial: {
-        Args: { _souscripteur_id: string }
-        Returns: string
-      }
       ensure_client_contracts: {
         Args: { _client_id: string }
         Returns: undefined
