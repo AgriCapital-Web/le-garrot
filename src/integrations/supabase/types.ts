@@ -944,10 +944,6 @@ export type Database = {
           },
         ]
       }
-      agriplan_recompute_vente: {
-        Args: { _vente_id: string }
-        Returns: undefined
-      }
       agriplan_ventes: {
         Row: {
           champ_localite: string | null
@@ -7975,6 +7971,10 @@ export type Database = {
       }
     }
     Functions: {
+      agriplan_recompute_vente: {
+        Args: { _vente_id: string }
+        Returns: undefined
+      }
       _http_wait_json: {
         Args: { max_wait?: number; req: number }
         Returns: Json
