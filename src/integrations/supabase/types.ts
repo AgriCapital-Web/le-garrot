@@ -93,6 +93,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "account_requests_departement_geo_id_fkey"
+            columns: ["departement_geo_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "account_requests_district_id_fkey"
             columns: ["district_id"]
             isOneToOne: false
@@ -100,10 +107,106 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "account_requests_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "account_requests_region_id_fkey"
             columns: ["region_id"]
             isOneToOne: false
             referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_requests_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acquisition_lots: {
+        Row: {
+          client_id: string
+          created_at: string | null
+          created_by: string | null
+          date_attribution: string | null
+          id: string
+          lot_id: string
+          notes: string | null
+          surface_ha: number | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string | null
+          created_by?: string | null
+          date_attribution?: string | null
+          id?: string
+          lot_id: string
+          notes?: string | null
+          surface_ha?: number | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          date_attribution?: string | null
+          id?: string
+          lot_id?: string
+          notes?: string | null
+          surface_ha?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acquisition_lots_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "lots_hectares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acquisitions_brouillon: {
+        Row: {
+          created_at: string | null
+          created_by: string
+          donnees: Json | null
+          etape_actuelle: number | null
+          id: string
+          offre_id: string | null
+          parcours_code: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by: string
+          donnees?: Json | null
+          etape_actuelle?: number | null
+          id?: string
+          offre_id?: string | null
+          parcours_code?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string
+          donnees?: Json | null
+          etape_actuelle?: number | null
+          id?: string
+          offre_id?: string | null
+          parcours_code?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acquisitions_brouillon_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
             referencedColumns: ["id"]
           },
         ]
@@ -1206,6 +1309,273 @@ export type Database = {
         }
         Relationships: []
       }
+      beneficiaire_attributions: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          parcelle_id: string
+          plantation_id: string | null
+          reference_acte: string | null
+          role_attribution: string
+          statut: string
+          surface_attribuee_ha: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          parcelle_id: string
+          plantation_id?: string | null
+          reference_acte?: string | null
+          role_attribution?: string
+          statut?: string
+          surface_attribuee_ha: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          parcelle_id?: string
+          plantation_id?: string | null
+          reference_acte?: string | null
+          role_attribution?: string
+          statut?: string
+          surface_attribuee_ha?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaire_attributions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_attributions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_attributions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_attributions_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_attributions_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      beneficiaire_documents: {
+        Row: {
+          categorie: string
+          client_id: string
+          created_at: string
+          created_by: string | null
+          document_type: string
+          fichier_url: string | null
+          id: string
+          libelle: string
+          metadata: Json
+          parcelle_id: string | null
+          plantation_id: string | null
+          proprietaire_id: string | null
+          source_reference: string | null
+          statut: string
+          storage_bucket: string | null
+          storage_path: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          categorie?: string
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          document_type: string
+          fichier_url?: string | null
+          id?: string
+          libelle: string
+          metadata?: Json
+          parcelle_id?: string | null
+          plantation_id?: string | null
+          proprietaire_id?: string | null
+          source_reference?: string | null
+          statut?: string
+          storage_bucket?: string | null
+          storage_path?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          categorie?: string
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          document_type?: string
+          fichier_url?: string | null
+          id?: string
+          libelle?: string
+          metadata?: Json
+          parcelle_id?: string | null
+          plantation_id?: string | null
+          proprietaire_id?: string | null
+          source_reference?: string | null
+          statut?: string
+          storage_bucket?: string | null
+          storage_path?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaire_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_documents_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_documents_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiaire_documents_proprietaire_id_fkey"
+            columns: ["proprietaire_id"]
+            isOneToOne: false
+            referencedRelation: "proprietaires_terres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campements: {
+        Row: {
+          annee: number
+          code: string | null
+          created_at: string
+          est_actif: boolean
+          id: string
+          latitude: number | null
+          longitude: number | null
+          nom: string
+          population: number | null
+          source: string
+          sous_prefecture_id: string | null
+          type: string
+          village_noyau_id: string | null
+        }
+        Insert: {
+          annee?: number
+          code?: string | null
+          created_at?: string
+          est_actif?: boolean
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          nom: string
+          population?: number | null
+          source?: string
+          sous_prefecture_id?: string | null
+          type?: string
+          village_noyau_id?: string | null
+        }
+        Update: {
+          annee?: number
+          code?: string | null
+          created_at?: string
+          est_actif?: boolean
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          nom?: string
+          population?: number | null
+          source?: string
+          sous_prefecture_id?: string | null
+          type?: string
+          village_noyau_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campements_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campements_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campements_village_noyau_id_fkey"
+            columns: ["village_noyau_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_villages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campements_village_noyau_id_fkey"
+            columns: ["village_noyau_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cartes_personnel: {
         Row: {
           code_verification: string
@@ -1283,9 +1653,992 @@ export type Database = {
           },
         ]
       }
+      client_account_provision_outbox: {
+        Row: {
+          client_id: string
+          created_at: string
+          derniere_erreur: string | null
+          id: string
+          processed_at: string | null
+          statut: string
+          tentatives: number
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          derniere_erreur?: string | null
+          id?: string
+          processed_at?: string | null
+          statut?: string
+          tentatives?: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          derniere_erreur?: string | null
+          id?: string
+          processed_at?: string | null
+          statut?: string
+          tentatives?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_account_provision_outbox_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_account_provision_outbox_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_account_provision_outbox_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      client_contracts: {
+        Row: {
+          client_id: string
+          created_at: string
+          date_signature: string | null
+          fichier_url: string | null
+          id: string
+          metadata: Json
+          observations: string | null
+          reference: string | null
+          statut: string
+          type_contrat: string
+          updated_at: string
+          valide_at: string | null
+          valide_par: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          date_signature?: string | null
+          fichier_url?: string | null
+          id?: string
+          metadata?: Json
+          observations?: string | null
+          reference?: string | null
+          statut?: string
+          type_contrat: string
+          updated_at?: string
+          valide_at?: string | null
+          valide_par?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          date_signature?: string | null
+          fichier_url?: string | null
+          id?: string
+          metadata?: Json
+          observations?: string | null
+          reference?: string | null
+          statut?: string
+          type_contrat?: string
+          updated_at?: string
+          valide_at?: string | null
+          valide_par?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_contracts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_contracts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_contracts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      client_cotitulaires_mandataires: {
+        Row: {
+          actif: boolean
+          adresse: string | null
+          civilite: string | null
+          client_id: string
+          created_at: string
+          created_by: string | null
+          date_delivrance_piece: string | null
+          date_naissance: string | null
+          departement_id: string | null
+          district_id: string | null
+          email: string | null
+          id: string
+          lien_client: string | null
+          lieu_naissance: string | null
+          nationalite: string | null
+          nom: string
+          numero_piece: string | null
+          photo_profil_url: string | null
+          piece_recto_url: string | null
+          piece_verso_url: string | null
+          prenoms: string | null
+          procuration_url: string | null
+          region_id: string | null
+          sous_prefecture_id: string | null
+          telephone: string | null
+          telephone_indicatif: string | null
+          telephone_local: string | null
+          type_piece: string | null
+          type_relation: string | null
+          updated_at: string
+          updated_by: string | null
+          village_id: string | null
+          whatsapp: string | null
+          whatsapp_indicatif: string | null
+          whatsapp_local: string | null
+        }
+        Insert: {
+          actif?: boolean
+          adresse?: string | null
+          civilite?: string | null
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          email?: string | null
+          id?: string
+          lien_client?: string | null
+          lieu_naissance?: string | null
+          nationalite?: string | null
+          nom: string
+          numero_piece?: string | null
+          photo_profil_url?: string | null
+          piece_recto_url?: string | null
+          piece_verso_url?: string | null
+          prenoms?: string | null
+          procuration_url?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          telephone?: string | null
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
+          type_piece?: string | null
+          type_relation?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          village_id?: string | null
+          whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
+        }
+        Update: {
+          actif?: boolean
+          adresse?: string | null
+          civilite?: string | null
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          email?: string | null
+          id?: string
+          lien_client?: string | null
+          lieu_naissance?: string | null
+          nationalite?: string | null
+          nom?: string
+          numero_piece?: string | null
+          photo_profil_url?: string | null
+          piece_recto_url?: string | null
+          piece_verso_url?: string | null
+          prenoms?: string | null
+          procuration_url?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          telephone?: string | null
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
+          type_piece?: string | null
+          type_relation?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          village_id?: string | null
+          whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_villages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_cotitulaires_mandataires_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_enquetes: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          niveau_detail: string
+          offre_id: string
+          parcours_code: string | null
+          reponses: Json
+          statut: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          niveau_detail?: string
+          offre_id: string
+          parcours_code?: string | null
+          reponses?: Json
+          statut?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          niveau_detail?: string
+          offre_id?: string
+          parcours_code?: string | null
+          reponses?: Json
+          statut?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_enquetes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_enquetes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_enquetes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_enquetes_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_monnaie_mouvements: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          jours_equivalents: number
+          montant: number
+          motif: string | null
+          paiement_rachats_id: string | null
+          paiement_source_id: string | null
+          taux_journalier: number
+          type_mouvement: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          jours_equivalents?: number
+          montant: number
+          motif?: string | null
+          paiement_rachats_id?: string | null
+          paiement_source_id?: string | null
+          taux_journalier: number
+          type_mouvement: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          jours_equivalents?: number
+          montant?: number
+          motif?: string | null
+          paiement_rachats_id?: string | null
+          paiement_source_id?: string | null
+          taux_journalier?: number
+          type_mouvement?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_monnaie_mouvements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_monnaie_mouvements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_monnaie_mouvements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_monnaie_mouvements_paiement_rachats_id_fkey"
+            columns: ["paiement_rachats_id"]
+            isOneToOne: false
+            referencedRelation: "paiements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_monnaie_mouvements_paiement_source_id_fkey"
+            columns: ["paiement_source_id"]
+            isOneToOne: false
+            referencedRelation: "paiements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_portal_access_codes: {
+        Row: {
+          client_id: string
+          code_hash: string
+          code_salt: string
+          created_at: string
+          failed_attempts: number
+          id: string
+          last_verified_at: string | null
+          locked_until: string | null
+          set_at: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          code_hash: string
+          code_salt: string
+          created_at?: string
+          failed_attempts?: number
+          id?: string
+          last_verified_at?: string | null
+          locked_until?: string | null
+          set_at?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          code_hash?: string
+          code_salt?: string
+          created_at?: string
+          failed_attempts?: number
+          id?: string
+          last_verified_at?: string | null
+          locked_until?: string | null
+          set_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_portal_access_codes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_portal_access_codes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_portal_access_codes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      client_portal_sessions: {
+        Row: {
+          client_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          ip_address: string | null
+          last_seen_at: string
+          revoked_at: string | null
+          token_hash: string
+          user_agent: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          ip_address?: string | null
+          last_seen_at?: string
+          revoked_at?: string | null
+          token_hash: string
+          user_agent?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          last_seen_at?: string
+          revoked_at?: string | null
+          token_hash?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_portal_sessions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_portal_sessions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_portal_sessions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          annee_contrat: number | null
+          banque_operateur: string | null
+          civilite: string | null
+          code_sp_contrat: string | null
+          commercial_id: string | null
+          compte_actif: boolean
+          contact_urgence_nom: string | null
+          contact_urgence_telephone: string | null
+          contrat_accompagnement_statut: string
+          contrat_acquisition_statut: string
+          contrat_debut_at: string | null
+          contrat_fin_at: string | null
+          created_at: string | null
+          created_by: string | null
+          date_delivrance_piece: string | null
+          date_naissance: string | null
+          departement_id: string | null
+          district_id: string | null
+          documents_valides_at: string | null
+          domicile: string | null
+          domicile_residence: string | null
+          email: string | null
+          famille_offre: string | null
+          fichier_piece_recto_url: string | null
+          fichier_piece_url: string | null
+          fichier_piece_verso_url: string | null
+          formule_code: string | null
+          formule_nom: string | null
+          id: string
+          id_unique: string | null
+          jours_contrat_total: number
+          jours_payes: number
+          jours_retard: number
+          lieu_delivrance_piece: string | null
+          lieu_naissance: string | null
+          localite: string | null
+          mensualite_montant: number | null
+          mode_paiement: string
+          montant_promo_applique: number
+          montant_total_contrat: number
+          nationalite: string | null
+          nom: string | null
+          nom_complet: string | null
+          nom_famille: string | null
+          nom_mere: string | null
+          nom_pere: string | null
+          nom_titulaire_compte: string | null
+          nombre_plantations: number | null
+          numero_compte: string | null
+          numero_contrat: string | null
+          numero_ordre_global: number | null
+          numero_piece: string | null
+          offre_id: string | null
+          paiement_initial_montant: number
+          paiement_initial_paye_at: string | null
+          paiement_personnalise: Json
+          parcelle_id: string | null
+          parcours_code: string | null
+          phase_actuelle: string
+          photo_profil_url: string | null
+          pi_paye_at: string | null
+          piece_validite_at: string | null
+          prenoms: string | null
+          prochaine_echeance: string | null
+          profession: string | null
+          promotion_id: string | null
+          proprietaire_id: string | null
+          region_id: string | null
+          sous_prefecture_id: string | null
+          statut: string | null
+          statut_global: string | null
+          statut_marital: string | null
+          taux_journalier_ha: number
+          telephone: string
+          telephone_indicatif: string | null
+          telephone_local: string | null
+          total_hectares: number | null
+          type_client: string | null
+          type_client_foncier: string | null
+          type_compte: string | null
+          type_piece: string | null
+          updated_at: string | null
+          updated_by: string | null
+          user_id: string | null
+          village_id: string | null
+          whatsapp: string | null
+          whatsapp_indicatif: string | null
+          whatsapp_local: string | null
+        }
+        Insert: {
+          annee_contrat?: number | null
+          banque_operateur?: string | null
+          civilite?: string | null
+          code_sp_contrat?: string | null
+          commercial_id?: string | null
+          compte_actif?: boolean
+          contact_urgence_nom?: string | null
+          contact_urgence_telephone?: string | null
+          contrat_accompagnement_statut?: string
+          contrat_acquisition_statut?: string
+          contrat_debut_at?: string | null
+          contrat_fin_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          documents_valides_at?: string | null
+          domicile?: string | null
+          domicile_residence?: string | null
+          email?: string | null
+          famille_offre?: string | null
+          fichier_piece_recto_url?: string | null
+          fichier_piece_url?: string | null
+          fichier_piece_verso_url?: string | null
+          formule_code?: string | null
+          formule_nom?: string | null
+          id?: string
+          id_unique?: string | null
+          jours_contrat_total?: number
+          jours_payes?: number
+          jours_retard?: number
+          lieu_delivrance_piece?: string | null
+          lieu_naissance?: string | null
+          localite?: string | null
+          mensualite_montant?: number | null
+          mode_paiement?: string
+          montant_promo_applique?: number
+          montant_total_contrat?: number
+          nationalite?: string | null
+          nom?: string | null
+          nom_complet?: string | null
+          nom_famille?: string | null
+          nom_mere?: string | null
+          nom_pere?: string | null
+          nom_titulaire_compte?: string | null
+          nombre_plantations?: number | null
+          numero_compte?: string | null
+          numero_contrat?: string | null
+          numero_ordre_global?: number | null
+          numero_piece?: string | null
+          offre_id?: string | null
+          paiement_initial_montant?: number
+          paiement_initial_paye_at?: string | null
+          paiement_personnalise?: Json
+          parcelle_id?: string | null
+          parcours_code?: string | null
+          phase_actuelle?: string
+          photo_profil_url?: string | null
+          pi_paye_at?: string | null
+          piece_validite_at?: string | null
+          prenoms?: string | null
+          prochaine_echeance?: string | null
+          profession?: string | null
+          promotion_id?: string | null
+          proprietaire_id?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string | null
+          statut_global?: string | null
+          statut_marital?: string | null
+          taux_journalier_ha?: number
+          telephone: string
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
+          total_hectares?: number | null
+          type_client?: string | null
+          type_client_foncier?: string | null
+          type_compte?: string | null
+          type_piece?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          user_id?: string | null
+          village_id?: string | null
+          whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
+        }
+        Update: {
+          annee_contrat?: number | null
+          banque_operateur?: string | null
+          civilite?: string | null
+          code_sp_contrat?: string | null
+          commercial_id?: string | null
+          compte_actif?: boolean
+          contact_urgence_nom?: string | null
+          contact_urgence_telephone?: string | null
+          contrat_accompagnement_statut?: string
+          contrat_acquisition_statut?: string
+          contrat_debut_at?: string | null
+          contrat_fin_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          documents_valides_at?: string | null
+          domicile?: string | null
+          domicile_residence?: string | null
+          email?: string | null
+          famille_offre?: string | null
+          fichier_piece_recto_url?: string | null
+          fichier_piece_url?: string | null
+          fichier_piece_verso_url?: string | null
+          formule_code?: string | null
+          formule_nom?: string | null
+          id?: string
+          id_unique?: string | null
+          jours_contrat_total?: number
+          jours_payes?: number
+          jours_retard?: number
+          lieu_delivrance_piece?: string | null
+          lieu_naissance?: string | null
+          localite?: string | null
+          mensualite_montant?: number | null
+          mode_paiement?: string
+          montant_promo_applique?: number
+          montant_total_contrat?: number
+          nationalite?: string | null
+          nom?: string | null
+          nom_complet?: string | null
+          nom_famille?: string | null
+          nom_mere?: string | null
+          nom_pere?: string | null
+          nom_titulaire_compte?: string | null
+          nombre_plantations?: number | null
+          numero_compte?: string | null
+          numero_contrat?: string | null
+          numero_ordre_global?: number | null
+          numero_piece?: string | null
+          offre_id?: string | null
+          paiement_initial_montant?: number
+          paiement_initial_paye_at?: string | null
+          paiement_personnalise?: Json
+          parcelle_id?: string | null
+          parcours_code?: string | null
+          phase_actuelle?: string
+          photo_profil_url?: string | null
+          pi_paye_at?: string | null
+          piece_validite_at?: string | null
+          prenoms?: string | null
+          prochaine_echeance?: string | null
+          profession?: string | null
+          promotion_id?: string | null
+          proprietaire_id?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string | null
+          statut_global?: string | null
+          statut_marital?: string | null
+          taux_journalier_ha?: number
+          telephone?: string
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
+          total_hectares?: number | null
+          type_client?: string | null
+          type_client_foncier?: string | null
+          type_compte?: string | null
+          type_piece?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          user_id?: string | null
+          village_id?: string | null
+          whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_commercial_id_fkey"
+            columns: ["commercial_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "clients_commercial_id_fkey"
+            columns: ["commercial_id"]
+            isOneToOne: false
+            referencedRelation: "v_portefeuille_commissions"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "clients_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_proprietaire_id_fkey"
+            columns: ["proprietaire_id"]
+            isOneToOne: false
+            referencedRelation: "proprietaires_terres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_villages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commissions: {
         Row: {
           annee_contrat: number | null
+          client_id: string | null
           created_at: string | null
           date_calcul: string | null
           date_validation: string | null
@@ -1296,7 +2649,6 @@ export type Database = {
           periode: string | null
           plantation_id: string | null
           profile_id: string | null
-          souscripteur_id: string | null
           statut: string | null
           taux_applique: number | null
           taux_commission: number | null
@@ -1305,6 +2657,7 @@ export type Database = {
         }
         Insert: {
           annee_contrat?: number | null
+          client_id?: string | null
           created_at?: string | null
           date_calcul?: string | null
           date_validation?: string | null
@@ -1315,7 +2668,6 @@ export type Database = {
           periode?: string | null
           plantation_id?: string | null
           profile_id?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           taux_applique?: number | null
           taux_commission?: number | null
@@ -1324,6 +2676,7 @@ export type Database = {
         }
         Update: {
           annee_contrat?: number | null
+          client_id?: string | null
           created_at?: string | null
           date_calcul?: string | null
           date_validation?: string | null
@@ -1334,7 +2687,6 @@ export type Database = {
           periode?: string | null
           plantation_id?: string | null
           profile_id?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           taux_applique?: number | null
           taux_commission?: number | null
@@ -1342,6 +2694,34 @@ export type Database = {
           valide_par?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "commissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "commissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "commissions_paiement_id_fkey"
+            columns: ["paiement_id"]
+            isOneToOne: false
+            referencedRelation: "paiements"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "commissions_plantation_id_fkey"
             columns: ["plantation_id"]
@@ -1410,6 +2790,7 @@ export type Database = {
           duree_ans: number | null
           fichier_convention_url: string | null
           id: string
+          nombre_lots_agricapital: number
           notes: string | null
           parcelle_id: string | null
           part_agricapital_ha: number | null
@@ -1439,6 +2820,7 @@ export type Database = {
           duree_ans?: number | null
           fichier_convention_url?: string | null
           id?: string
+          nombre_lots_agricapital?: number
           notes?: string | null
           parcelle_id?: string | null
           part_agricapital_ha?: number | null
@@ -1468,6 +2850,7 @@ export type Database = {
           duree_ans?: number | null
           fichier_convention_url?: string | null
           id?: string
+          nombre_lots_agricapital?: number
           notes?: string | null
           parcelle_id?: string | null
           part_agricapital_ha?: number | null
@@ -1509,6 +2892,13 @@ export type Database = {
             columns: ["sous_prefecture_id"]
             isOneToOne: false
             referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conventions_foncieres_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
             referencedColumns: ["id"]
           },
         ]
@@ -1612,6 +3002,13 @@ export type Database = {
             referencedRelation: "regions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "departements_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
         ]
       }
       departements_entreprise: {
@@ -1670,6 +3067,85 @@ export type Database = {
           nom?: string
         }
         Relationships: []
+      }
+      documents_acquisition: {
+        Row: {
+          categorie: string | null
+          client_id: string | null
+          code_document: string | null
+          created_at: string | null
+          fichier_url: string
+          id: string
+          metadata: Json
+          obligatoire: boolean
+          observations: string | null
+          source_contractuelle: string | null
+          statut: string | null
+          type_document: string
+          updated_at: string | null
+          uploaded_by: string | null
+          validated_at: string | null
+          validated_by: string | null
+        }
+        Insert: {
+          categorie?: string | null
+          client_id?: string | null
+          code_document?: string | null
+          created_at?: string | null
+          fichier_url: string
+          id?: string
+          metadata?: Json
+          obligatoire?: boolean
+          observations?: string | null
+          source_contractuelle?: string | null
+          statut?: string | null
+          type_document: string
+          updated_at?: string | null
+          uploaded_by?: string | null
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Update: {
+          categorie?: string | null
+          client_id?: string | null
+          code_document?: string | null
+          created_at?: string | null
+          fichier_url?: string
+          id?: string
+          metadata?: Json
+          obligatoire?: boolean
+          observations?: string | null
+          source_contractuelle?: string | null
+          statut?: string | null
+          type_document?: string
+          updated_at?: string | null
+          uploaded_by?: string | null
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_acquisition_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_acquisition_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "documents_acquisition_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
       }
       documents_convention: {
         Row: {
@@ -1833,6 +3309,13 @@ export type Database = {
             referencedRelation: "sous_prefectures"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "domaines_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
         ]
       }
       equipes: {
@@ -1878,6 +3361,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "equipes_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "equipes_responsable_id_fkey"
             columns: ["responsable_id"]
             isOneToOne: false
@@ -1887,6 +3377,414 @@ export type Database = {
           {
             foreignKeyName: "equipes_superviseur_id_fkey"
             columns: ["superviseur_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_associate_transactions: {
+        Row: {
+          associate_id: string
+          created_at: string
+          id: string
+          movement_type: string
+          notes: string | null
+          transaction_id: string
+        }
+        Insert: {
+          associate_id: string
+          created_at?: string
+          id?: string
+          movement_type: string
+          notes?: string | null
+          transaction_id: string
+        }
+        Update: {
+          associate_id?: string
+          created_at?: string
+          id?: string
+          movement_type?: string
+          notes?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_associate_transactions_associate_id_fkey"
+            columns: ["associate_id"]
+            isOneToOne: false
+            referencedRelation: "finance_associates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_associate_transactions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_associates: {
+        Row: {
+          active: boolean
+          created_at: string
+          full_name: string
+          id: string
+          notes: string | null
+          profile_id: string | null
+          role_label: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          full_name: string
+          id?: string
+          notes?: string | null
+          profile_id?: string | null
+          role_label?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          full_name?: string
+          id?: string
+          notes?: string | null
+          profile_id?: string | null
+          role_label?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_associates_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_expenses: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          description: string | null
+          expense_category: string
+          id: string
+          is_direct_cost: boolean
+          plantation_id: string | null
+          profile_id: string | null
+          supplier_name: string | null
+          transaction_id: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          expense_category: string
+          id?: string
+          is_direct_cost?: boolean
+          plantation_id?: string | null
+          profile_id?: string | null
+          supplier_name?: string | null
+          transaction_id: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          expense_category?: string
+          id?: string
+          is_direct_cost?: boolean
+          plantation_id?: string | null
+          profile_id?: string | null
+          supplier_name?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_expenses_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_payroll_items: {
+        Row: {
+          base_salary: number
+          bonuses: number
+          commissions: number
+          created_at: string
+          deductions: number
+          id: string
+          net_salary: number | null
+          payroll_run_id: string
+          profile_id: string
+          status: string
+          transaction_id: string | null
+        }
+        Insert: {
+          base_salary?: number
+          bonuses?: number
+          commissions?: number
+          created_at?: string
+          deductions?: number
+          id?: string
+          net_salary?: number | null
+          payroll_run_id: string
+          profile_id: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Update: {
+          base_salary?: number
+          bonuses?: number
+          commissions?: number
+          created_at?: string
+          deductions?: number
+          id?: string
+          net_salary?: number | null
+          payroll_run_id?: string
+          profile_id?: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_payroll_items_payroll_run_id_fkey"
+            columns: ["payroll_run_id"]
+            isOneToOne: false
+            referencedRelation: "finance_payroll_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payroll_items_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payroll_items_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_payroll_runs: {
+        Row: {
+          created_by: string | null
+          generated_at: string
+          id: string
+          notes: string | null
+          paid_at: string | null
+          period_end: string
+          period_start: string
+          status: string
+          validated_at: string | null
+        }
+        Insert: {
+          created_by?: string | null
+          generated_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          period_end: string
+          period_start: string
+          status?: string
+          validated_at?: string | null
+        }
+        Update: {
+          created_by?: string | null
+          generated_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          period_end?: string
+          period_start?: string
+          status?: string
+          validated_at?: string | null
+        }
+        Relationships: []
+      }
+      finance_salary_profiles: {
+        Row: {
+          active: boolean
+          base_salary: number
+          created_at: string
+          effective_from: string
+          id: string
+          notes: string | null
+          pay_day: number
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          base_salary?: number
+          created_at?: string
+          effective_from?: string
+          id?: string
+          notes?: string | null
+          pay_day?: number
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          base_salary?: number
+          created_at?: string
+          effective_from?: string
+          id?: string
+          notes?: string | null
+          pay_day?: number
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_salary_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_transactions: {
+        Row: {
+          amount: number
+          category: string
+          client_id: string | null
+          created_at: string
+          created_by: string | null
+          direction: string
+          id: string
+          label: string
+          notes: string | null
+          payment_method: string | null
+          plantation_id: string | null
+          profile_id: string | null
+          reference: string | null
+          source_id: string | null
+          source_type: string | null
+          status: string
+          transaction_date: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          direction: string
+          id?: string
+          label: string
+          notes?: string | null
+          payment_method?: string | null
+          plantation_id?: string | null
+          profile_id?: string | null
+          reference?: string | null
+          source_id?: string | null
+          source_type?: string | null
+          status?: string
+          transaction_date?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          id?: string
+          label?: string
+          notes?: string | null
+          payment_method?: string | null
+          plantation_id?: string | null
+          profile_id?: string | null
+          reference?: string | null
+          source_id?: string | null
+          source_type?: string | null
+          status?: string
+          transaction_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_transactions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1935,51 +3833,58 @@ export type Database = {
       historique_actions: {
         Row: {
           action: string
+          client_id: string | null
           created_at: string
           details: Json | null
           entity_id: string | null
           entity_type: string | null
           id: string
-          souscripteur_id: string | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
           action: string
+          client_id?: string | null
           created_at?: string
           details?: Json | null
           entity_id?: string | null
           entity_type?: string | null
           id?: string
-          souscripteur_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           action?: string
+          client_id?: string | null
           created_at?: string
           details?: Json | null
           entity_id?: string | null
           entity_type?: string | null
           id?: string
-          souscripteur_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "historique_actions_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "historique_actions_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "historique_actions_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "historique_actions_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "historique_actions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
           },
           {
             foreignKeyName: "historique_actions_user_id_fkey"
@@ -2034,45 +3939,101 @@ export type Database = {
       }
       interventions_techniques: {
         Row: {
+          agent_technique_id: string | null
+          client_id: string | null
           cout: number | null
           created_at: string
           date_intervention: string
+          densite_plants: number | null
           id: string
+          nombre_plants_prevus: number | null
+          nombre_plants_realises: number | null
+          nombre_plants_remplaces: number | null
           observations: string | null
+          parcelle_id: string | null
           plantation_id: string | null
           recommandations: string | null
           statut: string
-          technicien_id: string | null
+          ticket_id: string | null
           type_intervention: string
           updated_at: string
         }
         Insert: {
+          agent_technique_id?: string | null
+          client_id?: string | null
           cout?: number | null
           created_at?: string
           date_intervention?: string
+          densite_plants?: number | null
           id?: string
+          nombre_plants_prevus?: number | null
+          nombre_plants_realises?: number | null
+          nombre_plants_remplaces?: number | null
           observations?: string | null
+          parcelle_id?: string | null
           plantation_id?: string | null
           recommandations?: string | null
           statut?: string
-          technicien_id?: string | null
+          ticket_id?: string | null
           type_intervention?: string
           updated_at?: string
         }
         Update: {
+          agent_technique_id?: string | null
+          client_id?: string | null
           cout?: number | null
           created_at?: string
           date_intervention?: string
+          densite_plants?: number | null
           id?: string
+          nombre_plants_prevus?: number | null
+          nombre_plants_realises?: number | null
+          nombre_plants_remplaces?: number | null
           observations?: string | null
+          parcelle_id?: string | null
           plantation_id?: string | null
           recommandations?: string | null
           statut?: string
-          technicien_id?: string | null
+          ticket_id?: string | null
           type_intervention?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "interventions_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "interventions_techniques_plantation_id_fkey"
             columns: ["plantation_id"]
@@ -2081,10 +4042,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "interventions_techniques_technicien_id_fkey"
-            columns: ["technicien_id"]
+            foreignKeyName: "interventions_techniques_ticket_id_fkey"
+            columns: ["ticket_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "tickets_techniques"
             referencedColumns: ["id"]
           },
         ]
@@ -2228,6 +4189,7 @@ export type Database = {
       leads: {
         Row: {
           assigned_to: string | null
+          client_id: string | null
           commentaire: string | null
           converti_at: string | null
           created_at: string
@@ -2235,7 +4197,9 @@ export type Database = {
           creneau_prefere: string | null
           date_contact_souhaitee: string | null
           delai_demarrage: string | null
+          departement_id: string | null
           dispose_terrain: boolean
+          district_id: string | null
           email: string | null
           est_diaspora: boolean
           id: string
@@ -2245,19 +4209,22 @@ export type Database = {
           pays_diaspora: string | null
           prenoms: string
           prochaine_relance_at: string | null
+          region_id: string | null
           region_residence: string
           source: string
-          souscripteur_id: string | null
+          sous_prefecture_id: string | null
           statut: string
           superficie_a_valoriser_ha: number | null
           superficie_disponible_ha: number | null
           superficie_souhaitee_ha: number | null
           telephone: string
           updated_at: string
+          village_id: string | null
           whatsapp: string | null
         }
         Insert: {
           assigned_to?: string | null
+          client_id?: string | null
           commentaire?: string | null
           converti_at?: string | null
           created_at?: string
@@ -2265,7 +4232,9 @@ export type Database = {
           creneau_prefere?: string | null
           date_contact_souhaitee?: string | null
           delai_demarrage?: string | null
+          departement_id?: string | null
           dispose_terrain?: boolean
+          district_id?: string | null
           email?: string | null
           est_diaspora?: boolean
           id?: string
@@ -2275,19 +4244,22 @@ export type Database = {
           pays_diaspora?: string | null
           prenoms: string
           prochaine_relance_at?: string | null
+          region_id?: string | null
           region_residence: string
           source?: string
-          souscripteur_id?: string | null
+          sous_prefecture_id?: string | null
           statut?: string
           superficie_a_valoriser_ha?: number | null
           superficie_disponible_ha?: number | null
           superficie_souhaitee_ha?: number | null
           telephone: string
           updated_at?: string
+          village_id?: string | null
           whatsapp?: string | null
         }
         Update: {
           assigned_to?: string | null
+          client_id?: string | null
           commentaire?: string | null
           converti_at?: string | null
           created_at?: string
@@ -2295,7 +4267,9 @@ export type Database = {
           creneau_prefere?: string | null
           date_contact_souhaitee?: string | null
           delai_demarrage?: string | null
+          departement_id?: string | null
           dispose_terrain?: boolean
+          district_id?: string | null
           email?: string | null
           est_diaspora?: boolean
           id?: string
@@ -2305,31 +4279,110 @@ export type Database = {
           pays_diaspora?: string | null
           prenoms?: string
           prochaine_relance_at?: string | null
+          region_id?: string | null
           region_residence?: string
           source?: string
-          souscripteur_id?: string | null
+          sous_prefecture_id?: string | null
           statut?: string
           superficie_a_valoriser_ha?: number | null
           superficie_disponible_ha?: number | null
           superficie_souhaitee_ha?: number | null
           telephone?: string
           updated_at?: string
+          village_id?: string | null
           whatsapp?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "leads_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "leads_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "leads_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "leads_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "leads_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "leads_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_villages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2338,6 +4391,7 @@ export type Database = {
           centroid_lat: number | null
           centroid_lng: number | null
           certifie_geometre: boolean | null
+          client_id: string | null
           convention_id: string | null
           created_at: string | null
           created_by: string | null
@@ -2351,7 +4405,6 @@ export type Database = {
           parcelle_id: string | null
           polygone_gps: Json | null
           reference: string | null
-          souscripteur_id: string | null
           statut: string | null
           surface_ha: number | null
           updated_at: string | null
@@ -2360,6 +4413,7 @@ export type Database = {
           centroid_lat?: number | null
           centroid_lng?: number | null
           certifie_geometre?: boolean | null
+          client_id?: string | null
           convention_id?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -2373,7 +4427,6 @@ export type Database = {
           parcelle_id?: string | null
           polygone_gps?: Json | null
           reference?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           surface_ha?: number | null
           updated_at?: string | null
@@ -2382,6 +4435,7 @@ export type Database = {
           centroid_lat?: number | null
           centroid_lng?: number | null
           certifie_geometre?: boolean | null
+          client_id?: string | null
           convention_id?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -2395,12 +4449,32 @@ export type Database = {
           parcelle_id?: string | null
           polygone_gps?: Json | null
           reference?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           surface_ha?: number | null
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "lots_hectares_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lots_hectares_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "lots_hectares_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
           {
             foreignKeyName: "lots_hectares_convention_id_fkey"
             columns: ["convention_id"]
@@ -2415,19 +4489,384 @@ export type Database = {
             referencedRelation: "parcelles"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      notification_automations: {
+        Row: {
+          actif: boolean
+          canal: string
+          code: string
+          conditions: Json
+          contenu: string
+          cooldown_minutes: number
+          created_at: string
+          created_by: string | null
+          criteres: Json
+          derniere_execution_at: string | null
+          description: string | null
+          evenement: string
+          id: string
+          nom: string
+          sujet: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          actif?: boolean
+          canal?: string
+          code: string
+          conditions?: Json
+          contenu: string
+          cooldown_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          criteres?: Json
+          derniere_execution_at?: string | null
+          description?: string | null
+          evenement: string
+          id?: string
+          nom: string
+          sujet?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          actif?: boolean
+          canal?: string
+          code?: string
+          conditions?: Json
+          contenu?: string
+          cooldown_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          criteres?: Json
+          derniere_execution_at?: string | null
+          description?: string | null
+          evenement?: string
+          id?: string
+          nom?: string
+          sujet?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
           {
-            foreignKeyName: "lots_hectares_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "notification_automations_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lots_hectares_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "notification_automations_updated_by_fkey"
+            columns: ["updated_by"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_campaigns: {
+        Row: {
+          canal: string
+          contenu: string
+          created_at: string
+          created_by: string | null
+          criteres: Json
+          demarre_le: string | null
+          description: string | null
+          id: string
+          nom: string
+          programme_le: string | null
+          segment_id: string | null
+          statut: string
+          sujet: string | null
+          termine_le: string | null
+          total_destinataires: number
+          total_echecs: number
+          total_envoyes: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          canal?: string
+          contenu: string
+          created_at?: string
+          created_by?: string | null
+          criteres?: Json
+          demarre_le?: string | null
+          description?: string | null
+          id?: string
+          nom: string
+          programme_le?: string | null
+          segment_id?: string | null
+          statut?: string
+          sujet?: string | null
+          termine_le?: string | null
+          total_destinataires?: number
+          total_echecs?: number
+          total_envoyes?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          canal?: string
+          contenu?: string
+          created_at?: string
+          created_by?: string | null
+          criteres?: Json
+          demarre_le?: string | null
+          description?: string | null
+          id?: string
+          nom?: string
+          programme_le?: string | null
+          segment_id?: string | null
+          statut?: string
+          sujet?: string | null
+          termine_le?: string | null
+          total_destinataires?: number
+          total_echecs?: number
+          total_envoyes?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "notification_segments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_cron_state: {
+        Row: {
+          id: boolean
+          last_run_at: string | null
+        }
+        Insert: {
+          id?: boolean
+          last_run_at?: string | null
+        }
+        Update: {
+          id?: boolean
+          last_run_at?: string | null
+        }
+        Relationships: []
+      }
+      notification_deliveries: {
+        Row: {
+          automation_id: string | null
+          campaign_id: string | null
+          canal: string
+          contenu: string | null
+          created_at: string
+          dedupe_key: string
+          erreur: string | null
+          fournisseur: string | null
+          id: string
+          metadata: Json
+          provider_message_id: string | null
+          recipient_email: string | null
+          recipient_name: string | null
+          recipient_phone: string | null
+          sent_at: string | null
+          source_id: string | null
+          source_type: string | null
+          statut: string
+          user_id: string | null
+        }
+        Insert: {
+          automation_id?: string | null
+          campaign_id?: string | null
+          canal: string
+          contenu?: string | null
+          created_at?: string
+          dedupe_key: string
+          erreur?: string | null
+          fournisseur?: string | null
+          id?: string
+          metadata?: Json
+          provider_message_id?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          sent_at?: string | null
+          source_id?: string | null
+          source_type?: string | null
+          statut?: string
+          user_id?: string | null
+        }
+        Update: {
+          automation_id?: string | null
+          campaign_id?: string | null
+          canal?: string
+          contenu?: string | null
+          created_at?: string
+          dedupe_key?: string
+          erreur?: string | null
+          fournisseur?: string | null
+          id?: string
+          metadata?: Json
+          provider_message_id?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          sent_at?: string | null
+          source_id?: string | null
+          source_type?: string | null
+          statut?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_deliveries_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "notification_automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_deliveries_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "notification_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_event_outbox: {
+        Row: {
+          context: Json
+          created_at: string
+          derniere_erreur: string | null
+          event_code: string
+          id: string
+          processed_at: string | null
+          statut: string
+          tentatives: number
+        }
+        Insert: {
+          context?: Json
+          created_at?: string
+          derniere_erreur?: string | null
+          event_code: string
+          id?: string
+          processed_at?: string | null
+          statut?: string
+          tentatives?: number
+        }
+        Update: {
+          context?: Json
+          created_at?: string
+          derniere_erreur?: string | null
+          event_code?: string
+          id?: string
+          processed_at?: string | null
+          statut?: string
+          tentatives?: number
+        }
+        Relationships: []
+      }
+      notification_provider_events: {
+        Row: {
+          canal: string | null
+          created_at: string
+          event_type: string
+          fournisseur: string
+          id: string
+          payload: Json
+          processed: boolean
+          provider_message_id: string | null
+        }
+        Insert: {
+          canal?: string | null
+          created_at?: string
+          event_type: string
+          fournisseur: string
+          id?: string
+          payload?: Json
+          processed?: boolean
+          provider_message_id?: string | null
+        }
+        Update: {
+          canal?: string | null
+          created_at?: string
+          event_type?: string
+          fournisseur?: string
+          id?: string
+          payload?: Json
+          processed?: boolean
+          provider_message_id?: string | null
+        }
+        Relationships: []
+      }
+      notification_segments: {
+        Row: {
+          actif: boolean
+          code: string
+          created_at: string
+          created_by: string | null
+          criteres: Json
+          description: string | null
+          id: string
+          nom: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          actif?: boolean
+          code: string
+          created_at?: string
+          created_by?: string | null
+          criteres?: Json
+          description?: string | null
+          id?: string
+          nom: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          actif?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          criteres?: Json
+          description?: string | null
+          id?: string
+          nom?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_segments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_segments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2486,6 +4925,7 @@ export type Database = {
         Row: {
           created_at: string | null
           data: Json | null
+          dedupe_key: string | null
           id: string
           message: string
           read: boolean | null
@@ -2497,6 +4937,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           data?: Json | null
+          dedupe_key?: string | null
           id?: string
           message: string
           read?: boolean | null
@@ -2508,6 +4949,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           data?: Json | null
+          dedupe_key?: string | null
           id?: string
           message?: string
           read?: boolean | null
@@ -2518,11 +4960,166 @@ export type Database = {
         }
         Relationships: []
       }
+      offre_formulaire_contrats: {
+        Row: {
+          actif: boolean
+          condition: Json
+          created_at: string
+          id: string
+          obligatoire: boolean
+          offre_id: string
+          source_document: string | null
+          type_contrat: string
+          updated_at: string
+        }
+        Insert: {
+          actif?: boolean
+          condition?: Json
+          created_at?: string
+          id?: string
+          obligatoire?: boolean
+          offre_id: string
+          source_document?: string | null
+          type_contrat: string
+          updated_at?: string
+        }
+        Update: {
+          actif?: boolean
+          condition?: Json
+          created_at?: string
+          id?: string
+          obligatoire?: boolean
+          offre_id?: string
+          source_document?: string | null
+          type_contrat?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offre_formulaire_contrats_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offre_formulaire_documents: {
+        Row: {
+          actif: boolean
+          categorie: string | null
+          code: string
+          condition: Json
+          created_at: string
+          formats: string[]
+          id: string
+          libelle: string
+          max_mb: number
+          obligatoire: boolean
+          offre_id: string
+          ordre: number
+          source_contractuelle: string | null
+          updated_at: string
+        }
+        Insert: {
+          actif?: boolean
+          categorie?: string | null
+          code: string
+          condition?: Json
+          created_at?: string
+          formats?: string[]
+          id?: string
+          libelle: string
+          max_mb?: number
+          obligatoire?: boolean
+          offre_id: string
+          ordre?: number
+          source_contractuelle?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actif?: boolean
+          categorie?: string | null
+          code?: string
+          condition?: Json
+          created_at?: string
+          formats?: string[]
+          id?: string
+          libelle?: string
+          max_mb?: number
+          obligatoire?: boolean
+          offre_id?: string
+          ordre?: number
+          source_contractuelle?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offre_formulaire_documents_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offre_formulaire_etapes: {
+        Row: {
+          actif: boolean
+          code: string
+          configuration: Json
+          created_at: string
+          description: string | null
+          id: string
+          obligatoire: boolean
+          offre_id: string
+          ordre: number
+          titre: string
+          updated_at: string
+        }
+        Insert: {
+          actif?: boolean
+          code: string
+          configuration?: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          obligatoire?: boolean
+          offre_id: string
+          ordre: number
+          titre: string
+          updated_at?: string
+        }
+        Update: {
+          actif?: boolean
+          code?: string
+          configuration?: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          obligatoire?: boolean
+          offre_id?: string
+          ordre?: number
+          titre?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offre_formulaire_etapes_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offres: {
         Row: {
           actif: boolean | null
           avantages: Json | null
           code: string
+          contrat_accompagnement_requis: boolean
+          contrat_acquisition_requis: boolean
           contribution_mensuelle_par_ha: number
           couleur: string | null
           created_at: string | null
@@ -2530,14 +5127,23 @@ export type Database = {
           duree_installation_mois: number
           duree_paiement_mois: number
           duree_production_ans: number
+          famille_offre: string | null
+          formule_code: string | null
+          formule_nom: string | null
           gestion_type: string
           id: string
           montant_cash_par_ha: number
           montant_da_par_ha: number
           montant_depot_initial_par_ha: number
+          montant_pi_par_ha: number
           montant_total_par_ha: number
+          necessite_cotitulaire: boolean
+          necessite_foncier_client: boolean
           nom: string
           ordre: number | null
+          paiement_apres_trouaison_par_ha: number | null
+          paiement_signature_par_ha: number | null
+          parcours_code: string | null
           pourcentage_revenus_reverses: number
           redevance_production_par_ha_an: number
           tranches_paiement: Json
@@ -2548,6 +5154,8 @@ export type Database = {
           actif?: boolean | null
           avantages?: Json | null
           code: string
+          contrat_accompagnement_requis?: boolean
+          contrat_acquisition_requis?: boolean
           contribution_mensuelle_par_ha?: number
           couleur?: string | null
           created_at?: string | null
@@ -2555,14 +5163,23 @@ export type Database = {
           duree_installation_mois?: number
           duree_paiement_mois?: number
           duree_production_ans?: number
+          famille_offre?: string | null
+          formule_code?: string | null
+          formule_nom?: string | null
           gestion_type?: string
           id?: string
           montant_cash_par_ha?: number
+          montant_pi_par_ha?: number
           montant_da_par_ha?: number
           montant_depot_initial_par_ha?: number
           montant_total_par_ha?: number
+          necessite_cotitulaire?: boolean
+          necessite_foncier_client?: boolean
           nom: string
           ordre?: number | null
+          paiement_apres_trouaison_par_ha?: number | null
+          paiement_signature_par_ha?: number | null
+          parcours_code?: string | null
           pourcentage_revenus_reverses?: number
           redevance_production_par_ha_an?: number
           tranches_paiement?: Json
@@ -2573,6 +5190,8 @@ export type Database = {
           actif?: boolean | null
           avantages?: Json | null
           code?: string
+          contrat_accompagnement_requis?: boolean
+          contrat_acquisition_requis?: boolean
           contribution_mensuelle_par_ha?: number
           couleur?: string | null
           created_at?: string | null
@@ -2580,14 +5199,23 @@ export type Database = {
           duree_installation_mois?: number
           duree_paiement_mois?: number
           duree_production_ans?: number
+          famille_offre?: string | null
+          formule_code?: string | null
+          formule_nom?: string | null
           gestion_type?: string
           id?: string
           montant_cash_par_ha?: number
+          montant_pi_par_ha?: number
           montant_da_par_ha?: number
           montant_depot_initial_par_ha?: number
           montant_total_par_ha?: number
+          necessite_cotitulaire?: boolean
+          necessite_foncier_client?: boolean
           nom?: string
           ordre?: number | null
+          paiement_apres_trouaison_par_ha?: number | null
+          paiement_signature_par_ha?: number | null
+          parcours_code?: string | null
           pourcentage_revenus_reverses?: number
           redevance_production_par_ha_an?: number
           tranches_paiement?: Json
@@ -2628,11 +5256,9 @@ export type Database = {
       }
       paiements: {
         Row: {
-          agriplan_client_id: string | null
-          agriplan_echeance_id: string | null
-          agriplan_vente_id: string | null
           annee: number | null
           cancelled_at: string | null
+          client_id: string | null
           created_at: string | null
           created_by: string | null
           date_echeance: string | null
@@ -2640,6 +5266,7 @@ export type Database = {
           date_upload_preuve: string | null
           date_validation: string | null
           est_depot_initial: boolean
+          est_paiement_initial: boolean
           fichier_preuve_url: string | null
           id: string
           id_transaction: string | null
@@ -2665,7 +5292,6 @@ export type Database = {
           refund_reason: string | null
           refund_requested_at: string | null
           refunded_at: string | null
-          souscripteur_id: string | null
           statut: string | null
           type_paiement: string | null
           type_preuve: string | null
@@ -2673,11 +5299,9 @@ export type Database = {
           valide_par: string | null
         }
         Insert: {
-          agriplan_client_id?: string | null
-          agriplan_echeance_id?: string | null
-          agriplan_vente_id?: string | null
           annee?: number | null
           cancelled_at?: string | null
+          client_id?: string | null
           created_at?: string | null
           created_by?: string | null
           date_echeance?: string | null
@@ -2685,6 +5309,7 @@ export type Database = {
           date_upload_preuve?: string | null
           date_validation?: string | null
           est_depot_initial?: boolean
+          est_paiement_initial?: boolean
           fichier_preuve_url?: string | null
           id?: string
           id_transaction?: string | null
@@ -2710,7 +5335,6 @@ export type Database = {
           refund_reason?: string | null
           refund_requested_at?: string | null
           refunded_at?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           type_paiement?: string | null
           type_preuve?: string | null
@@ -2718,11 +5342,9 @@ export type Database = {
           valide_par?: string | null
         }
         Update: {
-          agriplan_client_id?: string | null
-          agriplan_echeance_id?: string | null
-          agriplan_vente_id?: string | null
           annee?: number | null
           cancelled_at?: string | null
+          client_id?: string | null
           created_at?: string | null
           created_by?: string | null
           date_echeance?: string | null
@@ -2730,6 +5352,7 @@ export type Database = {
           date_upload_preuve?: string | null
           date_validation?: string | null
           est_depot_initial?: boolean
+          est_paiement_initial?: boolean
           fichier_preuve_url?: string | null
           id?: string
           id_transaction?: string | null
@@ -2755,7 +5378,6 @@ export type Database = {
           refund_reason?: string | null
           refund_requested_at?: string | null
           refunded_at?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           type_paiement?: string | null
           type_preuve?: string | null
@@ -2764,25 +5386,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "paiements_agriplan_client_id_fkey"
-            columns: ["agriplan_client_id"]
+            foreignKeyName: "paiements_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "agriplan_clients"
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "paiements_agriplan_echeance_id_fkey"
-            columns: ["agriplan_echeance_id"]
+            foreignKeyName: "paiements_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "agriplan_echeances"
-            referencedColumns: ["id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
           },
           {
-            foreignKeyName: "paiements_agriplan_vente_id_fkey"
-            columns: ["agriplan_vente_id"]
+            foreignKeyName: "paiements_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "agriplan_ventes"
-            referencedColumns: ["id"]
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
           },
           {
             foreignKeyName: "paiements_plantation_id_fkey"
@@ -2790,20 +5412,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plantations"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "paiements_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
-            isOneToOne: false
-            referencedRelation: "souscripteurs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "paiements_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
-            isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
           },
         ]
       }
@@ -2822,8 +5430,14 @@ export type Database = {
           id_unique: string | null
           localisation_gps_lat: number | null
           localisation_gps_lng: number | null
+          mode_surface: string
           nom: string | null
           notes: string | null
+          plantation_date_activation: string | null
+          plantation_densite_plants: number | null
+          plantation_partagee_activee: boolean
+          plantation_surface_cible_ha: number | null
+          plantation_type_culture: string | null
           polygone_gps: Json | null
           proprietaire_id: string | null
           reference_convention: string | null
@@ -2853,8 +5467,14 @@ export type Database = {
           id_unique?: string | null
           localisation_gps_lat?: number | null
           localisation_gps_lng?: number | null
+          mode_surface?: string
           nom?: string | null
           notes?: string | null
+          plantation_date_activation?: string | null
+          plantation_densite_plants?: number | null
+          plantation_partagee_activee?: boolean
+          plantation_surface_cible_ha?: number | null
+          plantation_type_culture?: string | null
           polygone_gps?: Json | null
           proprietaire_id?: string | null
           reference_convention?: string | null
@@ -2884,8 +5504,14 @@ export type Database = {
           id_unique?: string | null
           localisation_gps_lat?: number | null
           localisation_gps_lng?: number | null
+          mode_surface?: string
           nom?: string | null
           notes?: string | null
+          plantation_date_activation?: string | null
+          plantation_densite_plants?: number | null
+          plantation_partagee_activee?: boolean
+          plantation_surface_cible_ha?: number | null
+          plantation_type_culture?: string | null
           polygone_gps?: Json | null
           proprietaire_id?: string | null
           reference_convention?: string | null
@@ -2917,10 +5543,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "parcelles_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "parcelles_district_id_fkey"
             columns: ["district_id"]
             isOneToOne: false
             referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parcelles_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
             referencedColumns: ["id"]
           },
           {
@@ -2945,10 +5585,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "parcelles_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "parcelles_sous_prefecture_id_fkey"
             columns: ["sous_prefecture_id"]
             isOneToOne: false
             referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parcelles_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
             referencedColumns: ["id"]
           },
         ]
@@ -3007,19 +5661,116 @@ export type Database = {
           },
         ]
       }
+      plantation_activations: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          date_activation: string
+          id: string
+          lot_id: string
+          notes: string | null
+          parcelle_id: string
+          proprietaire_id: string
+          statut: string
+          surface_client_ha: number
+          surface_proprietaire_ha: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          date_activation?: string
+          id?: string
+          lot_id: string
+          notes?: string | null
+          parcelle_id: string
+          proprietaire_id: string
+          statut?: string
+          surface_client_ha: number
+          surface_proprietaire_ha: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          date_activation?: string
+          id?: string
+          lot_id?: string
+          notes?: string | null
+          parcelle_id?: string
+          proprietaire_id?: string
+          statut?: string
+          surface_client_ha?: number
+          surface_proprietaire_ha?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plantation_activations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantation_activations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "plantation_activations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "plantation_activations_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: true
+            referencedRelation: "lots_hectares"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantation_activations_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantation_activations_proprietaire_id_fkey"
+            columns: ["proprietaire_id"]
+            isOneToOne: false
+            referencedRelation: "proprietaires_terres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plantations: {
         Row: {
+          activation_id: string | null
           age_plants: number | null
           alerte_non_paiement: boolean | null
           alerte_visite_retard: boolean | null
           altitude: number | null
           chef_village_nom: string | null
           chef_village_telephone: string | null
+          client_id: string
           created_at: string | null
           created_by: string | null
           date_activation: string | null
           date_plantation: string | null
           date_signature_contrat: string | null
+          densite_cible: number
           densite_plants: number | null
           departement_id: string | null
           derniere_visite: string | null
@@ -3035,23 +5786,28 @@ export type Database = {
           localite: string | null
           longitude: number | null
           montant_contribution_mensuelle: number | null
-          montant_da: number | null
-          montant_da_paye: number | null
+          montant_pi: number | null
+          montant_pi_paye: number | null
           nom: string | null
           nom_plantation: string | null
           nombre_plants: number | null
+          nombre_plants_mis_en_terre: number | null
+          nombre_plants_prevus: number | null
+          nombre_plants_remplaces: number
           notes: string | null
           notes_internes: string | null
           parcelle_id: string | null
           polygone_gps: Json | null
           prochaine_visite: string | null
           region_id: string | null
+          role_attribution: string
           sous_prefecture_id: string | null
-          souscripteur_id: string | null
           statut: string | null
           statut_global: string | null
           superficie_activee: number | null
           superficie_ha: number | null
+          surface_reellement_plantee: number | null
+          taux_reussite: number | null
           type_culture: string | null
           updated_at: string | null
           updated_by: string | null
@@ -3060,17 +5816,20 @@ export type Database = {
           village_nom: string | null
         }
         Insert: {
+          activation_id?: string | null
           age_plants?: number | null
           alerte_non_paiement?: boolean | null
           alerte_visite_retard?: boolean | null
           altitude?: number | null
           chef_village_nom?: string | null
           chef_village_telephone?: string | null
+          client_id: string
           created_at?: string | null
           created_by?: string | null
           date_activation?: string | null
           date_plantation?: string | null
           date_signature_contrat?: string | null
+          densite_cible?: number
           densite_plants?: number | null
           departement_id?: string | null
           derniere_visite?: string | null
@@ -3086,23 +5845,28 @@ export type Database = {
           localite?: string | null
           longitude?: number | null
           montant_contribution_mensuelle?: number | null
-          montant_da?: number | null
-          montant_da_paye?: number | null
+          montant_pi?: number | null
+          montant_pi_paye?: number | null
           nom?: string | null
           nom_plantation?: string | null
           nombre_plants?: number | null
+          nombre_plants_mis_en_terre?: number | null
+          nombre_plants_prevus?: number | null
+          nombre_plants_remplaces?: number
           notes?: string | null
           notes_internes?: string | null
           parcelle_id?: string | null
           polygone_gps?: Json | null
           prochaine_visite?: string | null
           region_id?: string | null
+          role_attribution?: string
           sous_prefecture_id?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           statut_global?: string | null
           superficie_activee?: number | null
           superficie_ha?: number | null
+          surface_reellement_plantee?: number | null
+          taux_reussite?: number | null
           type_culture?: string | null
           updated_at?: string | null
           updated_by?: string | null
@@ -3111,17 +5875,20 @@ export type Database = {
           village_nom?: string | null
         }
         Update: {
+          activation_id?: string | null
           age_plants?: number | null
           alerte_non_paiement?: boolean | null
           alerte_visite_retard?: boolean | null
           altitude?: number | null
           chef_village_nom?: string | null
           chef_village_telephone?: string | null
+          client_id?: string
           created_at?: string | null
           created_by?: string | null
           date_activation?: string | null
           date_plantation?: string | null
           date_signature_contrat?: string | null
+          densite_cible?: number
           densite_plants?: number | null
           departement_id?: string | null
           derniere_visite?: string | null
@@ -3137,23 +5904,28 @@ export type Database = {
           localite?: string | null
           longitude?: number | null
           montant_contribution_mensuelle?: number | null
-          montant_da?: number | null
-          montant_da_paye?: number | null
+          montant_pi?: number | null
+          montant_pi_paye?: number | null
           nom?: string | null
           nom_plantation?: string | null
           nombre_plants?: number | null
+          nombre_plants_mis_en_terre?: number | null
+          nombre_plants_prevus?: number | null
+          nombre_plants_remplaces?: number
           notes?: string | null
           notes_internes?: string | null
           parcelle_id?: string | null
           polygone_gps?: Json | null
           prochaine_visite?: string | null
           region_id?: string | null
+          role_attribution?: string
           sous_prefecture_id?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           statut_global?: string | null
           superficie_activee?: number | null
           superficie_ha?: number | null
+          surface_reellement_plantee?: number | null
+          taux_reussite?: number | null
           type_culture?: string | null
           updated_at?: string | null
           updated_by?: string | null
@@ -3163,6 +5935,27 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "plantations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "plantations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
             foreignKeyName: "plantations_departement_id_fkey"
             columns: ["departement_id"]
             isOneToOne: false
@@ -3170,10 +5963,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "plantations_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "plantations_district_id_fkey"
             columns: ["district_id"]
             isOneToOne: false
             referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantations_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
             referencedColumns: ["id"]
           },
           {
@@ -3191,6 +5998,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "plantations_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "plantations_sous_prefecture_id_fkey"
             columns: ["sous_prefecture_id"]
             isOneToOne: false
@@ -3198,18 +6012,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "plantations_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "plantations_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "v_geo_sous_prefectures"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "plantations_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
-            isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
           },
         ]
       }
@@ -3218,36 +6025,72 @@ export type Database = {
           auteur_nom: string | null
           auteur_type: string
           auteur_user_id: string | null
+          client_id: string
           created_at: string
           id: string
           lu: boolean
           message: string
+          piece_jointe_bucket: string | null
+          piece_jointe_nom: string | null
+          piece_jointe_taille: number | null
+          piece_jointe_type: string | null
+          piece_jointe_url: string | null
           plantation_id: string | null
-          souscripteur_id: string
         }
         Insert: {
           auteur_nom?: string | null
           auteur_type?: string
           auteur_user_id?: string | null
+          client_id: string
           created_at?: string
           id?: string
           lu?: boolean
           message: string
+          piece_jointe_bucket?: string | null
+          piece_jointe_nom?: string | null
+          piece_jointe_taille?: number | null
+          piece_jointe_type?: string | null
+          piece_jointe_url?: string | null
           plantation_id?: string | null
-          souscripteur_id: string
         }
         Update: {
           auteur_nom?: string | null
           auteur_type?: string
           auteur_user_id?: string | null
+          client_id?: string
           created_at?: string
           id?: string
           lu?: boolean
           message?: string
+          piece_jointe_bucket?: string | null
+          piece_jointe_nom?: string | null
+          piece_jointe_taille?: number | null
+          piece_jointe_type?: string | null
+          piece_jointe_url?: string | null
           plantation_id?: string | null
-          souscripteur_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "portail_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portail_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "portail_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
           {
             foreignKeyName: "portail_messages_plantation_id_fkey"
             columns: ["plantation_id"]
@@ -3255,19 +6098,268 @@ export type Database = {
             referencedRelation: "plantations"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      portail_notifications: {
+        Row: {
+          client_id: string
+          created_at: string
+          data: Json
+          dedupe_key: string
+          id: string
+          message: string
+          message_id: string | null
+          read: boolean
+          title: string
+          type: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          data?: Json
+          dedupe_key: string
+          id?: string
+          message: string
+          message_id?: string | null
+          read?: boolean
+          title: string
+          type?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          data?: Json
+          dedupe_key?: string
+          id?: string
+          message?: string
+          message_id?: string | null
+          read?: boolean
+          title?: string
+          type?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "portail_messages_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "portail_notifications_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "portail_messages_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
+            foreignKeyName: "portail_notifications_client_id_fkey"
+            columns: ["client_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "portail_notifications_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "portail_notifications_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "portail_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portail_support_requests: {
+        Row: {
+          assigne_a: string | null
+          canal: string
+          client_id: string
+          created_at: string
+          id: string
+          message: string
+          nom_complet: string
+          objet: string
+          resolved_at: string | null
+          statut: string
+          telephone: string
+          updated_at: string
+        }
+        Insert: {
+          assigne_a?: string | null
+          canal?: string
+          client_id: string
+          created_at?: string
+          id?: string
+          message: string
+          nom_complet: string
+          objet?: string
+          resolved_at?: string | null
+          statut?: string
+          telephone: string
+          updated_at?: string
+        }
+        Update: {
+          assigne_a?: string | null
+          canal?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          nom_complet?: string
+          objet?: string
+          resolved_at?: string | null
+          statut?: string
+          telephone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portail_support_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portail_support_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "portail_support_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      portefeuille_versement_lignes: {
+        Row: {
+          commission_id: string
+          created_at: string
+          id: string
+          montant: number
+          versement_id: string
+        }
+        Insert: {
+          commission_id: string
+          created_at?: string
+          id?: string
+          montant?: number
+          versement_id: string
+        }
+        Update: {
+          commission_id?: string
+          created_at?: string
+          id?: string
+          montant?: number
+          versement_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portefeuille_versement_lignes_commission_id_fkey"
+            columns: ["commission_id"]
+            isOneToOne: false
+            referencedRelation: "commissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versement_lignes_commission_id_fkey"
+            columns: ["commission_id"]
+            isOneToOne: false
+            referencedRelation: "v_portefeuille_commissions"
+            referencedColumns: ["commission_id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versement_lignes_versement_id_fkey"
+            columns: ["versement_id"]
+            isOneToOne: false
+            referencedRelation: "portefeuille_versements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portefeuille_versements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date_paiement: string | null
+          date_validation: string | null
+          id: string
+          mode_paiement: string | null
+          montant_brut: number
+          montant_paye: number
+          notes: string | null
+          paye_par: string | null
+          periode_debut: string
+          periode_fin: string
+          profile_id: string
+          reference: string | null
+          statut: string
+          updated_at: string
+          valide_par: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date_paiement?: string | null
+          date_validation?: string | null
+          id?: string
+          mode_paiement?: string | null
+          montant_brut?: number
+          montant_paye?: number
+          notes?: string | null
+          paye_par?: string | null
+          periode_debut: string
+          periode_fin: string
+          profile_id: string
+          reference?: string | null
+          statut?: string
+          updated_at?: string
+          valide_par?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date_paiement?: string | null
+          date_validation?: string | null
+          id?: string
+          mode_paiement?: string | null
+          montant_brut?: number
+          montant_paye?: number
+          notes?: string | null
+          paye_par?: string | null
+          periode_debut?: string
+          periode_fin?: string
+          profile_id?: string
+          reference?: string | null
+          statut?: string
+          updated_at?: string
+          valide_par?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portefeuille_versements_paye_par_fkey"
+            columns: ["paye_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_valide_par_fkey"
+            columns: ["valide_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3280,6 +6372,7 @@ export type Database = {
           solde_commissions: number | null
           total_gagne: number | null
           total_retire: number | null
+          total_verse: number
           updated_at: string | null
           user_id: string | null
         }
@@ -3291,6 +6384,7 @@ export type Database = {
           solde_commissions?: number | null
           total_gagne?: number | null
           total_retire?: number | null
+          total_verse?: number
           updated_at?: string | null
           user_id?: string | null
         }
@@ -3302,6 +6396,7 @@ export type Database = {
           solde_commissions?: number | null
           total_gagne?: number | null
           total_retire?: number | null
+          total_verse?: number
           updated_at?: string | null
           user_id?: string | null
         }
@@ -3315,7 +6410,11 @@ export type Database = {
           contact_urgence_photo_url: string | null
           contact_urgence_prenom: string | null
           contact_urgence_telephone1: string | null
+          contact_urgence_telephone1_indicatif: string | null
+          contact_urgence_telephone1_local: string | null
           contact_urgence_telephone2: string | null
+          contact_urgence_telephone2_indicatif: string | null
+          contact_urgence_telephone2_local: string | null
           created_at: string | null
           departement: string | null
           district_id: string | null
@@ -3325,20 +6424,29 @@ export type Database = {
           nom_complet: string
           numero_piece_identite: string | null
           photo_url: string | null
+          piece_identite_page_principale_url: string | null
+          piece_identite_recto_url: string | null
           piece_identite_url: string | null
+          piece_identite_verso_url: string | null
           poste: string | null
           quartier: string | null
           region_id: string | null
           relation_rh: string | null
           taux_commission: number | null
           telephone: string | null
+          telephone_indicatif: string | null
+          telephone_local: string | null
           telephone_secondaire: string | null
+          telephone_secondaire_indicatif: string | null
+          telephone_secondaire_local: string | null
           type_piece_identite: string | null
           updated_at: string | null
           user_id: string | null
           username: string | null
           ville: string | null
           whatsapp: string | null
+          whatsapp_indicatif: string | null
+          whatsapp_local: string | null
         }
         Insert: {
           actif?: boolean | null
@@ -3347,7 +6455,11 @@ export type Database = {
           contact_urgence_photo_url?: string | null
           contact_urgence_prenom?: string | null
           contact_urgence_telephone1?: string | null
+          contact_urgence_telephone1_indicatif?: string | null
+          contact_urgence_telephone1_local?: string | null
           contact_urgence_telephone2?: string | null
+          contact_urgence_telephone2_indicatif?: string | null
+          contact_urgence_telephone2_local?: string | null
           created_at?: string | null
           departement?: string | null
           district_id?: string | null
@@ -3357,20 +6469,29 @@ export type Database = {
           nom_complet: string
           numero_piece_identite?: string | null
           photo_url?: string | null
+          piece_identite_page_principale_url?: string | null
+          piece_identite_recto_url?: string | null
           piece_identite_url?: string | null
+          piece_identite_verso_url?: string | null
           poste?: string | null
           quartier?: string | null
           region_id?: string | null
           relation_rh?: string | null
           taux_commission?: number | null
           telephone?: string | null
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
           telephone_secondaire?: string | null
+          telephone_secondaire_indicatif?: string | null
+          telephone_secondaire_local?: string | null
           type_piece_identite?: string | null
           updated_at?: string | null
           user_id?: string | null
           username?: string | null
           ville?: string | null
           whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
         }
         Update: {
           actif?: boolean | null
@@ -3379,7 +6500,11 @@ export type Database = {
           contact_urgence_photo_url?: string | null
           contact_urgence_prenom?: string | null
           contact_urgence_telephone1?: string | null
+          contact_urgence_telephone1_indicatif?: string | null
+          contact_urgence_telephone1_local?: string | null
           contact_urgence_telephone2?: string | null
+          contact_urgence_telephone2_indicatif?: string | null
+          contact_urgence_telephone2_local?: string | null
           created_at?: string | null
           departement?: string | null
           district_id?: string | null
@@ -3389,20 +6514,29 @@ export type Database = {
           nom_complet?: string
           numero_piece_identite?: string | null
           photo_url?: string | null
+          piece_identite_page_principale_url?: string | null
+          piece_identite_recto_url?: string | null
           piece_identite_url?: string | null
+          piece_identite_verso_url?: string | null
           poste?: string | null
           quartier?: string | null
           region_id?: string | null
           relation_rh?: string | null
           taux_commission?: number | null
           telephone?: string | null
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
           telephone_secondaire?: string | null
+          telephone_secondaire_indicatif?: string | null
+          telephone_secondaire_local?: string | null
           type_piece_identite?: string | null
           updated_at?: string | null
           user_id?: string | null
           username?: string | null
           ville?: string | null
           whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
         }
         Relationships: [
           {
@@ -3413,10 +6547,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fk_profiles_equipe"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "v_performance_equipes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "profiles_equipe_id_fkey"
             columns: ["equipe_id"]
             isOneToOne: false
             referencedRelation: "equipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_equipe_id_fkey"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "v_performance_equipes"
             referencedColumns: ["id"]
           },
         ]
@@ -3511,6 +6659,7 @@ export type Database = {
           nom_mere: string | null
           nom_pere: string | null
           nom_representant: string | null
+          nombre_lots_agricapital: number
           nombre_membres: number | null
           nombre_parcelles: number | null
           notes: string | null
@@ -3532,7 +6681,7 @@ export type Database = {
           statut_foncier: string | null
           surface_totale_declaree_ha: number | null
           surface_totale_ha: number | null
-          telephone: string
+          telephone: string | null
           temoin_proprietaire_nom: string | null
           temoin_proprietaire_qualite: string | null
           type_piece: string | null
@@ -3581,6 +6730,7 @@ export type Database = {
           nom_mere?: string | null
           nom_pere?: string | null
           nom_representant?: string | null
+          nombre_lots_agricapital?: number
           nombre_membres?: number | null
           nombre_parcelles?: number | null
           notes?: string | null
@@ -3602,7 +6752,7 @@ export type Database = {
           statut_foncier?: string | null
           surface_totale_declaree_ha?: number | null
           surface_totale_ha?: number | null
-          telephone: string
+          telephone?: string | null
           temoin_proprietaire_nom?: string | null
           temoin_proprietaire_qualite?: string | null
           type_piece?: string | null
@@ -3651,6 +6801,7 @@ export type Database = {
           nom_mere?: string | null
           nom_pere?: string | null
           nom_representant?: string | null
+          nombre_lots_agricapital?: number
           nombre_membres?: number | null
           nombre_parcelles?: number | null
           notes?: string | null
@@ -3672,7 +6823,7 @@ export type Database = {
           statut_foncier?: string | null
           surface_totale_declaree_ha?: number | null
           surface_totale_ha?: number | null
-          telephone?: string
+          telephone?: string | null
           temoin_proprietaire_nom?: string | null
           temoin_proprietaire_qualite?: string | null
           type_piece?: string | null
@@ -3695,10 +6846,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "proprietaires_terres_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "proprietaires_terres_district_id_fkey"
             columns: ["district_id"]
             isOneToOne: false
             referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proprietaires_terres_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
             referencedColumns: ["id"]
           },
           {
@@ -3709,10 +6874,297 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "proprietaires_terres_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "proprietaires_terres_sous_prefecture_id_fkey"
             columns: ["sous_prefecture_id"]
             isOneToOne: false
             referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proprietaires_terres_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          active: boolean
+          auth: string
+          client_id: string | null
+          content_encoding: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          auth: string
+          client_id?: string | null
+          content_encoding?: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          auth?: string
+          client_id?: string | null
+          content_encoding?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      rapports_visites_medias: {
+        Row: {
+          client_visible: boolean
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          media_type: string
+          mime_type: string | null
+          nom_fichier: string | null
+          plantation_id: string
+          rapport_id: string
+          storage_path: string
+          updated_at: string
+        }
+        Insert: {
+          client_visible?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          media_type: string
+          mime_type?: string | null
+          nom_fichier?: string | null
+          plantation_id: string
+          rapport_id: string
+          storage_path: string
+          updated_at?: string
+        }
+        Update: {
+          client_visible?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          media_type?: string
+          mime_type?: string | null
+          nom_fichier?: string | null
+          plantation_id?: string
+          rapport_id?: string
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rapports_visites_medias_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_medias_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_medias_rapport_id_fkey"
+            columns: ["rapport_id"]
+            isOneToOne: false
+            referencedRelation: "rapports_visites_techniques"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rapports_visites_techniques: {
+        Row: {
+          agent_technique_id: string | null
+          client_id: string | null
+          client_visible: boolean
+          constat: string | null
+          contenu_client: string | null
+          created_at: string
+          created_by: string | null
+          date_visite: string
+          equipe_id: string | null
+          etat_plantation: string | null
+          id: string
+          localisation_gps_lat: number | null
+          localisation_gps_lng: number | null
+          observations: string | null
+          plantation_id: string
+          prochaine_intervention: string | null
+          recommandations: string | null
+          statut: string
+          ticket_id: string | null
+          travaux_realises: string | null
+          type_visite: string
+          updated_at: string
+        }
+        Insert: {
+          agent_technique_id?: string | null
+          client_id?: string | null
+          client_visible?: boolean
+          constat?: string | null
+          contenu_client?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_visite?: string
+          equipe_id?: string | null
+          etat_plantation?: string | null
+          id?: string
+          localisation_gps_lat?: number | null
+          localisation_gps_lng?: number | null
+          observations?: string | null
+          plantation_id: string
+          prochaine_intervention?: string | null
+          recommandations?: string | null
+          statut?: string
+          ticket_id?: string | null
+          travaux_realises?: string | null
+          type_visite?: string
+          updated_at?: string
+        }
+        Update: {
+          agent_technique_id?: string | null
+          client_id?: string | null
+          client_visible?: boolean
+          constat?: string | null
+          contenu_client?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_visite?: string
+          equipe_id?: string | null
+          etat_plantation?: string | null
+          id?: string
+          localisation_gps_lat?: number | null
+          localisation_gps_lng?: number | null
+          observations?: string | null
+          plantation_id?: string
+          prochaine_intervention?: string | null
+          recommandations?: string | null
+          statut?: string
+          ticket_id?: string | null
+          travaux_realises?: string | null
+          type_visite?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rapports_visites_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_equipe_id_fkey"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "equipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_equipe_id_fkey"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "v_performance_equipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets_techniques"
             referencedColumns: ["id"]
           },
         ]
@@ -3780,10 +7232,18 @@ export type Database = {
             referencedRelation: "districts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "regions_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       remboursements: {
         Row: {
+          client_id: string | null
           created_at: string | null
           date_traitement: string | null
           id: string
@@ -3792,11 +7252,11 @@ export type Database = {
           motif: string | null
           numero_compte: string | null
           paiement_id: string | null
-          souscripteur_id: string | null
           statut: string | null
           traite_par: string | null
         }
         Insert: {
+          client_id?: string | null
           created_at?: string | null
           date_traitement?: string | null
           id?: string
@@ -3805,11 +7265,11 @@ export type Database = {
           motif?: string | null
           numero_compte?: string | null
           paiement_id?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           traite_par?: string | null
         }
         Update: {
+          client_id?: string | null
           created_at?: string | null
           date_traitement?: string | null
           id?: string
@@ -3818,31 +7278,37 @@ export type Database = {
           motif?: string | null
           numero_compte?: string | null
           paiement_id?: string | null
-          souscripteur_id?: string | null
           statut?: string | null
           traite_par?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "remboursements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remboursements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "remboursements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
           {
             foreignKeyName: "remboursements_paiement_id_fkey"
             columns: ["paiement_id"]
             isOneToOne: false
             referencedRelation: "paiements"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "remboursements_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
-            isOneToOne: false
-            referencedRelation: "souscripteurs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "remboursements_souscripteur_id_fkey"
-            columns: ["souscripteur_id"]
-            isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
           },
         ]
       }
@@ -3954,6 +7420,13 @@ export type Database = {
             columns: ["departement_id"]
             isOneToOne: false
             referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sous_prefectures_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
             referencedColumns: ["id"]
           },
         ]
@@ -4287,39 +7760,60 @@ export type Database = {
       tickets_techniques: {
         Row: {
           assigne_a: string | null
+          assigne_le: string | null
+          categorie: string | null
+          client_id: string | null
           created_at: string | null
           cree_par: string | null
           date_resolution: string | null
           description: string | null
+          equipe_id: string | null
           id: string
           plantation_id: string | null
           priorite: string | null
+          pris_en_charge_at: string | null
+          region_id: string | null
+          resolution_note: string | null
           statut: string | null
           titre: string
           updated_at: string | null
         }
         Insert: {
           assigne_a?: string | null
+          assigne_le?: string | null
+          categorie?: string | null
+          client_id?: string | null
           created_at?: string | null
           cree_par?: string | null
           date_resolution?: string | null
           description?: string | null
+          equipe_id?: string | null
           id?: string
           plantation_id?: string | null
           priorite?: string | null
+          pris_en_charge_at?: string | null
+          region_id?: string | null
+          resolution_note?: string | null
           statut?: string | null
           titre: string
           updated_at?: string | null
         }
         Update: {
           assigne_a?: string | null
+          assigne_le?: string | null
+          categorie?: string | null
+          client_id?: string | null
           created_at?: string | null
           cree_par?: string | null
           date_resolution?: string | null
           description?: string | null
+          equipe_id?: string | null
           id?: string
           plantation_id?: string | null
           priorite?: string | null
+          pris_en_charge_at?: string | null
+          region_id?: string | null
+          resolution_note?: string | null
           statut?: string | null
           titre?: string
           updated_at?: string | null
@@ -4333,10 +7827,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tickets_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
             foreignKeyName: "tickets_techniques_cree_par_fkey"
             columns: ["cree_par"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_equipe_id_fkey"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "equipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_equipe_id_fkey"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "v_performance_equipes"
             referencedColumns: ["id"]
           },
           {
@@ -4350,91 +7879,119 @@ export type Database = {
       }
       transferts_paiements: {
         Row: {
+          client_dest_id: string | null
+          client_source_id: string | null
           created_at: string | null
           effectue_par: string | null
           id: string
           montant: number
           motif: string | null
-          souscripteur_dest_id: string | null
-          souscripteur_source_id: string | null
           statut: string | null
         }
         Insert: {
+          client_dest_id?: string | null
+          client_source_id?: string | null
           created_at?: string | null
           effectue_par?: string | null
           id?: string
           montant: number
           motif?: string | null
-          souscripteur_dest_id?: string | null
-          souscripteur_source_id?: string | null
           statut?: string | null
         }
         Update: {
+          client_dest_id?: string | null
+          client_source_id?: string | null
           created_at?: string | null
           effectue_par?: string | null
           id?: string
           montant?: number
           motif?: string | null
-          souscripteur_dest_id?: string | null
-          souscripteur_source_id?: string | null
           statut?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "transferts_dest_id_fkey"
-            columns: ["souscripteur_dest_id"]
+            columns: ["client_dest_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "transferts_dest_id_fkey"
-            columns: ["souscripteur_dest_id"]
+            columns: ["client_dest_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
           },
           {
-            foreignKeyName: "transferts_paiements_souscripteur_dest_id_fkey"
-            columns: ["souscripteur_dest_id"]
+            foreignKeyName: "transferts_dest_id_fkey"
+            columns: ["client_dest_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "transferts_paiements_client_dest_id_fkey"
+            columns: ["client_dest_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transferts_paiements_souscripteur_dest_id_fkey"
-            columns: ["souscripteur_dest_id"]
+            foreignKeyName: "transferts_paiements_client_dest_id_fkey"
+            columns: ["client_dest_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
           },
           {
-            foreignKeyName: "transferts_paiements_souscripteur_source_id_fkey"
-            columns: ["souscripteur_source_id"]
+            foreignKeyName: "transferts_paiements_client_dest_id_fkey"
+            columns: ["client_dest_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "transferts_paiements_client_source_id_fkey"
+            columns: ["client_source_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transferts_paiements_souscripteur_source_id_fkey"
-            columns: ["souscripteur_source_id"]
+            foreignKeyName: "transferts_paiements_client_source_id_fkey"
+            columns: ["client_source_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "transferts_paiements_client_source_id_fkey"
+            columns: ["client_source_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
           },
           {
             foreignKeyName: "transferts_source_id_fkey"
-            columns: ["souscripteur_source_id"]
+            columns: ["client_source_id"]
             isOneToOne: false
-            referencedRelation: "souscripteurs"
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "transferts_source_id_fkey"
-            columns: ["souscripteur_source_id"]
+            columns: ["client_source_id"]
             isOneToOne: false
-            referencedRelation: "v_souscripteur_synthese"
-            referencedColumns: ["souscripteur_id"]
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "transferts_source_id_fkey"
+            columns: ["client_source_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
           },
         ]
       }
@@ -4461,25 +8018,40 @@ export type Database = {
       }
       villages: {
         Row: {
+          annee: number
+          code: string | null
           created_at: string | null
           est_actif: boolean | null
           id: string
           nom: string
+          population: number | null
+          source: string
           sous_prefecture_id: string | null
+          type_localite: string
         }
         Insert: {
+          annee?: number
+          code?: string | null
           created_at?: string | null
           est_actif?: boolean | null
           id?: string
           nom: string
+          population?: number | null
+          source?: string
           sous_prefecture_id?: string | null
+          type_localite?: string
         }
         Update: {
+          annee?: number
+          code?: string | null
           created_at?: string | null
           est_actif?: boolean | null
           id?: string
           nom?: string
+          population?: number | null
+          source?: string
           sous_prefecture_id?: string | null
+          type_localite?: string
         }
         Relationships: [
           {
@@ -4487,6 +8059,13 @@ export type Database = {
             columns: ["sous_prefecture_id"]
             isOneToOne: false
             referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "villages_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
             referencedColumns: ["id"]
           },
         ]
@@ -4537,40 +8116,7 @@ export type Database = {
           user_id: string | null
           username: string | null
           whatsapp: string | null
-        }
-        Relationships: []
-      }
-      v_prix_effectif_offres: {
-        Row: {
-          code: string | null
-          di_base: number | null
-          di_effectif: number | null
-          nom: string | null
-          offre_id: string | null
-          total_base: number | null
-          total_effectif: number | null
-        }
-        Insert: {
-          code?: string | null
-          di_base?: never
-          di_effectif?: never
-          nom?: string | null
-          offre_id?: string | null
-          total_base?: number | null
-          total_effectif?: never
-        }
-        Update: {
-          code?: string | null
-          di_base?: never
-          di_effectif?: never
-          nom?: string | null
-          offre_id?: string | null
-          total_base?: number | null
-          total_effectif?: never
-        }
-        Relationships: []
-      }
-      v_souscripteur_synthese: {
+          v_souscripteur_synthese: {
         Row: {
           compte_actif: boolean | null
           contrat_debut_at: string | null
@@ -4613,12 +8159,397 @@ export type Database = {
         ]
       }
     }
+        Relationships: []
+      }
+      v_client_synthese: {
+        Row: {
+          client_id: string | null
+          compte_actif: boolean | null
+          contrat_debut_at: string | null
+          contrat_fin_at: string | null
+          duree_paiement_mois: number | null
+          gestion_type: string | null
+          id_unique: string | null
+          jours_retard: number | null
+          mois_payes: number | null
+          mois_restants: number | null
+          montant_total_contrat: number | null
+          nom_complet: string | null
+          offre_id: string | null
+          offre_nom: string | null
+          phase_actuelle: string | null
+          pourcentage_avancement: number | null
+          pourcentage_revenus_reverses: number | null
+          prochaine_echeance: string | null
+          reste_a_payer: number | null
+          taux_journalier_ha: number | null
+          total_hectares: number | null
+          total_paye: number | null
+          tranche_superficie: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_clients_par_superficie: {
+        Row: {
+          libelle: string | null
+          nombre_clients: number | null
+          ordre: number | null
+        }
+        Relationships: []
+      }
+      v_cycle_installation_dashboard: {
+        Row: {
+          clients_concernes: number | null
+          clients_realises: number | null
+          type_intervention: string | null
+        }
+        Relationships: []
+      }
+      v_geo_campements: {
+        Row: {
+          annee: number | null
+          code: string | null
+          created_at: string | null
+          departement_nom: string | null
+          district_nom: string | null
+          est_actif: boolean | null
+          est_effectivement_actif: boolean | null
+          id: string | null
+          latitude: number | null
+          longitude: number | null
+          nom: string | null
+          population: number | null
+          region_nom: string | null
+          source: string | null
+          sous_prefecture_id: string | null
+          sous_prefecture_nom: string | null
+          type: string | null
+          village_noyau_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campements_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campements_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campements_village_noyau_id_fkey"
+            columns: ["village_noyau_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_villages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campements_village_noyau_id_fkey"
+            columns: ["village_noyau_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_geo_departements: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          district_actif: boolean | null
+          est_actif: boolean | null
+          est_actif_effectif: boolean | null
+          id: string | null
+          nom: string | null
+          region_actif: boolean | null
+          region_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departements_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "departements_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_geo_districts: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          est_actif: boolean | null
+          est_actif_effectif: boolean | null
+          id: string | null
+          nom: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string | null
+          est_actif?: boolean | null
+          est_actif_effectif?: boolean | null
+          id?: string | null
+          nom?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string | null
+          est_actif?: boolean | null
+          est_actif_effectif?: boolean | null
+          id?: string | null
+          nom?: string | null
+        }
+        Relationships: []
+      }
+      v_geo_regions: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          district_actif: boolean | null
+          district_id: string | null
+          est_active: boolean | null
+          est_active_effectif: boolean | null
+          id: string | null
+          nom: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regions_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regions_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_geo_sous_prefectures: {
+        Row: {
+          code: string | null
+          code_sp: string | null
+          created_at: string | null
+          departement_actif: boolean | null
+          departement_id: string | null
+          district_actif: boolean | null
+          est_active: boolean | null
+          est_active_effectif: boolean | null
+          id: string | null
+          nom: string | null
+          region_actif: boolean | null
+          sp_assigned_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sous_prefectures_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sous_prefectures_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_geo_villages: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          departement_actif: boolean | null
+          district_actif: boolean | null
+          est_actif: boolean | null
+          est_actif_effectif: boolean | null
+          id: string | null
+          nom: string | null
+          region_actif: boolean | null
+          sous_prefecture_active: boolean | null
+          sous_prefecture_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "villages_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "villages_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_monnaie_clients: {
+        Row: {
+          client_id: string | null
+          monnaie_client: number | null
+        }
+        Relationships: []
+      }
+      v_performance_equipes: {
+        Row: {
+          clients: number | null
+          hectares: number | null
+          id: string | null
+          interventions: number | null
+          nom: string | null
+          region_id: string | null
+          type_equipe: string | null
+        }
+        Insert: {
+          clients?: never
+          hectares?: never
+          id?: string | null
+          interventions?: never
+          nom?: string | null
+          region_id?: string | null
+          type_equipe?: string | null
+        }
+        Update: {
+          clients?: never
+          hectares?: never
+          id?: string | null
+          interventions?: never
+          nom?: string | null
+          region_id?: string | null
+          type_equipe?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipes_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipes_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_portefeuille_commissions: {
+        Row: {
+          client_id: string | null
+          commission_id: string | null
+          date_calcul: string | null
+          montant_base: number | null
+          montant_commission: number | null
+          paiement_id: string | null
+          periode: string | null
+          profile_id: string | null
+          statut: string | null
+          taux_commission: number | null
+          type_commission: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "commissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "commissions_paiement_id_fkey"
+            columns: ["paiement_id"]
+            isOneToOne: false
+            referencedRelation: "paiements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_prix_effectif_offres: {
+        Row: {
+          code: string | null
+          nom: string | null
+          offre_id: string | null
+          pi_base: number | null
+          pi_effectif: number | null
+          total_base: number | null
+          total_effectif: number | null
+        }
+        Relationships: []
+      }
+    }
     Functions: {
-      agriplan_client_owner: { Args: { _client_id: string }; Returns: boolean }
-      agriplan_mon_client_id: { Args: never; Returns: string }
       agriplan_recompute_vente: {
         Args: { _vente_id: string }
         Returns: undefined
+      }
+      _http_wait_json: {
+        Args: { max_wait?: number; req: number }
+        Returns: Json
+      }
+      activate_client_lot_from_lot: {
+        Args: {
+          p_client_id: string
+          p_date_activation?: string
+          p_lot_id: string
+        }
+        Returns: Json
+      }
+      actualiser_statut_client: {
+        Args: { p_client_id: string }
+        Returns: string
       }
       annuaire_staff: {
         Args: never
@@ -4641,18 +8572,28 @@ export type Database = {
         }[]
       }
       assign_sp_code: { Args: { _sp_id: string }; Returns: string }
+      calculer_commission_paiement: {
+        Args: { p_paiement_id: string }
+        Returns: undefined
+      }
       can_supervise_leads: { Args: { _user_id: string }; Returns: boolean }
       cleanup_expired_otp: { Args: never; Returns: undefined }
       cleanup_rate_limits: { Args: never; Returns: undefined }
+      client_should_be_active: { Args: { _id: string }; Returns: boolean }
       compute_commission_for_paiement: {
         Args: { p_paiement_id: string }
         Returns: undefined
       }
-      create_depot_initial: {
-        Args: { _souscripteur_id: string }
-        Returns: string
-      }
+      create_depot_initial: { Args: { _client_id: string }; Returns: string }
       current_profile_id: { Args: never; Returns: string }
+      ensure_client_contracts: {
+        Args: { _client_id: string }
+        Returns: undefined
+      }
+      ensure_client_repayment_schedule: {
+        Args: { _client_id: string }
+        Returns: undefined
+      }
       finalize_portal_payment: {
         Args: {
           _metadata?: Json
@@ -4663,13 +8604,21 @@ export type Database = {
         }
         Returns: Json
       }
+      finance_can_manage: { Args: never; Returns: boolean }
+      finance_can_view: { Args: never; Returns: boolean }
+      finance_can_view_payroll: { Args: never; Returns: boolean }
+      generate_client_id: { Args: never; Returns: string }
       generate_parcelle_id: { Args: never; Returns: string }
       generate_plantation_id: { Args: never; Returns: string }
       generate_proprietaire_id: { Args: never; Returns: string }
-      generate_souscripteur_id: { Args: never; Returns: string }
-      get_subscriber_effective_di: {
-        Args: { _souscripteur_id: string }
-        Returns: number
+      get_client_effective_pi: { Args: { _client_id: string }; Returns: number }
+      get_default_commercial_for_client: {
+        Args: { _current_user?: string }
+        Returns: string
+      }
+      get_lead_commercial_for_conversion: {
+        Args: { _lead_id: string }
+        Returns: string
       }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
@@ -4678,6 +8627,43 @@ export type Database = {
       is_rh: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       mark_overdue_payments: { Args: never; Returns: undefined }
+      get_subscriber_effective_di: {
+        Args: { _souscripteur_id: string }
+        Returns: number
+      }
+      notification_emit_event: {
+        Args: { _context: Json; _event: string }
+        Returns: undefined
+      }
+      notification_get_internal_secret: { Args: never; Returns: string }
+      notification_resolve_recipients: {
+        Args: { _criteres?: Json }
+        Returns: {
+          email: string
+          nom_complet: string
+          offre_code: string
+          offre_id: string
+          offre_nom: string
+          role_code: string
+          source_id: string
+          source_type: string
+          telephone: string
+          user_id: string
+        }[]
+      }
+      notification_resolve_recipients_target: {
+        Args: { _criteres?: Json }
+        Returns: {
+          email: string
+          nom_complet: string
+          source_id: string
+          source_type: string
+          telephone: string
+          user_id: string
+          whatsapp: string
+        }[]
+      }
+      notification_vapid_config: { Args: never; Returns: Json }
       notify_hierarchy: {
         Args: {
           p_data?: Json
@@ -4686,6 +8672,17 @@ export type Database = {
           p_type: string
         }
         Returns: undefined
+      }
+      offre_echeancier_effectif: {
+        Args: { _offre_id: string }
+        Returns: {
+          annee: number
+          mensualite_par_ha: number
+          mois: number
+          mois_debut: number
+          mois_fin: number
+          total_periode_par_ha: number
+        }[]
       }
       offre_prix_effectif: {
         Args: never
@@ -4706,18 +8703,69 @@ export type Database = {
           reduction_pct: number
         }[]
       }
+      portal_client_daily_rate: {
+        Args: { _at_date?: string; _client_id: string }
+        Returns: number
+      }
+      portal_days_for_amount: {
+        Args: { _amount: number; _client_id: string; _plantation_id: string }
+        Returns: number
+      }
+      portal_quote_payment: {
+        Args: { _client_id: string; _days: number; _plantation_id: string }
+        Returns: Json
+      }
+      rachater_monnaie_client: {
+        Args: { p_client_id: string; p_jours: number }
+        Returns: number
+      }
+      racheter_monnaie_client: {
+        Args: { p_client_id: string; p_jours: number }
+        Returns: number
+      }
       reassign_lead: {
         Args: { _lead_id: string; _motif?: string; _new_owner: string }
         Returns: undefined
       }
-      recompute_contrat_totaux: {
-        Args: { _souscripteur_id: string }
+      recalculer_parametres_financiers_client: {
+        Args: { _client_id: string }
         Returns: undefined
       }
-      recompute_pending_di: { Args: never; Returns: undefined }
+      recalculer_portefeuilles_commissions: { Args: never; Returns: undefined }
+      recompute_contrat_totaux: {
+        Args: { _client_id: string }
+        Returns: undefined
+      }
+      recompute_pending_pi: { Args: never; Returns: undefined }
+      recompute_profile_coverage: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
+      reconcile_user_role_coverage: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
+      refresh_client_account_activation: {
+        Args: { _client_id: string }
+        Returns: undefined
+      }
+      register_beneficiaire_particulier: {
+        Args: {
+          p_beneficiaire: Json
+          p_documents?: Json
+          p_parcelle: Json
+          p_plantation: Json
+          p_proprietaire: Json
+        }
+        Returns: Json
+      }
+      resolve_technicien_zone: {
+        Args: { p_plantation_id: string }
+        Returns: string
+      }
       resolve_username_email: { Args: { _username: string }; Returns: string }
       simuler_paiement_fractionne: {
-        Args: { _montant: number; _souscripteur_id: string }
+        Args: { _client_id: string; _montant: number }
         Returns: {
           jours_couverts: number
           periode_debut: string
@@ -4726,6 +8774,7 @@ export type Database = {
           taux_journalier: number
         }[]
       }
+      sync_anstat_admin_2021: { Args: never; Returns: Json }
       username_available: { Args: { _username: string }; Returns: boolean }
       verifier_carte: {
         Args: { _code: string }
@@ -4738,6 +8787,10 @@ export type Database = {
           type_contrat: string
           valide: boolean
         }[]
+      }
+      zone_assignment_expected_type: {
+        Args: { _user_id: string }
+        Returns: string
       }
     }
     Enums: {
