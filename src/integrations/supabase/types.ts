@@ -1144,6 +1144,135 @@ export type Database = {
           },
         ]
       }
+      agriplant_suivi_historique: {
+        Row: {
+          acteur_id: string | null
+          action: string
+          ancienne_valeur: string | null
+          champ: string | null
+          commentaire: string | null
+          created_at: string
+          id: string
+          nouvelle_valeur: string | null
+          suivi_id: string
+        }
+        Insert: {
+          acteur_id?: string | null
+          action: string
+          ancienne_valeur?: string | null
+          champ?: string | null
+          commentaire?: string | null
+          created_at?: string
+          id?: string
+          nouvelle_valeur?: string | null
+          suivi_id: string
+        }
+        Update: {
+          acteur_id?: string | null
+          action?: string
+          ancienne_valeur?: string | null
+          champ?: string | null
+          commentaire?: string | null
+          created_at?: string
+          id?: string
+          nouvelle_valeur?: string | null
+          suivi_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplant_suivi_historique_suivi_id_fkey"
+            columns: ["suivi_id"]
+            isOneToOne: false
+            referencedRelation: "agriplant_suivis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplant_suivis: {
+        Row: {
+          actions_recommandees: string | null
+          created_at: string
+          created_by: string | null
+          date_visite: string
+          documents: Json
+          id: string
+          meteo: string | null
+          note_sante: number | null
+          observations: string | null
+          photos: Json
+          plantation_id: string
+          prochaine_visite: string | null
+          responsable_id: string | null
+          souscripteur_id: string | null
+          statut: string
+          titre: string
+          type_suivi: string
+          updated_at: string
+        }
+        Insert: {
+          actions_recommandees?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_visite?: string
+          documents?: Json
+          id?: string
+          meteo?: string | null
+          note_sante?: number | null
+          observations?: string | null
+          photos?: Json
+          plantation_id: string
+          prochaine_visite?: string | null
+          responsable_id?: string | null
+          souscripteur_id?: string | null
+          statut?: string
+          titre: string
+          type_suivi?: string
+          updated_at?: string
+        }
+        Update: {
+          actions_recommandees?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_visite?: string
+          documents?: Json
+          id?: string
+          meteo?: string | null
+          note_sante?: number | null
+          observations?: string | null
+          photos?: Json
+          plantation_id?: string
+          prochaine_visite?: string | null
+          responsable_id?: string | null
+          souscripteur_id?: string | null
+          statut?: string
+          titre?: string
+          type_suivi?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplant_suivis_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplant_suivis_souscripteur_id_fkey"
+            columns: ["souscripteur_id"]
+            isOneToOne: false
+            referencedRelation: "souscripteurs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplant_suivis_souscripteur_id_fkey"
+            columns: ["souscripteur_id"]
+            isOneToOne: false
+            referencedRelation: "v_souscripteur_synthese"
+            referencedColumns: ["souscripteur_id"]
+          },
+        ]
+      }
       app_roles: {
         Row: {
           actif: boolean
@@ -3078,6 +3207,63 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "proprietaires_terres"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents_souscription: {
+        Row: {
+          created_at: string | null
+          fichier_url: string
+          id: string
+          observations: string | null
+          souscripteur_id: string | null
+          statut: string | null
+          type_document: string
+          updated_at: string | null
+          uploaded_by: string | null
+          validated_at: string | null
+          validated_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          fichier_url: string
+          id?: string
+          observations?: string | null
+          souscripteur_id?: string | null
+          statut?: string | null
+          type_document: string
+          updated_at?: string | null
+          uploaded_by?: string | null
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          fichier_url?: string
+          id?: string
+          observations?: string | null
+          souscripteur_id?: string | null
+          statut?: string | null
+          type_document?: string
+          updated_at?: string | null
+          uploaded_by?: string | null
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_souscription_souscripteur_id_fkey"
+            columns: ["souscripteur_id"]
+            isOneToOne: false
+            referencedRelation: "souscripteurs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_souscription_souscripteur_id_fkey"
+            columns: ["souscripteur_id"]
+            isOneToOne: false
+            referencedRelation: "v_souscripteur_synthese"
+            referencedColumns: ["souscripteur_id"]
           },
         ]
       }
@@ -7239,6 +7425,332 @@ export type Database = {
           },
         ]
       }
+      souscripteurs: {
+        Row: {
+          annee_contrat: number | null
+          banque_operateur: string | null
+          civilite: string | null
+          code_sp_contrat: string | null
+          compte_actif: boolean
+          contrat_debut_at: string | null
+          contrat_fin_at: string | null
+          created_at: string | null
+          created_by: string | null
+          da_paye_at: string | null
+          date_delivrance_piece: string | null
+          date_naissance: string | null
+          departement_id: string | null
+          district_id: string | null
+          documents_valides_at: string | null
+          domicile: string | null
+          domicile_residence: string | null
+          email: string | null
+          fichier_piece_recto_url: string | null
+          fichier_piece_url: string | null
+          fichier_piece_verso_url: string | null
+          id: string
+          id_unique: string | null
+          jours_contrat_total: number
+          jours_payes: number
+          jours_retard: number
+          lieu_naissance: string | null
+          localite: string | null
+          mensualite_montant: number | null
+          montant_promo_applique: number
+          montant_total_contrat: number
+          nationalite: string | null
+          nom: string | null
+          nom_complet: string | null
+          nom_famille: string | null
+          nom_titulaire_compte: string | null
+          nombre_plantations: number | null
+          numero_compte: string | null
+          numero_contrat: string | null
+          numero_ordre_global: number | null
+          numero_piece: string | null
+          offre_id: string | null
+          parcelle_id: string | null
+          phase_actuelle: string
+          photo_profil_url: string | null
+          prenoms: string | null
+          prochaine_echeance: string | null
+          promotion_id: string | null
+          region_id: string | null
+          sous_prefecture_id: string | null
+          statut: string | null
+          statut_global: string | null
+          statut_marital: string | null
+          taux_journalier_ha: number
+          telephone: string
+          total_hectares: number | null
+          type_compte: string | null
+          type_piece: string | null
+          type_souscripteur: string | null
+          type_souscripteur_foncier: string | null
+          updated_at: string | null
+          updated_by: string | null
+          user_id: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          annee_contrat?: number | null
+          banque_operateur?: string | null
+          civilite?: string | null
+          code_sp_contrat?: string | null
+          compte_actif?: boolean
+          contrat_debut_at?: string | null
+          contrat_fin_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          da_paye_at?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          documents_valides_at?: string | null
+          domicile?: string | null
+          domicile_residence?: string | null
+          email?: string | null
+          fichier_piece_recto_url?: string | null
+          fichier_piece_url?: string | null
+          fichier_piece_verso_url?: string | null
+          id?: string
+          id_unique?: string | null
+          jours_contrat_total?: number
+          jours_payes?: number
+          jours_retard?: number
+          lieu_naissance?: string | null
+          localite?: string | null
+          mensualite_montant?: number | null
+          montant_promo_applique?: number
+          montant_total_contrat?: number
+          nationalite?: string | null
+          nom?: string | null
+          nom_complet?: string | null
+          nom_famille?: string | null
+          nom_titulaire_compte?: string | null
+          nombre_plantations?: number | null
+          numero_compte?: string | null
+          numero_contrat?: string | null
+          numero_ordre_global?: number | null
+          numero_piece?: string | null
+          offre_id?: string | null
+          parcelle_id?: string | null
+          phase_actuelle?: string
+          photo_profil_url?: string | null
+          prenoms?: string | null
+          prochaine_echeance?: string | null
+          promotion_id?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string | null
+          statut_global?: string | null
+          statut_marital?: string | null
+          taux_journalier_ha?: number
+          telephone: string
+          total_hectares?: number | null
+          type_compte?: string | null
+          type_piece?: string | null
+          type_souscripteur?: string | null
+          type_souscripteur_foncier?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          annee_contrat?: number | null
+          banque_operateur?: string | null
+          civilite?: string | null
+          code_sp_contrat?: string | null
+          compte_actif?: boolean
+          contrat_debut_at?: string | null
+          contrat_fin_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          da_paye_at?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          documents_valides_at?: string | null
+          domicile?: string | null
+          domicile_residence?: string | null
+          email?: string | null
+          fichier_piece_recto_url?: string | null
+          fichier_piece_url?: string | null
+          fichier_piece_verso_url?: string | null
+          id?: string
+          id_unique?: string | null
+          jours_contrat_total?: number
+          jours_payes?: number
+          jours_retard?: number
+          lieu_naissance?: string | null
+          localite?: string | null
+          mensualite_montant?: number | null
+          montant_promo_applique?: number
+          montant_total_contrat?: number
+          nationalite?: string | null
+          nom?: string | null
+          nom_complet?: string | null
+          nom_famille?: string | null
+          nom_titulaire_compte?: string | null
+          nombre_plantations?: number | null
+          numero_compte?: string | null
+          numero_contrat?: string | null
+          numero_ordre_global?: number | null
+          numero_piece?: string | null
+          offre_id?: string | null
+          parcelle_id?: string | null
+          phase_actuelle?: string
+          photo_profil_url?: string | null
+          prenoms?: string | null
+          prochaine_echeance?: string | null
+          promotion_id?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string | null
+          statut_global?: string | null
+          statut_marital?: string | null
+          taux_journalier_ha?: number
+          telephone?: string
+          total_hectares?: number | null
+          type_compte?: string | null
+          type_piece?: string | null
+          type_souscripteur?: string | null
+          type_souscripteur_foncier?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souscripteurs_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_prix_effectif_offres"
+            referencedColumns: ["offre_id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      souscription_lots: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          date_attribution: string | null
+          id: string
+          lot_id: string
+          notes: string | null
+          souscripteur_id: string
+          surface_ha: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          date_attribution?: string | null
+          id?: string
+          lot_id: string
+          notes?: string | null
+          souscripteur_id: string
+          surface_ha?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          date_attribution?: string | null
+          id?: string
+          lot_id?: string
+          notes?: string | null
+          souscripteur_id?: string
+          surface_ha?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souscription_lots_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "lots_hectares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      souscriptions_brouillon: {
+        Row: {
+          created_at: string | null
+          created_by: string
+          donnees: Json | null
+          etape_actuelle: number | null
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by: string
+          donnees?: Json | null
+          etape_actuelle?: number | null
+          id?: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string
+          donnees?: Json | null
+          etape_actuelle?: number | null
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       tickets_techniques: {
         Row: {
           assigne_a: string | null
@@ -7598,7 +8110,49 @@ export type Database = {
           user_id: string | null
           username: string | null
           whatsapp: string | null
+          v_souscripteur_synthese: {
+        Row: {
+          compte_actif: boolean | null
+          contrat_debut_at: string | null
+          contrat_fin_at: string | null
+          duree_paiement_mois: number | null
+          gestion_type: string | null
+          id_unique: string | null
+          jours_retard: number | null
+          mois_payes: number | null
+          mois_restants: number | null
+          montant_total_contrat: number | null
+          nom_complet: string | null
+          offre_id: string | null
+          offre_nom: string | null
+          phase_actuelle: string | null
+          pourcentage_avancement: number | null
+          pourcentage_revenus_reverses: number | null
+          prochaine_echeance: string | null
+          reste_a_payer: number | null
+          souscripteur_id: string | null
+          taux_journalier_ha: number | null
+          total_hectares: number | null
+          total_paye: number | null
         }
+        Relationships: [
+          {
+            foreignKeyName: "souscripteurs_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_prix_effectif_offres"
+            referencedColumns: ["offre_id"]
+          },
+        ]
+      }
+    }
         Relationships: []
       }
       v_client_synthese: {
@@ -8026,6 +8580,10 @@ export type Database = {
       }
       create_depot_initial: { Args: { _client_id: string }; Returns: string }
       current_profile_id: { Args: never; Returns: string }
+      create_depot_initial: {
+        Args: { _souscripteur_id: string }
+        Returns: string
+      }
       ensure_client_contracts: {
         Args: { _client_id: string }
         Returns: undefined
@@ -8067,6 +8625,10 @@ export type Database = {
       is_rh: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       mark_overdue_payments: { Args: never; Returns: undefined }
+      get_subscriber_effective_di: {
+        Args: { _souscripteur_id: string }
+        Returns: number
+      }
       notification_emit_event: {
         Args: { _context: Json; _event: string }
         Returns: undefined
