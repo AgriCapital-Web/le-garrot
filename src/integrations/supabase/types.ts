@@ -298,6 +298,856 @@ export type Database = {
         }
         Relationships: []
       }
+      agriplan_clients: {
+        Row: {
+          archived_at: string | null
+          archived_by: string | null
+          contact_nom: string | null
+          contact_telephone: string | null
+          contrat_url: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          lead_id: string | null
+          localite: string | null
+          motif_statut: string | null
+          nom_complet: string
+          notes: string | null
+          numero_client: string | null
+          numero_piece: string | null
+          piece_identite_url: string | null
+          portail_actif: boolean
+          region_id: string | null
+          sous_prefecture_id: string | null
+          statut: string
+          statut_dossier: string
+          suspended_at: string | null
+          suspended_by: string | null
+          telephone: string
+          type_piece: string | null
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
+          contact_nom?: string | null
+          contact_telephone?: string | null
+          contrat_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          lead_id?: string | null
+          localite?: string | null
+          motif_statut?: string | null
+          nom_complet: string
+          notes?: string | null
+          numero_client?: string | null
+          numero_piece?: string | null
+          piece_identite_url?: string | null
+          portail_actif?: boolean
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          statut_dossier?: string
+          suspended_at?: string | null
+          suspended_by?: string | null
+          telephone: string
+          type_piece?: string | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          contact_nom?: string | null
+          contact_telephone?: string | null
+          contrat_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          lead_id?: string | null
+          localite?: string | null
+          motif_statut?: string | null
+          nom_complet?: string
+          notes?: string | null
+          numero_client?: string | null
+          numero_piece?: string | null
+          piece_identite_url?: string | null
+          portail_actif?: boolean
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          statut_dossier?: string
+          suspended_at?: string | null
+          suspended_by?: string | null
+          telephone?: string
+          type_piece?: string | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_clients_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_clients_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_clients_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_documents: {
+        Row: {
+          client_id: string
+          created_at: string
+          fichier_url: string
+          id: string
+          nom: string
+          plantation_id: string | null
+          type_document: string
+          uploaded_by: string | null
+          visible_client: boolean
+          visite_id: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          fichier_url: string
+          id?: string
+          nom: string
+          plantation_id?: string | null
+          type_document: string
+          uploaded_by?: string | null
+          visible_client?: boolean
+          visite_id?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          fichier_url?: string
+          id?: string
+          nom?: string
+          plantation_id?: string | null
+          type_document?: string
+          uploaded_by?: string | null
+          visible_client?: boolean
+          visite_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_documents_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_plantations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_documents_visite_id_fkey"
+            columns: ["visite_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_visites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_echeances: {
+        Row: {
+          client_id: string
+          created_at: string
+          date_echeance: string | null
+          declencheur: string | null
+          id: string
+          libelle: string
+          montant: number
+          montant_paye: number
+          numero_echeance: number
+          statut: string
+          type: string
+          updated_at: string
+          vente_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          date_echeance?: string | null
+          declencheur?: string | null
+          id?: string
+          libelle: string
+          montant?: number
+          montant_paye?: number
+          numero_echeance: number
+          statut?: string
+          type?: string
+          updated_at?: string
+          vente_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          date_echeance?: string | null
+          declencheur?: string | null
+          id?: string
+          libelle?: string
+          montant?: number
+          montant_paye?: number
+          numero_echeance?: number
+          statut?: string
+          type?: string
+          updated_at?: string
+          vente_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_echeances_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_echeances_vente_id_fkey"
+            columns: ["vente_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_ventes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_evenements: {
+        Row: {
+          acteur_id: string | null
+          action: string
+          ancienne_valeur: string | null
+          client_id: string | null
+          created_at: string
+          details: string | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          lead_id: string | null
+          nouvelle_valeur: string | null
+          visible_client: boolean
+        }
+        Insert: {
+          acteur_id?: string | null
+          action: string
+          ancienne_valeur?: string | null
+          client_id?: string | null
+          created_at?: string
+          details?: string | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          lead_id?: string | null
+          nouvelle_valeur?: string | null
+          visible_client?: boolean
+        }
+        Update: {
+          acteur_id?: string | null
+          action?: string
+          ancienne_valeur?: string | null
+          client_id?: string | null
+          created_at?: string
+          details?: string | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          lead_id?: string | null
+          nouvelle_valeur?: string | null
+          visible_client?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_evenements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_evenements_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_lead_relances: {
+        Row: {
+          canal: string
+          commentaire: string | null
+          commercial_id: string | null
+          created_at: string
+          date_relance: string
+          id: string
+          lead_id: string
+          prochaine_relance: string | null
+          resultat: string
+          updated_at: string
+        }
+        Insert: {
+          canal?: string
+          commentaire?: string | null
+          commercial_id?: string | null
+          created_at?: string
+          date_relance?: string
+          id?: string
+          lead_id: string
+          prochaine_relance?: string | null
+          resultat?: string
+          updated_at?: string
+        }
+        Update: {
+          canal?: string
+          commentaire?: string | null
+          commercial_id?: string | null
+          created_at?: string
+          date_relance?: string
+          id?: string
+          lead_id?: string
+          prochaine_relance?: string | null
+          resultat?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_lead_relances_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_leads: {
+        Row: {
+          assigned_to: string | null
+          commentaire: string | null
+          converti_at: string | null
+          converti_client_id: string | null
+          created_at: string
+          created_by: string | null
+          derniere_relance_at: string | null
+          id: string
+          localisation: string | null
+          localite: string | null
+          nb_relances: number
+          nom_complet: string
+          prochaine_relance_at: string | null
+          region_id: string | null
+          sous_prefecture_id: string | null
+          statut: string
+          telephone: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          commentaire?: string | null
+          converti_at?: string | null
+          converti_client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          derniere_relance_at?: string | null
+          id?: string
+          localisation?: string | null
+          localite?: string | null
+          nb_relances?: number
+          nom_complet: string
+          prochaine_relance_at?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          telephone: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          commentaire?: string | null
+          converti_at?: string | null
+          converti_client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          derniere_relance_at?: string | null
+          id?: string
+          localisation?: string | null
+          localite?: string | null
+          nb_relances?: number
+          nom_complet?: string
+          prochaine_relance_at?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          telephone?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_leads_client_fk"
+            columns: ["converti_client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_leads_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_leads_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_messages: {
+        Row: {
+          auteur_nom: string | null
+          auteur_type: string
+          auteur_user_id: string | null
+          client_id: string
+          created_at: string
+          id: string
+          lu: boolean
+          message: string
+          plantation_id: string | null
+        }
+        Insert: {
+          auteur_nom?: string | null
+          auteur_type?: string
+          auteur_user_id?: string | null
+          client_id: string
+          created_at?: string
+          id?: string
+          lu?: boolean
+          message: string
+          plantation_id?: string | null
+        }
+        Update: {
+          auteur_nom?: string | null
+          auteur_type?: string
+          auteur_user_id?: string | null
+          client_id?: string
+          created_at?: string
+          id?: string
+          lu?: boolean
+          message?: string
+          plantation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_messages_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_plantations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_offre: {
+        Row: {
+          actif: boolean
+          code: string
+          created_at: string
+          description: string | null
+          duree_mois: number
+          id: string
+          montant_accompagnement_periode: number
+          montant_mise_en_place: number
+          nb_periodes_accompagnement: number
+          nom: string
+          periodicite_accompagnement: string
+          prix_total: number
+          tranches: Json
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          actif?: boolean
+          code?: string
+          created_at?: string
+          description?: string | null
+          duree_mois?: number
+          id?: string
+          montant_accompagnement_periode?: number
+          montant_mise_en_place?: number
+          nb_periodes_accompagnement?: number
+          nom?: string
+          periodicite_accompagnement?: string
+          prix_total?: number
+          tranches?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          actif?: boolean
+          code?: string
+          created_at?: string
+          description?: string | null
+          duree_mois?: number
+          id?: string
+          montant_accompagnement_periode?: number
+          montant_mise_en_place?: number
+          nb_periodes_accompagnement?: number
+          nom?: string
+          periodicite_accompagnement?: string
+          prix_total?: number
+          tranches?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      agriplan_plantations: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          date_plantation: string | null
+          derniere_visite: string | null
+          id: string
+          informations_techniques: Json
+          latitude: number | null
+          localite: string | null
+          longitude: number | null
+          nom: string | null
+          nombre_plants: number | null
+          notes: string | null
+          numero: number
+          prochaine_visite: string | null
+          region_id: string | null
+          sous_prefecture_id: string | null
+          statut: string
+          superficie_ha: number | null
+          updated_at: string
+          variete: string | null
+          vente_id: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          date_plantation?: string | null
+          derniere_visite?: string | null
+          id?: string
+          informations_techniques?: Json
+          latitude?: number | null
+          localite?: string | null
+          longitude?: number | null
+          nom?: string | null
+          nombre_plants?: number | null
+          notes?: string | null
+          numero?: number
+          prochaine_visite?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          superficie_ha?: number | null
+          updated_at?: string
+          variete?: string | null
+          vente_id?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          date_plantation?: string | null
+          derniere_visite?: string | null
+          id?: string
+          informations_techniques?: Json
+          latitude?: number | null
+          localite?: string | null
+          longitude?: number | null
+          nom?: string | null
+          nombre_plants?: number | null
+          notes?: string | null
+          numero?: number
+          prochaine_visite?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          superficie_ha?: number | null
+          updated_at?: string
+          variete?: string | null
+          vente_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_plantations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_plantations_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_plantations_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_plantations_vente_id_fkey"
+            columns: ["vente_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_ventes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_recompute_vente: {
+        Args: { _vente_id: string }
+        Returns: undefined
+      }
+      agriplan_ventes: {
+        Row: {
+          champ_localite: string | null
+          champ_region_id: string | null
+          champ_sous_prefecture_id: string | null
+          client_id: string
+          contrat_url: string | null
+          created_at: string
+          created_by: string | null
+          date_vente: string
+          id: string
+          montant_accompagnement: number
+          montant_mise_en_place: number
+          montant_total: number
+          notes: string | null
+          offre_id: string | null
+          reference: string | null
+          solde: number
+          statut: string
+          superficie_ha: number
+          total_paye: number
+          updated_at: string
+        }
+        Insert: {
+          champ_localite?: string | null
+          champ_region_id?: string | null
+          champ_sous_prefecture_id?: string | null
+          client_id: string
+          contrat_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_vente?: string
+          id?: string
+          montant_accompagnement?: number
+          montant_mise_en_place?: number
+          montant_total?: number
+          notes?: string | null
+          offre_id?: string | null
+          reference?: string | null
+          solde?: number
+          statut?: string
+          superficie_ha?: number
+          total_paye?: number
+          updated_at?: string
+        }
+        Update: {
+          champ_localite?: string | null
+          champ_region_id?: string | null
+          champ_sous_prefecture_id?: string | null
+          client_id?: string
+          contrat_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_vente?: string
+          id?: string
+          montant_accompagnement?: number
+          montant_mise_en_place?: number
+          montant_total?: number
+          notes?: string | null
+          offre_id?: string | null
+          reference?: string | null
+          solde?: number
+          statut?: string
+          superficie_ha?: number
+          total_paye?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_ventes_champ_region_id_fkey"
+            columns: ["champ_region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_ventes_champ_sous_prefecture_id_fkey"
+            columns: ["champ_sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_ventes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_ventes_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_offre"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agriplan_visites: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          date_prevue: string | null
+          date_prochaine_intervention: string | null
+          date_visite: string | null
+          etat_plantation: string | null
+          id: string
+          intrants: string | null
+          numero_visite: number | null
+          observations: string | null
+          photos: Json
+          pieces_jointes: Json
+          plantation_id: string
+          prochaine_intervention: string | null
+          publie: boolean
+          quantites: string | null
+          rapport_url: string | null
+          recommandations: string | null
+          statut: string
+          technicien_id: string | null
+          technicien_nom: string | null
+          travaux_realises: string | null
+          type_visite: string
+          updated_at: string
+          videos: Json
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          date_prevue?: string | null
+          date_prochaine_intervention?: string | null
+          date_visite?: string | null
+          etat_plantation?: string | null
+          id?: string
+          intrants?: string | null
+          numero_visite?: number | null
+          observations?: string | null
+          photos?: Json
+          pieces_jointes?: Json
+          plantation_id: string
+          prochaine_intervention?: string | null
+          publie?: boolean
+          quantites?: string | null
+          rapport_url?: string | null
+          recommandations?: string | null
+          statut?: string
+          technicien_id?: string | null
+          technicien_nom?: string | null
+          travaux_realises?: string | null
+          type_visite?: string
+          updated_at?: string
+          videos?: Json
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          date_prevue?: string | null
+          date_prochaine_intervention?: string | null
+          date_visite?: string | null
+          etat_plantation?: string | null
+          id?: string
+          intrants?: string | null
+          numero_visite?: number | null
+          observations?: string | null
+          photos?: Json
+          pieces_jointes?: Json
+          plantation_id?: string
+          prochaine_intervention?: string | null
+          publie?: boolean
+          quantites?: string | null
+          rapport_url?: string | null
+          recommandations?: string | null
+          statut?: string
+          technicien_id?: string | null
+          technicien_nom?: string | null
+          travaux_realises?: string | null
+          type_visite?: string
+          updated_at?: string
+          videos?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agriplan_visites_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agriplan_visites_plantation_id_fkey"
+            columns: ["plantation_id"]
+            isOneToOne: false
+            referencedRelation: "agriplan_plantations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_roles: {
         Row: {
           actif: boolean
