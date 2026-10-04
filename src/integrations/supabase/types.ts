@@ -4906,6 +4906,8 @@ export type Database = {
           gestion_type: string
           id: string
           montant_cash_par_ha: number
+          montant_da_par_ha: number | null
+          montant_depot_initial_par_ha: number | null
           montant_pi_par_ha: number
           montant_total_par_ha: number
           necessite_cotitulaire: boolean
@@ -4940,6 +4942,8 @@ export type Database = {
           gestion_type?: string
           id?: string
           montant_cash_par_ha?: number
+          montant_da_par_ha?: number | null
+          montant_depot_initial_par_ha?: number | null
           montant_pi_par_ha?: number
           montant_total_par_ha?: number
           necessite_cotitulaire?: boolean
@@ -4974,6 +4978,8 @@ export type Database = {
           gestion_type?: string
           id?: string
           montant_cash_par_ha?: number
+          montant_da_par_ha?: number | null
+          montant_depot_initial_par_ha?: number | null
           montant_pi_par_ha?: number
           montant_total_par_ha?: number
           necessite_cotitulaire?: boolean
@@ -5581,6 +5587,7 @@ export type Database = {
           region_id: string | null
           role_attribution: string
           sous_prefecture_id: string | null
+          souscripteur_id: string | null
           statut: string | null
           statut_global: string | null
           superficie_activee: number | null
@@ -5640,6 +5647,7 @@ export type Database = {
           region_id?: string | null
           role_attribution?: string
           sous_prefecture_id?: string | null
+          souscripteur_id?: string | null
           statut?: string | null
           statut_global?: string | null
           superficie_activee?: number | null
@@ -5699,6 +5707,7 @@ export type Database = {
           region_id?: string | null
           role_attribution?: string
           sous_prefecture_id?: string | null
+          souscripteur_id?: string | null
           statut?: string | null
           statut_global?: string | null
           superficie_activee?: number | null
@@ -5795,6 +5804,13 @@ export type Database = {
             columns: ["sous_prefecture_id"]
             isOneToOne: false
             referencedRelation: "v_geo_sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantations_souscripteur_id_fkey"
+            columns: ["souscripteur_id"]
+            isOneToOne: false
+            referencedRelation: "souscripteurs"
             referencedColumns: ["id"]
           },
         ]
@@ -7206,6 +7222,185 @@ export type Database = {
             columns: ["departement_id"]
             isOneToOne: false
             referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      souscripteurs: {
+        Row: {
+          civilite: string | null
+          created_at: string
+          created_by: string | null
+          date_delivrance_piece: string | null
+          date_naissance: string | null
+          departement_id: string | null
+          district_id: string | null
+          domicile_residence: string | null
+          email: string | null
+          fichier_piece_recto_url: string | null
+          fichier_piece_url: string | null
+          fichier_piece_verso_url: string | null
+          id: string
+          id_unique: string | null
+          lieu_naissance: string | null
+          nom: string | null
+          nom_complet: string | null
+          nombre_plantations: number
+          numero_piece: string | null
+          offre_id: string | null
+          parcelle_id: string | null
+          photo_profil_url: string | null
+          prenoms: string | null
+          region_id: string | null
+          sous_prefecture_id: string | null
+          statut: string
+          statut_global: string
+          telephone: string | null
+          total_hectares: number
+          type_piece: string | null
+          updated_at: string
+          updated_by: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          civilite?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          domicile_residence?: string | null
+          email?: string | null
+          fichier_piece_recto_url?: string | null
+          fichier_piece_url?: string | null
+          fichier_piece_verso_url?: string | null
+          id?: string
+          id_unique?: string | null
+          lieu_naissance?: string | null
+          nom?: string | null
+          nom_complet?: string | null
+          nombre_plantations?: number
+          numero_piece?: string | null
+          offre_id?: string | null
+          parcelle_id?: string | null
+          photo_profil_url?: string | null
+          prenoms?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          statut_global?: string
+          telephone?: string | null
+          total_hectares?: number
+          type_piece?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          civilite?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
+          departement_id?: string | null
+          district_id?: string | null
+          domicile_residence?: string | null
+          email?: string | null
+          fichier_piece_recto_url?: string | null
+          fichier_piece_url?: string | null
+          fichier_piece_verso_url?: string | null
+          id?: string
+          id_unique?: string | null
+          lieu_naissance?: string | null
+          nom?: string | null
+          nom_complet?: string | null
+          nombre_plantations?: number
+          numero_piece?: string | null
+          offre_id?: string | null
+          parcelle_id?: string | null
+          photo_profil_url?: string | null
+          prenoms?: string | null
+          region_id?: string | null
+          sous_prefecture_id?: string | null
+          statut?: string
+          statut_global?: string
+          telephone?: string | null
+          total_hectares?: number
+          type_piece?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souscripteurs_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_departement_id_fkey"
+            columns: ["departement_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_departements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "sous_prefectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souscripteurs_sous_prefecture_id_fkey"
+            columns: ["sous_prefecture_id"]
+            isOneToOne: false
+            referencedRelation: "v_geo_sous_prefectures"
             referencedColumns: ["id"]
           },
         ]
