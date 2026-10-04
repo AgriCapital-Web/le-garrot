@@ -118,7 +118,7 @@ const RapportsFinanciers = () => {
         c.montant_commission,
         c.statut?.replace("_", " "),
       ])
-    ].map(row => row.join(",")).join("\n");
+    ].map(row => row.map(csvCell).join(",")).join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
