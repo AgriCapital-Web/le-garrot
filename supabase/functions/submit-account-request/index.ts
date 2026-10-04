@@ -73,13 +73,12 @@ serve(async (req) => {
       .ilike("email", cleanEmail)
       .maybeSingle();
 
+    // Réponse identique que l'email existe ou non (anti-énumération de comptes).
+    const genericAccepted = () => json({ success: true, immediate_access: false });
+
     if (existingProfile) {
-      console.log("submit-account-request: email déjà utilisé");
-      return json({
-        error: "email_exists",
-        message: "Un compte existe déjà avec cette adresse email.",
-        step: "email_exists",
-      }, 409);
+      console.log("submit-account-request: email déjà utilisé (réponse générique)");
+      return genericAccepted();
     }
 
     // Création du compte auth SANS confirmation d'email :
@@ -94,7 +93,7 @@ serve(async (req) => {
     if (createErr) {
       const msg = String(createErr.message || "");
       if (/already/i.test(msg)) {
-        return json({ error: "email_exists", message: "Un compte existe déjà avec cet email.", step: "create_auth_user" }, 409);
+        return genericAccepted();
       }
       return json({ error: msg, step: "create_auth_user" }, 400);
     }

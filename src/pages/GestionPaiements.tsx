@@ -218,7 +218,7 @@ const GestionPaiements = () => {
         .limit(500);
 
       if (error) throw error;
-      return data as Paiement[];
+      return data as unknown as Paiement[];
     }
   });
 
@@ -367,12 +367,12 @@ const GestionPaiements = () => {
       // Create transfer record
       const { error: transferError } = await supabase
         .from('transferts_paiements')
-        .insert({
+        .insert(({
           souscripteur_source_id: sourceSouscripteur.id,
           souscripteur_dest_id: targetSouscripteur.id,
           montant: amount,
           motif: transferNotes
-        });
+        }) as any);
 
       if (transferError) throw transferError;
 
@@ -437,7 +437,7 @@ const GestionPaiements = () => {
       // Create refund record
       const { error: refundError } = await supabase
         .from('remboursements')
-        .insert({
+        .insert(({
           paiement_id: refundPaiementId,
           souscripteur_id: sourceSouscripteur.id,
           montant: amount,
@@ -445,7 +445,7 @@ const GestionPaiements = () => {
           mode_remboursement: refundMode,
           numero_compte: refundNumero,
           statut: 'en_attente'
-        });
+        }) as any);
 
       if (refundError) throw refundError;
 
