@@ -372,7 +372,7 @@ const GestionPaiements = () => {
           souscripteur_dest_id: targetSouscripteur.id,
           montant: amount,
           motif: transferNotes
-        });
+        }) as any);
 
       if (transferError) throw transferError;
 
@@ -445,7 +445,7 @@ const GestionPaiements = () => {
           mode_remboursement: refundMode,
           numero_compte: refundNumero,
           statut: 'en_attente'
-        });
+        }) as any);
 
       if (refundError) throw refundError;
 
