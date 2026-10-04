@@ -4218,6 +4218,9 @@ export type Database = {
       }
       paiements: {
         Row: {
+          agriplan_client_id: string | null
+          agriplan_echeance_id: string | null
+          agriplan_vente_id: string | null
           annee: number | null
           cancelled_at: string | null
           client_id: string | null
@@ -4254,6 +4257,7 @@ export type Database = {
           refund_reason: string | null
           refund_requested_at: string | null
           refunded_at: string | null
+          souscripteur_id: string | null
           statut: string | null
           type_paiement: string | null
           type_preuve: string | null
@@ -4261,6 +4265,9 @@ export type Database = {
           valide_par: string | null
         }
         Insert: {
+          agriplan_client_id?: string | null
+          agriplan_echeance_id?: string | null
+          agriplan_vente_id?: string | null
           annee?: number | null
           cancelled_at?: string | null
           client_id?: string | null
@@ -4297,6 +4304,7 @@ export type Database = {
           refund_reason?: string | null
           refund_requested_at?: string | null
           refunded_at?: string | null
+          souscripteur_id?: string | null
           statut?: string | null
           type_paiement?: string | null
           type_preuve?: string | null
@@ -4304,6 +4312,9 @@ export type Database = {
           valide_par?: string | null
         }
         Update: {
+          agriplan_client_id?: string | null
+          agriplan_echeance_id?: string | null
+          agriplan_vente_id?: string | null
           annee?: number | null
           cancelled_at?: string | null
           client_id?: string | null
@@ -4340,6 +4351,7 @@ export type Database = {
           refund_reason?: string | null
           refund_requested_at?: string | null
           refunded_at?: string | null
+          souscripteur_id?: string | null
           statut?: string | null
           type_paiement?: string | null
           type_preuve?: string | null
