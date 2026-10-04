@@ -58,17 +58,32 @@ serve(async (req) => {
       step = "set_roles";
       const list: string[] = Array.isArray(roles) ? roles.filter(Boolean) : [];
       if (list.length === 0) return json({ error: "Au moins un rôle est requis", step }, 400);
+      // Résout l'identifiant du compte de connexion (l'appelant peut envoyer l'id du profil).
+      step = "resolve_user";
+      let authId: string | null = null;
+      const { data: direct } = await admin.auth.admin.getUserById(user_id);
+      if (direct?.user) authId = direct.user.id;
+      if (!authId) {
+        const { data: prof } = await admin.from("profiles").select("user_id").eq("id", user_id).maybeSingle();
+        if (prof?.user_id) {
+          const { data: viaProfile } = await admin.auth.admin.getUserById(prof.user_id);
+          if (viaProfile?.user) authId = viaProfile.user.id;
+        }
+      }
+      if (!authId) {
+        return json({ error: "Ce profil n'a pas de compte de connexion actif. Créez d'abord son accès.", step }, 404);
+      }
       step = "delete_old_roles";
-      const { error: delErr } = await admin.from("user_roles").delete().eq("user_id", user_id);
+      const { error: delErr } = await admin.from("user_roles").delete().eq("user_id", authId);
       if (delErr) return json({ error: delErr.message, step }, 400);
       step = "insert_roles";
       const { error: insErr } = await admin
         .from("user_roles")
-        .upsert(list.map((r) => ({ user_id, role: r })), { onConflict: "user_id,role" });
+        .upsert(list.map((r) => ({ user_id: authId, role: r })), { onConflict: "user_id,role" });
       if (insErr) return json({ error: insErr.message, step }, 400);
       step = "verify_roles";
-      const { data: check } = await admin.from("user_roles").select("role").eq("user_id", user_id);
-      await admin.from("profiles").update({ actif: true }).eq("id", user_id);
+      const { data: check } = await admin.from("user_roles").select("role").eq("user_id", authId);
+      await admin.from("profiles").update({ actif: true }).or(`id.eq.${authId},user_id.eq.${authId}`);
       return json({ success: true, action, roles: (check ?? []).map((r: any) => r.role) });
     }
 
