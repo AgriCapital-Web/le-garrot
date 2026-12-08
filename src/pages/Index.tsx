@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { ASSISTANCE_DECES, FORMULES, echeancierPret, formatFCFA } from "@/lib/mutuelle";
+import { FORMULES, echeancierPret, formatFCFA } from "@/lib/mutuelle";
 
 const piliers = [
-  { icon: HeartHandshake, titre: "Assistance décès", texte: `Un secours financier rapide de ${formatFCFA(ASSISTANCE_DECES.min)} à ${formatFCFA(ASSISTANCE_DECES.max)} versé aux ayants droit, avec des démarches simplifiées.` },
+  { icon: HeartHandshake, titre: "Assistance décès", texte: `Un secours financier rapide de ${formatFCFA(750000)} à ${formatFCFA(1000000)} versé aux ayants droit, avec des démarches simplifiées.` },
   { icon: GraduationCap, titre: "Prêt scolaire à 0 %", texte: "Une avance sans usure pour la rentrée de vos enfants. Vous remboursez exactement ce que vous avez emprunté." },
   { icon: Users, titre: "Vie de communauté", texte: "Des moments forts pour se retrouver : fêtes, sorties et activités pour toute la famille." },
 ];

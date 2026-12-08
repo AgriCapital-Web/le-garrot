@@ -1,47 +1,40 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { SiteHeader } from "@/components/site/SiteHeader";
-import { FORMULES, formatFCFA } from "@/lib/mutuelle";
-import { majAdhesion, majDemande, useData } from "@/lib/store";
+import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
+import { useData, situationAdhesion, avancerDossier, lancerReconstitution, majPret, noterRelance } from "@/lib/store";
 
 export default function Gestion() {
-  const { adhesions, demandes } = useData();
-  const caisse = adhesions.filter((a) => a.paye).reduce((s, a) => s + FORMULES[a.formule].montant, 0);
-  const stats = [
-    { l: "Adhérents", v: adhesions.length }, { l: "Dossiers à valider", v: adhesions.filter((a) => a.statut === "en_attente").length },
-    { l: "Demandes en attente", v: demandes.filter((d) => d.statut === "en_attente").length }, { l: "Caisse (adhésions)", v: formatFCFA(caisse) },
-  ];
+  const d = useData();
+  const [recon, setRecon] = useState(2000);
+  const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
+  const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <div className="min-h-screen bg-secondary/50"><SiteHeader />
-      <div className="container space-y-8 py-10">
-        <h1 className="text-3xl font-bold">Tableau de bord du bureau</h1>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((s) => <div key={s.l} className="rounded-2xl bg-card p-5 shadow-soft"><p className="text-muted-foreground">{s.l}</p><p className="font-display text-3xl font-bold">{s.v}</p></div>)}
-        </div>
-        <section className="rounded-2xl bg-card p-6">
-          <h2 className="text-xl font-bold">Adhésions</h2>
-          {adhesions.length === 0 && <p className="mt-2 text-muted-foreground">Aucune adhésion.</p>}
-          {adhesions.map((a) => (
-            <div key={a.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-              <span><b>{a.numero}</b> · {a.prenoms} {a.nom} · {FORMULES[a.formule].label} · {a.telephone}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => majAdhesion(a.id, { paye: !a.paye })}>{a.paye ? "Payé ✓" : "Marquer payé"}</Button>
-                {a.statut === "en_attente" && <><Button size="sm" onClick={() => majAdhesion(a.id, { statut: "validee" })}>Valider</Button>
-                <Button size="sm" variant="destructive" onClick={() => majAdhesion(a.id, { statut: "refusee" })}>Refuser</Button></>}
-              </span>
-            </div>
-          ))}
+    <SiteLayout><PageTitre titre="Espace bureau" sous={`${d.adhesions.length} adhérents · ${retards.length} en retard · ${d.dossiers.length} dossiers décès`} />
+      <div className="container grid gap-6 py-10 lg:grid-cols-2">
+        <section className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
+          {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
+          {retards.map(({ a, s }) => { const msg = `Bonjour ${a.prenoms}, LE GARROT vous rappelle un retard de ${formatFCFA(s.retardCarences + s.retardRecons)} (dossier ${a.numero}). Merci de régulariser.`; return (
+            <div key={a.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{a.numero} {a.nom} · {formatFCFA(s.retardCarences + s.retardRecons)}</span>
+              <Button asChild size="sm" onClick={() => noterRelance({ adhesionId: a.id, canal: "whatsapp", motif: msg })}><a href={lienWhatsApp(a.whatsapp || a.telephone, msg)} target="_blank" rel="noreferrer">WhatsApp</a></Button>
+              <Button asChild size="sm" variant="outline" onClick={() => noterRelance({ adhesionId: a.id, canal: "sms", motif: msg })}><a href={lienSMS(a.telephone, msg)}>SMS</a></Button></div>); })}
         </section>
-        <section className="rounded-2xl bg-card p-6">
-          <h2 className="text-xl font-bold">Demandes d'assistance</h2>
-          {demandes.length === 0 && <p className="mt-2 text-muted-foreground">Aucune demande.</p>}
-          {demandes.map((d) => { const a = adhesions.find((x) => x.id === d.adhesionId); return (
-            <div key={d.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-              <span><b>{d.type === "deces" ? "Décès" : "Prêt scolaire"}</b> · {a?.numero} · {formatFCFA(d.montant)} · {d.details}</span>
-              {d.statut === "en_attente" ? <span className="flex gap-2"><Button size="sm" onClick={() => majDemande(d.id, "validee")}>Valider</Button>
-                <Button size="sm" variant="destructive" onClick={() => majDemande(d.id, "refusee")}>Refuser</Button></span> : <b>{d.statut === "validee" ? "Validée" : "Refusée"}</b>}
-            </div>); })}
+        <section className={carte}><h2 className="text-xl font-bold">Dossiers décès</h2>
+          <label className="text-sm">Montant de reconstitution par adhérent : <input type="number" className="w-24 rounded border px-2" value={recon} onChange={(e) => setRecon(+e.target.value)} /></label>
+          {d.dossiers.map((x) => (
+            <div key={x.id} className="space-y-1 border-t pt-2"><p>{d.adhesions.find((a) => a.id === x.adhesionId)?.numero} · <b>{x.etape}</b> · {x.issue.type === "assistance" ? `net ${formatFCFA(x.issue.net)}` : x.issue.raison}</p>
+              <div className="flex flex-wrap gap-2">
+                {x.etape === "soumis" && <Button size="sm" onClick={() => avancerDossier(x.id, "verification")}>Vérifier</Button>}
+                {x.etape === "verification" && <><Button size="sm" onClick={() => avancerDossier(x.id, "valide")}>Valider</Button><Button size="sm" variant="outline" onClick={() => avancerDossier(x.id, "refuse")}>Refuser</Button></>}
+                {x.etape === "valide" && <><Button size="sm" onClick={() => avancerDossier(x.id, "paye")}>Marquer payé</Button><Button size="sm" variant="outline" onClick={() => lancerReconstitution(x.id, recon)}>Lancer la reconstitution</Button></>}
+              </div></div>))}
         </section>
-      </div>
-    </div>
-  );
+        <section className={carte}><h2 className="text-xl font-bold">Prêts</h2>
+          {d.prets.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{d.adhesions.find((a) => a.id === p.adhesionId)?.numero} · {formatFCFA(p.montant)} · {p.statut}</span>
+            {p.statut === "demande" && <><Button size="sm" onClick={() => majPret(p.id, "approuve")}>Approuver</Button><Button size="sm" variant="outline" onClick={() => majPret(p.id, "refuse")}>Refuser</Button></>}</div>)}
+        </section>
+        <section className={carte}><h2 className="text-xl font-bold">Adhérents</h2>
+          {d.adhesions.map((a) => <p key={a.id}>{a.numero} · {a.prenoms} {a.nom} · {a.statut}</p>)}
+        </section>
+      </div></SiteLayout>);
 }

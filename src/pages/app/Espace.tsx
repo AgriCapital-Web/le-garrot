@@ -1,61 +1,48 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SiteHeader } from "@/components/site/SiteHeader";
-import { FORMULES, formatFCFA } from "@/lib/mutuelle";
-import { creerDemande, trouverAdherent, useData, type TypeDemande } from "@/lib/store";
-
-const statutLabel = { en_attente: "En attente", validee: "Validée", refusee: "Refusée" };
+import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { formatFCFA, carenceMensuelle } from "@/lib/mutuelle";
+import { useData, trouverAdherent, situationAdhesion, payerCarence, declarerDeces, demanderPret, rembourserPret, totalRembourse, ErreurMetier } from "@/lib/store";
 
 export default function Espace() {
-  const data = useData();
-  const [id, setId] = useState<string | null>(null);
-  const [err, setErr] = useState("");
-  const ad = data.adhesions.find((a) => a.id === id);
-
-  if (!ad) return (
-    <div className="min-h-screen bg-secondary/50"><SiteHeader />
-      <form className="container max-w-md space-y-4 py-16" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
-        const a = trouverAdherent(String(f.get("numero")), String(f.get("tel"))); a ? setId(a.id) : setErr("Numéro ou téléphone introuvable."); }}>
-        <h1 className="text-3xl font-bold">Espace adhérent</h1>
-        <div><Label htmlFor="numero">Numéro d'adhérent</Label><Input id="numero" name="numero" placeholder="MAG-00001" required /></div>
-        <div><Label htmlFor="tel">Téléphone</Label><Input id="tel" name="tel" required /></div>
-        {err && <p className="text-sm text-destructive">{err}</p>}
-        <Button className="w-full" type="submit">Accéder</Button>
-      </form>
-    </div>
-  );
-
-  const demandes = data.demandes.filter((d) => d.adhesionId === ad.id);
+  const d = useData();
+  const [num, setNum] = useState(""); const [tel, setTel] = useState(""); const [id, setId] = useState<string | null>(null);
+  const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "" });
+  const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
+  const a = d.adhesions.find((x) => x.id === id);
+  if (!a) return (
+    <SiteLayout><PageTitre titre="Espace Membre" />
+      <form className="container max-w-md space-y-3 py-12" onSubmit={(e) => { e.preventDefault(); setId(trouverAdherent(num, tel)?.id ?? null); }}>
+        <Input placeholder="Numéro d'adhérent (MAG-00001)" value={num} onChange={(e) => setNum(e.target.value)} />
+        <Input placeholder="Téléphone" value={tel} onChange={(e) => setTel(e.target.value)} />
+        <Button type="submit" className="w-full">Se connecter</Button>
+      </form></SiteLayout>);
+  const s = situationAdhesion(a, d);
+  const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <div className="min-h-screen bg-secondary/50"><SiteHeader />
-      <div className="container grid gap-6 py-10 lg:grid-cols-[1fr_1.3fr]">
-        <div className="rounded-2xl bg-hero p-7 text-primary-foreground shadow-soft">
-          <p className="text-sm text-primary-foreground/70">Carte de membre</p>
-          <p className="mt-2 font-display text-2xl font-bold">{ad.prenoms} {ad.nom}</p>
-          <p className="font-display text-xl text-accent">{ad.numero}</p>
-          <p className="mt-4">Formule {FORMULES[ad.formule].label} · {statutLabel[ad.statut]}</p>
-          <p className="text-primary-foreground/70">Droit d'adhésion : {ad.paye ? "réglé" : `${formatFCFA(FORMULES[ad.formule].montant)} à régler`}</p>
-        </div>
-        <div className="space-y-6">
-          <form className="space-y-3 rounded-2xl bg-card p-6" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
-            creerDemande({ adhesionId: ad.id, type: f.get("type") as TypeDemande, montant: Number(f.get("montant")) || 0, details: String(f.get("details")) }); e.currentTarget.reset(); }}>
-            <h2 className="text-xl font-bold">Nouvelle demande d'assistance</h2>
-            <select name="type" aria-label="Type de demande" className="h-10 w-full rounded-md border bg-background px-3">
-              <option value="pret_scolaire">Prêt scolaire à 0 %</option><option value="deces">Assistance décès</option>
-            </select>
-            <Input name="montant" type="number" placeholder="Montant souhaité (FCFA)" aria-label="Montant" />
-            <Input name="details" placeholder="Détails (nom du défunt, école de l'enfant…)" aria-label="Détails" required />
-            <Button type="submit" className="bg-accent text-accent-foreground hover:bg-accent/90">Envoyer</Button>
-          </form>
-          <div className="rounded-2xl bg-card p-6">
-            <h2 className="text-xl font-bold">Mes demandes</h2>
-            {demandes.length === 0 ? <p className="mt-2 text-muted-foreground">Aucune demande pour le moment.</p> :
-              demandes.map((d) => <div key={d.id} className="mt-3 flex justify-between border-t pt-3"><span>{d.type === "deces" ? "Assistance décès" : "Prêt scolaire"} · {formatFCFA(d.montant)}</span><b>{statutLabel[d.statut]}</b></div>)}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+    <SiteLayout><PageTitre titre={`${a.prenoms} ${a.nom}`} sous={`${a.numero} · ${s.aJour ? "À jour" : "En retard"}`} />
+      <div className="container grid gap-6 py-10 lg:grid-cols-2">
+        <section className={carte}><h2 className="text-xl font-bold">Carences</h2>
+          {a.membres.filter((m) => m.statut === "actif").map((m, i) => <p key={m.id}>{m.prenoms} {m.nom} : {s.sits[i].moisPayes}/8 mois {s.sits[i].retardMois > 0 && <b className="text-destructive">· retard {formatFCFA(s.sits[i].montantRetard)}</b>}</p>)}
+          <Button onClick={() => payerCarence(a.id, carenceMensuelle(a.formule))}>Payer 1 mois ({formatFCFA(carenceMensuelle(a.formule))})</Button>
+          {s.recons.map((r) => <p key={r.id}>Reconstitution due : {formatFCFA(r.montantParAdherent)}</p>)}
+        </section>
+        <section className={carte}><h2 className="text-xl font-bold">Prêts</h2>
+          <div className="flex gap-2"><Input type="number" value={pret.montant} onChange={(e) => setPret({ ...pret, montant: +e.target.value })} /><Input type="number" value={pret.mois} onChange={(e) => setPret({ ...pret, mois: +e.target.value })} /></div>
+          <Button disabled={s.ancienneteMois < 8} onClick={() => demanderPret({ adhesionId: a.id, ...pret })}>{s.ancienneteMois < 8 ? "Disponible après 8 mois" : "Demander"}</Button>
+          {d.prets.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id}>{formatFCFA(p.montant)} · {p.statut} · remboursé {formatFCFA(totalRembourse(p.id))} {p.statut === "approuve" && <Button size="sm" variant="outline" onClick={() => rembourserPret(a.id, p.id, Math.ceil(p.montant / p.mois))}>Rembourser</Button>}</p>)}
+        </section>
+        <section className={carte}><h2 className="text-xl font-bold">Dossier décès</h2>
+          <select className="w-full rounded border p-2" value={dec.membreId} onChange={(e) => setDec({ ...dec, membreId: e.target.value })}><option value="">Membre concerné</option>{a.membres.filter((m) => m.statut === "actif").map((m) => <option key={m.id} value={m.id}>{m.prenoms} {m.nom}</option>)}</select>
+          <Input type="date" value={dec.dateDeces} onChange={(e) => setDec({ ...dec, dateDeces: e.target.value })} />
+          <Input placeholder="Déclarant" value={dec.declarant} onChange={(e) => setDec({ ...dec, declarant: e.target.value })} />
+          <Input placeholder="Téléphone du déclarant" value={dec.telephoneDeclarant} onChange={(e) => setDec({ ...dec, telephoneDeclarant: e.target.value })} />
+          <Button disabled={!dec.membreId || !dec.dateDeces} onClick={() => { try { declarerDeces({ adhesionId: a.id, ...dec, pieces: [], commentaire: "" }); } catch (x) { alert(x instanceof ErreurMetier ? x.message : "Erreur"); } }}>Déposer le dossier</Button>
+          {d.dossiers.filter((x) => x.adhesionId === a.id).map((x) => <p key={x.id}>Étape : <b>{x.etape}</b> · {x.issue.type === "assistance" ? `net ${formatFCFA(x.issue.net)}` : x.issue.raison}</p>)}
+        </section>
+        <section className={carte}><h2 className="text-xl font-bold">Paiements</h2>
+          {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}
+        </section>
+      </div></SiteLayout>);
 }
