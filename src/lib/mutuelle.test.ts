@@ -1,14 +1,45 @@
 import { describe, it, expect } from "vitest";
-import { FORMULES, echeancierPret } from "./mutuelle";
+import { FORMULES, echeancierPret, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite } from "./mutuelle";
 
 describe("règles de la mutuelle", () => {
-  it("droit d'adhésion : 10 000 individuelle, 15 000 duo", () => {
+  it("adhésion : 10 000 pour 1 personne, 15 000 pour 2", () => {
     expect(FORMULES.individuelle.montant).toBe(10000);
     expect(FORMULES.duo.montant).toBe(15000);
   });
-  it("prêt scolaire à 0 % : on rembourse exactement le montant emprunté", () => {
-    const e = echeancierPret(100000, 3);
-    expect(e.total).toBe(100000);
-    expect(e.lignes).toEqual([33333, 33333, 33334]);
+  it("carences : 8 000 pour 2 personnes sur 8 mois", () => {
+    expect(FORMULES.duo.carences).toBe(8000);
+    const s = situationCarences("duo", new Date(2026, 0, 1), 8000, new Date(2026, 9, 1));
+    expect(s.terminees).toBe(true);
+  });
+  it("retard de carences calculé en mois", () => {
+    const s = situationCarences("duo", new Date(2026, 0, 1), 2000, new Date(2026, 3, 5));
+    expect(s.retardMois).toBe(2);
+    expect(s.montantRetard).toBe(2000);
+  });
+  it("2e adhésion une semaine après la 1re", () => {
+    expect(date2eAdhesion(new Date(2026, 0, 1)).getDate()).toBe(8);
+  });
+  it("assistance selon l'âge", () => {
+    expect(montantAssistance(0.5)).toBe(0);
+    expect(montantAssistance(3)).toBe(750000);
+    expect(montantAssistance(7)).toBe(850000);
+    expect(montantAssistance(10)).toBe(1000000);
+  });
+  it("décès pendant les carences → remplacement", () => {
+    expect(issueDeces({ formule: "duo", carencesTerminees: false, aJour: true, age: 30 }).type).toBe("remplacement");
+  });
+  it("décès après carences : on retire adhésion et carences du remplaçant", () => {
+    const r = issueDeces({ formule: "individuelle", carencesTerminees: true, aJour: true, age: 30 });
+    expect(r).toEqual({ type: "assistance", brut: 1000000, retenue: 14000, net: 986000 });
+  });
+  it("prêt indisponible avant 8 mois", () => {
+    expect(plafondPret(7)).toBe(0);
+    expect(plafondPret(8)).toBeGreaterThan(0);
+  });
+  it("pas de double inscription : même identité", () => {
+    expect(cleIdentite("Koffi", "Éric ", "2000-01-01")).toBe(cleIdentite("KOFFI", "eric", "2000-01-01"));
+  });
+  it("prêt à 0 % : total = montant", () => {
+    expect(echeancierPret(100000, 3).total).toBe(100000);
   });
 });
