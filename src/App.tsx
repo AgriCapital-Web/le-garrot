@@ -7,6 +7,9 @@ import Index from "./pages/Index";
 import Adhesion from "./pages/Adhesion";
 import Espace from "./pages/app/Espace";
 import Gestion from "./pages/app/Gestion";
+import Piliers from "./pages/Piliers";
+import Simulateur from "./pages/Simulateur";
+import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -19,6 +22,9 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/piliers" element={<Piliers />} />
+          <Route path="/simulateur" element={<Simulateur />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/adhesion" element={<Adhesion />} />
           <Route path="/espace" element={<Espace />} />
           <Route path="/gestion" element={<Gestion />} />

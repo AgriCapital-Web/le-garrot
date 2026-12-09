@@ -3,8 +3,7 @@ import { useState } from "react";
 import { HeartHandshake, GraduationCap, Users, ShieldCheck, Gift, PartyPopper, Tent, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { SiteHeader } from "@/components/site/SiteHeader";
-import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteLayout } from "@/components/site/SiteLayout";
 import { FORMULES, echeancierPret, formatFCFA } from "@/lib/mutuelle";
 
 const piliers = [
@@ -22,8 +21,7 @@ export default function Index() {
   const [mois, setMois] = useState(6);
   const e = echeancierPret(montant, mois);
   return (
-    <div className="min-h-screen">
-      <SiteHeader />
+    <SiteLayout>
       <section className="bg-hero text-primary-foreground">
         <div className="container grid items-center gap-10 py-20 md:py-28 lg:grid-cols-[1.2fr_1fr]">
           <div>
@@ -100,7 +98,6 @@ export default function Index() {
           <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90"><Link to="/adhesion">Rejoindre la mutuelle</Link></Button>
         </div>
       </section>
-      <SiteFooter />
-    </div>
+      </SiteLayout>
   );
 }
