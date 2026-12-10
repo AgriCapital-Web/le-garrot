@@ -14,16 +14,354 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      adhesions: {
+        Row: {
+          commune: string
+          created_at: string
+          email: string | null
+          formule: string
+          id: string
+          nom: string
+          numero: string
+          prenoms: string
+          statut: string
+          telephone: string
+          user_id: string
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          commune?: string
+          created_at?: string
+          email?: string | null
+          formule: string
+          id?: string
+          nom: string
+          numero?: string
+          prenoms: string
+          statut?: string
+          telephone: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Update: {
+          commune?: string
+          created_at?: string
+          email?: string | null
+          formule?: string
+          id?: string
+          nom?: string
+          numero?: string
+          prenoms?: string
+          statut?: string
+          telephone?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: []
+      }
+      dossiers: {
+        Row: {
+          adhesion_id: string
+          commentaire: string
+          created_at: string
+          date_deces: string
+          declarant: string
+          etape: string
+          historique: NonNullable<Json>
+          id: string
+          membre_id: string
+          pieces: string[]
+          telephone_declarant: string
+        }
+        ComputedFields: never
+        Insert: {
+          adhesion_id: string
+          commentaire?: string
+          created_at?: string
+          date_deces: string
+          declarant?: string
+          etape?: string
+          historique?: NonNullable<Json>
+          id?: string
+          membre_id: string
+          pieces?: string[]
+          telephone_declarant?: string
+        }
+        Update: {
+          adhesion_id?: string
+          commentaire?: string
+          created_at?: string
+          date_deces?: string
+          declarant?: string
+          etape?: string
+          historique?: NonNullable<Json>
+          id?: string
+          membre_id?: string
+          pieces?: string[]
+          telephone_declarant?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dossiers_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dossiers_membre_id_fkey"
+            columns: ["membre_id"]
+            isOneToOne: false
+            referencedRelation: "membres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      membres: {
+        Row: {
+          adhesion_id: string
+          carence_debut: string
+          carences_payees: number
+          cle_identite: string
+          created_at: string
+          date_naissance: string
+          id: string
+          inscrit_le: string
+          lien: string
+          nom: string
+          prenoms: string
+          remplace_id: string | null
+          statut: string
+        }
+        ComputedFields: never
+        Insert: {
+          adhesion_id: string
+          carence_debut?: string
+          carences_payees?: number
+          cle_identite: string
+          created_at?: string
+          date_naissance: string
+          id?: string
+          inscrit_le?: string
+          lien?: string
+          nom: string
+          prenoms: string
+          remplace_id?: string | null
+          statut?: string
+        }
+        Update: {
+          adhesion_id?: string
+          carence_debut?: string
+          carences_payees?: number
+          cle_identite?: string
+          created_at?: string
+          date_naissance?: string
+          id?: string
+          inscrit_le?: string
+          lien?: string
+          nom?: string
+          prenoms?: string
+          remplace_id?: string | null
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membres_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membres_remplace_id_fkey"
+            columns: ["remplace_id"]
+            isOneToOne: false
+            referencedRelation: "membres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paiements: {
+        Row: {
+          adhesion_id: string
+          created_at: string
+          id: string
+          lie_a: string | null
+          montant: number
+          transaction_id: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          adhesion_id: string
+          created_at?: string
+          id?: string
+          lie_a?: string | null
+          montant: number
+          transaction_id: string
+          type: string
+        }
+        Update: {
+          adhesion_id?: string
+          created_at?: string
+          id?: string
+          lie_a?: string | null
+          montant?: number
+          transaction_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paiements_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prets: {
+        Row: {
+          adhesion_id: string
+          created_at: string
+          id: string
+          mois: number
+          montant: number
+          motif: string
+          statut: string
+        }
+        ComputedFields: never
+        Insert: {
+          adhesion_id: string
+          created_at?: string
+          id?: string
+          mois: number
+          montant: number
+          motif?: string
+          statut?: string
+        }
+        Update: {
+          adhesion_id?: string
+          created_at?: string
+          id?: string
+          mois?: number
+          montant?: number
+          motif?: string
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prets_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reconstitutions: {
+        Row: {
+          created_at: string
+          dossier_id: string
+          id: string
+          montant_par_adherent: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dossier_id: string
+          id?: string
+          montant_par_adherent: number
+        }
+        Update: {
+          created_at?: string
+          dossier_id?: string
+          id?: string
+          montant_par_adherent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reconstitutions_dossier_id_fkey"
+            columns: ["dossier_id"]
+            isOneToOne: false
+            referencedRelation: "dossiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relances: {
+        Row: {
+          adhesion_id: string
+          canal: string
+          created_at: string
+          id: string
+          motif: string
+        }
+        ComputedFields: never
+        Insert: {
+          adhesion_id: string
+          canal: string
+          created_at?: string
+          id?: string
+          motif: string
+        }
+        Update: {
+          adhesion_id?: string
+          canal?: string
+          created_at?: string
+          id?: string
+          motif?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relances_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      attribuer_role: {
+        Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
+        Returns: undefined
+      }
+      est_bureau: { Args: Record<PropertyKey, never>; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "bureau" | "adherent"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +488,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "bureau", "adherent"],
+    },
   },
 } as const
