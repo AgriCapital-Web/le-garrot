@@ -10,6 +10,8 @@ import Gestion from "./pages/app/Gestion";
 import Piliers from "./pages/Piliers";
 import Simulateur from "./pages/Simulateur";
 import Contact from "./pages/Contact";
+import Connexion from "./pages/Connexion";
+import { AuthProvider, Protege } from "@/lib/auth";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -20,16 +22,19 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <AuthProvider>
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/piliers" element={<Piliers />} />
           <Route path="/simulateur" element={<Simulateur />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/adhesion" element={<Adhesion />} />
-          <Route path="/espace" element={<Espace />} />
-          <Route path="/gestion" element={<Gestion />} />
+          <Route path="/connexion" element={<Connexion />} />
+          <Route path="/adhesion" element={<Protege><Adhesion /></Protege>} />
+          <Route path="/espace" element={<Protege><Espace /></Protege>} />
+          <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

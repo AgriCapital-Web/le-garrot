@@ -5,22 +5,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
-import { creerAdhesion, payerAdhesion, ErreurMetier, type Adhesion as Ad } from "@/lib/store";
+import { creerAdhesion, ErreurMetier, useRafraichir } from "@/lib/store";
+import { payer } from "@/lib/kkiapay";
 
 const vide = { nom: "", prenoms: "", dateNaissance: "", lien: "" };
 export default function Adhesion() {
   const [formule, setFormule] = useState<Formule>("individuelle");
   const [t, setT] = useState({ nom: "", prenoms: "", telephone: "", whatsapp: "", email: "", commune: "" });
   const [membres, setMembres] = useState([{ ...vide, lien: "Moi-même" }, { ...vide }]);
-  const [ad, setAd] = useState<Ad | null>(null);
+  const [ad, setAd] = useState<{ id: string; numero: string; formule: Formule; telephone: string } | null>(null);
+  const raf = useRafraichir(); const [busy, setBusy] = useState(false);
   const [paye, setPaye] = useState(false);
   const [err, setErr] = useState("");
   const n = FORMULES[formule].personnes;
-  const soumettre = (e: React.FormEvent) => {
-    e.preventDefault(); setErr("");
-    try { setAd(creerAdhesion({ ...t, formule, membres: membres.slice(0, n) })); }
-    catch (x) { setErr(x instanceof ErreurMetier ? x.message : "Erreur"); }
+  const soumettre = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(""); setBusy(true);
+    try { const r = await creerAdhesion({ ...t, formule, membres: membres.slice(0, n) }); setAd({ id: r.id, numero: r.numero, formule, telephone: r.telephone }); raf(); }
+    catch (x) { setErr(x instanceof ErreurMetier ? x.message : "Erreur"); } finally { setBusy(false); }
   };
+  const regler = async () => { if (!ad) return; setErr(""); try { await payer({ montant: FORMULES[ad.formule].montant, type: "adhesion", adhesionId: ad.id, telephone: ad.telephone }); setPaye(true); raf(); } catch (x) { setErr((x as Error).message); } };
   return (
     <SiteLayout>
       <PageTitre titre="Adhésion" sous="Adhésion, paiement, puis 8 mois de carences avant d'être couvert." />
@@ -48,14 +51,14 @@ export default function Adhesion() {
                       <Input required type={k === "dateNaissance" ? "date" : "text"} value={m[k]} onChange={(e) => setMembres(membres.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></div>))}
                 </div></div>))}
             {err && <p className="font-semibold text-destructive">{err}</p>}
-            <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground">Continuer vers le paiement</Button>
+            <Button type="submit" disabled={busy} size="lg" className="w-full bg-accent text-accent-foreground">Continuer vers le paiement</Button>
           </form>
         ) : !paye ? (
           <div className="space-y-4 rounded-2xl border bg-card p-6 text-center">
             <p>Dossier <b>{ad.numero}</b> créé.</p>
             <p className="text-3xl font-extrabold">{formatFCFA(FORMULES[ad.formule].montant)}</p>
-            <Button size="lg" className="bg-accent text-accent-foreground" onClick={() => { payerAdhesion(ad.id); setPaye(true); }}>Payer par Mobile Money</Button>
-            <p className="text-xs text-muted-foreground">Paiement simulé en attendant la connexion du paiement réel.</p>
+            <Button size="lg" className="bg-accent text-accent-foreground" onClick={regler}>Payer par Mobile Money</Button>
+            {err && <p className="font-semibold text-destructive">{err}</p>}<p className="text-xs text-muted-foreground">Vous pourrez aussi payer plus tard depuis votre Espace Membre.</p>
           </div>
         ) : (
           <div className="space-y-4 rounded-2xl border bg-card p-6 text-center">
