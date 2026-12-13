@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, backendConfigured } from "@/integrations/supabase/client";
 import { FORMULES, cleIdentite, situationCarences, ageAns, issueDeces, type Formule } from "./mutuelle";
 
 export type StatutAdhesion = "attente_paiement" | "active" | "suspendue";
@@ -46,7 +46,7 @@ async function charger(): Promise<Data> {
     relances: ok(rl).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at, statut: x.statut })),
   };
 }
-export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: charger, refetchInterval: 60000 });
+export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: () => backendConfigured ? charger() : Promise.resolve(vide), refetchInterval: backendConfigured ? 60000 : false });
 export const useData = () => useDataQuery().data ?? vide;
 export const useRafraichir = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["mutuelle"] }); };
 

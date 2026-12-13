@@ -1,0 +1,13 @@
+{
+  "name": "LE GARROT — Mutuelle d'Assistance",
+  "short_name": "LE GARROT",
+  "description": "Espace adhérent et bureau de la Mutuelle d'Assistance LE GARROT.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0A1F5C",
+  "icons": [
+    { "src": "/logo-le-garrot.png", "sizes": "any", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

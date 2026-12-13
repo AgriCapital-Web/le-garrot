@@ -1,56 +1,52 @@
 # Feuille de route — LE GARROT
 
-## 1. Site public et identité
-- [x] Remplacer la présentation générique par une documentation officielle en français.
-- [x] Utiliser le domaine public https://legarrot.ci dans la documentation et les métadonnées.
-- [x] Préparer les métadonnées Open Graph et Twitter pour le partage social.
-- [x] Ajouter la mention de conception et les liens de contact dans le pied de page.
-- [ ] Vérifier le chargement du fichier image officiel sur le domaine de production et intégrer les fichiers binaires du logo dans les ressources publiques si nécessaire.
-- [ ] Vérifier le rendu réel des aperçus de partage sur WhatsApp, Facebook, LinkedIn et X.
+## 1. Identité, logo et référencement
+- [x] Logo officiel centralisé dans les ressources publiques.
+- [x] Favicon et icône PWA rattachés au logo officiel.
+- [x] Métadonnées Open Graph et Twitter renseignées.
+- [x] Robots.txt corrigé pour autoriser les pages publiques.
+- [x] Sitemap XML ajouté.
+- [ ] Vérifier les aperçus réels après rafraîchissement du cache des réseaux sociaux.
 
-## 2. Règles de la mutuelle
-- [x] Formaliser les montants d’adhésion : 10 000 FCFA pour une personne et 15 000 FCFA pour deux personnes.
-- [x] Formaliser les carences : 4 000 FCFA pour une personne et 8 000 FCFA pour deux personnes sur huit mois.
-- [x] Documenter le remplacement en cas de décès pendant les carences, sans nouvelle adhésion et avec reprise du cycle à zéro.
-- [x] Documenter les montants d’assistance selon l’ancienneté.
-- [x] Formaliser la non-remboursabilité des droits et l’interdiction des doubles inscriptions.
-- [x] Définir la visibilité des appels de reconstitution : chaque adhérent voit uniquement les appels qui le concernent ; le Bureau autorisé voit l’ensemble.
-- [ ] Confirmer le délai exact d’accès au prêt : la dernière note mentionne « 98 mois ». Ne pas publier ni coder ce délai avant clarification.
-- [ ] Confirmer le plafond et la progression du prêt à partir des règles validées par la mutuelle.
+## 2. Nettoyage technique et propriété du code
+- [x] Récupérer les notes et la migration utile dans `IKOFFI_Dev/`.
+- [x] Retirer les dépendances, plugins, mécanismes d'authentification et références d'outils tiers de l'arborescence active.
+- [x] Remplacer les mentions de développement par IKOFFI_Dev — Inocent KOFFI.
+- [x] Retirer le fichier d'environnement contenant une URL de plateforme intermédiaire et ajouter un modèle sans secret.
+- [ ] Contrôler la recherche finale de références dans l'ensemble du dépôt et dans le bundle.
 
-## 3. Comptes et espaces privés
-- [ ] Vérifier les parcours de connexion, inscription, récupération et réinitialisation du mot de passe.
-- [ ] Vérifier l’association d’un compte à un seul dossier adhérent.
-- [ ] Vérifier que l’Espace Membre n’expose que le dossier du compte connecté.
-- [ ] Vérifier que l’Espace Bureau est réservé aux rôles autorisés.
-- [ ] Tester les accès sur téléphone, tablette et ordinateur.
+## 3. Formulaire d'adhésion
+- [x] Formulaire par étapes : tuteur, personnes couvertes, ayant droit, récapitulatif.
+- [x] Liste des indicatifs téléphoniques internationaux avec +225 par défaut.
+- [x] Champs de pièces d'identité, recto/verso et passeport sur une seule page.
+- [x] Numéro de pièce modifiable et lecture automatique progressive lorsque le navigateur la prend en charge.
+- [x] Calcul automatique des droits d'adhésion et des mensualités de carence.
+- [ ] Raccordement du dépôt de dossier, des fichiers privés et de la règle anti-doublon côté serveur.
+- [ ] Circuit de correction, validation ou refus par le bureau et notification du demandeur.
 
-## 4. Données, sécurité et documents
-- [ ] Confirmer le projet Supabase de production avant toute intervention.
-- [ ] Relire et appliquer les migrations validées sur la base cible.
-- [ ] Vérifier les politiques RLS pour chaque table et chaque rôle.
-- [ ] Mettre en place l’attribution explicite des appels de reconstitution aux adhérents éligibles.
-- [ ] Garantir que les adhérents ne peuvent lire que leurs appels ; le Bureau autorisé conserve la vue complète.
-- [ ] Vérifier le bucket privé des pièces décès et la durée des liens signés.
-- [ ] Tester la règle anti-doublon côté serveur.
+## 4. Espaces et rôles
+- [x] Écrans de préparation membre et bureau accessibles en mode interface.
+- [x] Matrice fonctionnelle des rôles adhérent, bureau et administrateur.
+- [ ] Appliquer les autorisations côté serveur et RLS.
+- [ ] Connecter la file d'adhésions, le suivi des décisions et les données réelles.
+- [ ] Tester les accès avec des comptes distincts sur mobile et ordinateur.
 
-## 5. Paiements et opérations
-- [ ] Vérifier la configuration Kkiapay de production.
-- [ ] Tester la vérification serveur avant l’enregistrement d’un paiement.
-- [ ] Vérifier le traitement des paiements d’adhésion, de carences, de reconstitution et de remboursement de prêt.
-- [ ] Garantir l’absence d’enregistrement partiel lors d’un remplacement ou d’une validation de dossier.
-- [ ] Tester les demandes, validations et remboursements de prêts.
+## 5. Notifications et fournisseurs
+- [x] Centre de préparation des canaux et règles de routage.
+- [x] Service worker et demande d'autorisation push.
+- [x] Variables d'environnement documentées pour Senndo, Brevo, Resend et VAPID.
+- [ ] Recevoir les clés, l'URL et l'identifiant de session WhatsApp appairée Senndo.
+- [ ] Configurer l'envoi serveur, les webhooks et les modèles Brevo/Resend.
+- [ ] Enregistrer les abonnements push et tester les notifications de bout en bout.
 
-## 6. Relances et reconstitutions
-- [ ] Vérifier le calcul quotidien des retards de carences et de reconstitution.
-- [ ] Programmer l’exécution quotidienne après validation de la configuration serveur.
-- [ ] Préparer la liste de relances utilisable depuis l’Espace Bureau.
-- [ ] Connecter un prestataire SMS ou WhatsApp Business uniquement après choix et configuration.
-- [ ] Tester l’émission d’un appel de reconstitution, son attribution et son affichage différencié selon les droits.
+## 6. Base et paiements — étape distincte
+- [ ] Confirmer la base Supabase cible et ses accès.
+- [ ] Relire et appliquer les migrations validées.
+- [ ] Vérifier les politiques RLS, les documents privés et les rôles.
+- [ ] Vérifier Kkiapay en environnement de test puis en production.
+- [ ] Tester les parcours adhésion, paiement, prêt, dossier décès et reconstitution.
 
-## 7. Recette et mise en production
-- [ ] Tester le parcours complet : adhésion, paiement, espace membre, prêt, dossier décès, validation Bureau et assistance.
-- [ ] Tester les appels de reconstitution avec plusieurs comptes adhérents et un compte Bureau.
+## 7. Livraison
 - [ ] Exécuter lint, tests et build.
-- [ ] Vérifier le déploiement sur https://legarrot.ci et les aperçus de partage.
-- [ ] Ouvrir les espaces privés après validation de la sécurité et des parcours réels.
+- [ ] Vérifier les fichiers logo, favicon, manifeste, service worker, robots et sitemap.
+- [ ] Effectuer un seul déploiement après fusion de tous les changements de la livraison.

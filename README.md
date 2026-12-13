@@ -1,98 +1,68 @@
 # LE GARROT — Mutuelle d’assistance
 
-Site officiel : **https://legarrot.ci**
+**Site officiel :** https://legarrot.ci  
+**Conception et développement :** IKOFFI_Dev — Inocent KOFFI
 
-LE GARROT est une mutuelle d’assistance fondée sur la solidarité entre adhérents. Elle organise une assistance financière en cas de décès, un dispositif de prêt selon l’ancienneté des membres et des activités destinées à renforcer les liens entre les familles adhérentes.
+LE GARROT est une mutuelle d’assistance fondée sur la solidarité entre adhérents. La plateforme présente les prestations, prépare les demandes d’adhésion et organise les espaces destinés aux adhérents et au bureau.
 
-## Présentation
+## Parcours et espaces
 
-Le site présente la mutuelle, ses conditions d’adhésion, ses prestations et ses règles de fonctionnement. Il comprend également des espaces privés destinés aux adhérents et aux responsables de la mutuelle.
+- **Site public :** présentation, prestations, simulateur, contact et adhésion.
+- **Demande d’adhésion :** coordonnées du tuteur, documents d’identité, personnes couvertes, ayant droit et récapitulatif des droits.
+- **Espace Membre :** dossier personnel, cotisations, carences, prestations, prêts et notifications.
+- **Espace Bureau :** examen des demandes, contrôle des pièces, décisions, dossiers décès, prêts, reconstitutions, relances et gestion des rôles.
+- **Notifications :** centre in-app et préparation des notifications push, SMS, WhatsApp et e-mail.
 
-### Espaces de la plateforme
+## Règles essentielles
 
-- **Site public** : présentation de LE GARROT, informations sur les prestations, adhésion, simulateur et contact.
-- **Espace Membre** : consultation du dossier personnel, des cotisations, des paiements, des prêts, des dossiers décès et des appels de reconstitution qui concernent l’adhérent connecté.
-- **Espace Bureau** : suivi global des adhésions, paiements, dossiers, prêts, reconstitutions et relances. Cet espace est réservé aux personnes disposant du rôle autorisé.
+- Adhésion : 10 000 FCFA pour une personne ; 15 000 FCFA pour deux personnes.
+- Carences : 4 000 FCFA pour une personne ; 8 000 FCFA pour deux personnes sur huit mois.
+- La mensualité de carence est calculée automatiquement : 500 FCFA pour une personne ; 1 000 FCFA pour deux personnes.
+- Une même personne ne peut pas être inscrite deux fois.
+- En cas de décès pendant les carences, le membre est remplacé sans nouvelle adhésion et le cycle de carences du remplaçant repart à zéro.
+- Assistance décès pour un membre à jour : 750 000 FCFA de 9 mois à 5 ans ; 850 000 FCFA de 6 à 9 ans ; 1 000 000 FCFA à partir de 10 ans d’ancienneté.
+- Les droits d’adhésion, de carences et de reconstitution ne sont pas remboursables.
+- Les appels de reconstitution sont visibles uniquement par les adhérents concernés ; le bureau autorisé dispose de la vue complète.
+- Le délai exact d’accès au prêt reste à confirmer avant d’être appliqué comme règle définitive.
 
-Un adhérent ne doit jamais accéder aux données personnelles ou aux appels de reconstitution d’un autre adhérent. Le Bureau conserve une vue complète des opérations.
+## Notifications et fournisseurs
 
-## Règles essentielles de la mutuelle
+Les adaptateurs sont préparés pour :
+- Senndo : SMS et WhatsApp avec session appairée ;
+- Brevo : e-mails et modèles transactionnels ;
+- Resend : e-mails transactionnels ;
+- Notifications push navigateur via service worker.
 
-### Adhésion
+Règle de routage : numéro ivoirien (+225) vers SMS ; numéro international vers WhatsApp. Un même événement ne doit jamais être envoyé simultanément par les deux canaux. Les clés et secrets sont à fournir ultérieurement et doivent rester côté serveur.
 
-- 10 000 FCFA pour une personne.
-- 15 000 FCFA pour deux personnes.
-- Dans le cadre d’une adhésion individuelle, la deuxième adhésion intervient une semaine après la première.
-- Une même personne ne peut être inscrite qu’une seule fois à la mutuelle.
+## Mode interface et base de données
 
-### Carences
+L’interface peut être parcourue avant le raccordement de la base. Dans ce mode, les formulaires et les espaces sont des interfaces de préparation : aucun dossier, document, paiement, compte ou message n’est réellement transmis ou enregistré.
 
-- 4 000 FCFA pour une personne sur huit mois.
-- 8 000 FCFA pour deux personnes sur huit mois.
-- Les droits versés au titre de l’adhésion, des carences et de la reconstitution ne sont pas remboursables.
+Les variables Supabase sont documentées dans `.env.example`. Une instance réelle devra être fournie avant d’activer les comptes, les validations, les paiements et les données partagées. Aucune migration ni donnée de production n’est modifiée par le mode interface.
 
-### Décès pendant les carences
+## Architecture
 
-Lorsqu’un décès survient pendant la période de carence, le membre concerné est remplacé par une autre personne. Aucune nouvelle adhésion n’est exigée pour ce remplacement. Le cycle de carences du remplaçant reprend à zéro et doit être accompli avant toute assistance.
+- React, TypeScript et Vite
+- Tailwind CSS et composants UI
+- Supabase prévu pour l’authentification, les données et le stockage privé
+- Kkiapay prévu pour les paiements avec vérification serveur
+- Vitest, ESLint et GitHub Actions
+- Service worker pour la préparation des notifications push
 
-### Assistance financière en cas de décès
+## Installation
 
-Pour un membre ayant terminé ses carences et étant à jour de ses droits, le montant de l’assistance dépend de son ancienneté dans la mutuelle :
-
-| Ancienneté | Assistance |
-| --- | ---: |
-| De 9 mois à 5 ans | 750 000 FCFA |
-| De 6 à 9 ans | 850 000 FCFA |
-| À partir de 10 ans | 1 000 000 FCFA |
-
-Lorsque l’assistance est due en fin de carences, les droits d’adhésion et de carences du remplaçant sont déduits du montant versé. Le remplaçant accomplit ensuite un nouveau cycle de huit mois de carences.
-
-### Appels de reconstitution
-
-Après les huit mois de carences, lorsqu’un décès entraîne une reconstitution, les adhérents tuteurs concernés et à jour reçoivent un appel précisant le montant à reconstituer.
-
-Chaque adhérent consulte uniquement les appels qui lui sont destinés dans son Espace Membre. Le Bureau dispose de la liste complète et du suivi global.
-
-### Prêt et vie de la mutuelle
-
-- Le dispositif de prêt prévoit des montants évolutifs selon l’ancienneté, de 50 000 FCFA jusqu’au plafond prévu par les règles de la mutuelle.
-- La mutuelle organise un Arbre de Noël tournant avec une distribution de jouets aux enfants des adhérents tuteurs.
-- Une sortie détente ou un dîner gala est organisé pour les membres.
-
-Le délai exact d’accès au prêt et les modalités détaillées doivent être confirmés dans les règles internes avant leur affichage comme conditions définitives.
-
-## Principes de gestion
-
-- Une seule inscription par personne, contrôlée côté serveur.
-- Les données d’un adhérent sont accessibles uniquement à son compte et aux personnes du Bureau autorisées.
-- Les pièces justificatives des dossiers décès sont conservées dans un espace privé.
-- Un paiement n’est confirmé qu’après vérification de la transaction par le serveur auprès du prestataire de paiement.
-- Les appels de reconstitution sont attribués aux seuls adhérents concernés ; les droits d’accès doivent être contrôlés côté base de données, et pas uniquement dans l’interface.
-
-## Architecture technique
-
-- **Frontend** : React, TypeScript, Vite.
-- **Interface** : Tailwind CSS et composants UI.
-- **Données et authentification** : Supabase.
-- **Gestion des données côté interface** : TanStack Query.
-- **Paiements** : Kkiapay, avec vérification serveur.
-- **Tests** : Vitest.
-- **Contrôle qualité** : ESLint et GitHub Actions.
-
-L’intégration technique est présente dans le dépôt. La configuration de la base de production, l’application des migrations et la validation des parcours réels constituent une étape distincte avant toute ouverture complète des espaces privés.
-
-## Installation locale
-
-Prérequis : Bun ou Node.js récent.
+Prérequis : Bun récent ou Node.js.
 
 ```bash
 git clone https://github.com/AgriCapital-Web/le-garrot.git
 cd le-garrot
+cp .env.example .env
 bun install
 bun run dev
 ```
 
-Commandes de contrôle :
+Contrôles :
 
 ```bash
 bun run lint
@@ -100,20 +70,10 @@ bun run test
 bun run build
 ```
 
-## Développement et règles de contribution
+## Documentation technique
 
-- La branche de référence est `main`.
-- Conserver une seule branche de travail et privilégier des commits cohérents.
-- Centraliser les règles métier dans `src/lib/mutuelle.ts` et maintenir les tests associés.
-- Ne jamais introduire de données fictives dans les espaces réels.
-- Ne pas contourner les règles d’accès de la base de données par un simple filtrage visuel.
-- Ne jamais enregistrer un paiement comme reçu sans vérification serveur.
-- Ne pas modifier la base de production ni appliquer de migration sans validation explicite de la configuration cible.
-- Consulter `AGENTS.md` avant toute modification technique.
+Les éléments récupérés et les notes de développement sont conservés dans le dossier `IKOFFI_Dev/`. Consulter également `AGENTS.md` et `roadmap.md`.
 
-## Identité et domaine
+## Identité et référencement
 
-- Nom : **Mutuelle d’Assistance LE GARROT**
-- Domaine officiel : **https://legarrot.ci**
-- Le logo officiel LE GARROT est la référence unique pour l’en-tête, le favicon et les aperçus de partage.
-- Les anciens liens de prévisualisation et de développement ne doivent pas être présentés comme le site officiel.
+Le logo officiel est servi depuis `/logo-le-garrot.png`. Les métadonnées Open Graph et Twitter utilisent `/og-image.png`. Le fichier robots autorise l’indexation des pages publiques et le sitemap est disponible à `/sitemap.xml`.

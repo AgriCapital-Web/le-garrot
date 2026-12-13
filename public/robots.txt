@@ -1,5 +1,8 @@
-# CRM AgriCapital - Privé, ne pas indexer
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /espace
+Disallow: /gestion
+Disallow: /connexion
+Disallow: /reinitialiser-mot-de-passe
 
-# No sitemap - CRM is private
+Sitemap: https://legarrot.ci/sitemap.xml

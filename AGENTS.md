@@ -1,50 +1,65 @@
 # Guide de travail — LE GARROT
 
-## Produit et identité
-- Le produit est la **Mutuelle d’Assistance LE GARROT**.
-- Le domaine public de référence est https://legarrot.ci.
-- Utiliser exclusivement l’identité visuelle officielle LE GARROT pour le logo, le favicon et les métadonnées de partage.
-- Ne pas réintroduire de marque, de logo ou de lien AgriCapital dans l’interface LE GARROT.
-- Ne pas afficher Lovable ou une URL de prévisualisation comme adresse officielle.
+## Identité et responsabilité
+- Produit : Mutuelle d’Assistance LE GARROT.
+- Domaine public : https://legarrot.ci.
+- Conception et développement : **IKOFFI_Dev — Inocent KOFFI**.
+- Utiliser uniquement le logo officiel LE GARROT dans le site, le favicon, le manifeste et les aperçus sociaux.
+- Ne jamais réintroduire de marque ou de logo AgriCapital dans l’interface.
 
 ## Règles métier
-- La source unique des calculs et règles métier est `src/lib/mutuelle.ts` ; les tests associés doivent évoluer avec elle.
-- Adhésion : 10 000 FCFA pour une personne ; 15 000 FCFA pour deux personnes.
-- Pour une adhésion individuelle, la deuxième adhésion intervient une semaine après la première.
-- Carences : 4 000 FCFA pour une personne et 8 000 FCFA pour deux personnes, sur huit mois.
+- Source des calculs : `src/lib/mutuelle.ts`, avec tests associés.
+- Adhésion : 10 000 FCFA pour une personne ; 15 000 FCFA pour deux.
+- Carences : 4 000 FCFA pour une personne ; 8 000 FCFA pour deux, sur huit mois.
+- Mensualités : 500 FCFA par personne et par mois.
 - Une personne ne peut être inscrite qu’une seule fois.
-- Décès pendant les carences : remplacement sans nouvelle adhésion ; le cycle de carences du remplaçant repart à zéro.
-- Assistance décès après carences et sous réserve d’être à jour : 750 000 FCFA de 9 mois à 5 ans ; 850 000 FCFA de 6 à 9 ans ; 1 000 000 FCFA à partir de 10 ans.
-- Les droits d’adhésion, de carences et de reconstitution ne sont pas remboursables.
-- Les appels de reconstitution ne sont visibles que par les adhérents tuteurs concernés et à jour. Chaque adhérent ne voit que ses propres appels ; le Bureau autorisé dispose de la vue complète.
-- Ne pas publier le délai d’accès au prêt tant que la mention « 98 mois » figurant dans la dernière mise à jour n’a pas été clarifiée. Ne pas transformer cette mention en huit mois par supposition.
+- Décès pendant les carences : remplacement sans nouvelle adhésion ; le cycle du remplaçant repart à zéro.
+- Assistance décès à jour : 750 000 FCFA de 9 mois à 5 ans ; 850 000 FCFA de 6 à 9 ans ; 1 000 000 FCFA à partir de 10 ans.
+- Aucun remboursement des droits d’adhésion, de carences et de reconstitution.
+- Appels de reconstitution : visibilité individuelle pour les adhérents concernés ; vue complète pour le bureau autorisé.
+- Ne pas figer le délai d’accès au prêt tant que la règle exacte n’a pas été confirmée.
+
+## Adhésion et identité
+- Formulaire public, sans création de compte préalable.
+- Coordonnées du tuteur : nom, prénoms, adresse, e-mail facultatif, téléphone WhatsApp et téléphone secondaire.
+- Tous les indicatifs téléphoniques internationaux doivent être disponibles ; +225 est le choix initial.
+- Chaque personne couverte possède sa fiche, son type de pièce, son numéro, son recto et son verso lorsque le document en comporte.
+- Le passeport utilise une seule page d’identité.
+- Le tuteur fournit aussi sa photo et ses documents.
+- Le numéro de pièce peut être prérempli par lecture automatique lorsqu’elle est disponible, mais reste modifiable.
+- L’ayant droit renseigne nom complet, adresse, téléphone WhatsApp, téléphone secondaire et e-mail facultatif.
+- Les montants d’adhésion et de carences doivent être recalculés automatiquement selon la formule.
 
 ## Accès et confidentialité
 - Rôles applicatifs : adhérent, bureau et administrateur.
-- L’Espace Membre ne doit exposer que le dossier lié au compte authentifié.
-- L’Espace Bureau est réservé aux rôles autorisés et conserve la vue globale.
-- Les restrictions doivent être imposées par les politiques RLS et les contrôles serveur ; un filtre React ne constitue pas une protection.
-- Les pièces des dossiers décès restent dans un bucket privé. Les liens d’accès doivent être temporaires et contrôlés.
-- Les appels de reconstitution nécessitent une attribution explicite aux adhérents concernés et une politique d’accès vérifiée côté base de données.
+- L’adhérent ne consulte que son propre dossier et ses propres appels.
+- Le bureau traite les adhésions, pièces, dossiers décès, prêts, reconstitutions et relances.
+- L’administrateur dispose des droits du bureau et gère les comptes, rôles et paramètres.
+- Les contrôles réels doivent être imposés côté serveur et par les politiques RLS ; masquer un bouton ne constitue pas une protection.
+- Les pièces d’identité et justificatifs doivent être conservés dans un stockage privé.
 
-## Paiements et opérations sensibles
-- Les paiements sont enregistrés uniquement après vérification serveur de la transaction Kkiapay.
-- Les montants, références et effets d’un paiement doivent être vérifiés côté serveur.
-- Les remplacements, validations de dossiers et opérations de prêt doivent être atomiques et autorisés par rôle.
-- Ne pas introduire de paiements fictifs, de soldes calculés arbitrairement ou de données de démonstration dans les comptes réels.
+## Notifications
+- Centre de notifications in-app et notifications push avec consentement.
+- +225 : SMS ; indicatif international : WhatsApp.
+- Ne jamais envoyer le même événement par SMS et WhatsApp à la fois.
+- Préparer Senndo, Brevo et Resend ; garder tous les secrets côté serveur.
+- Ne pas annoncer un envoi réel tant que les fournisseurs ne sont pas configurés et testés.
 
-## Architecture
-- Frontend : React, TypeScript et Vite.
-- Données de l’interface : TanStack Query.
-- Backend et authentification : Supabase.
-- Paiements : fonction serveur `kkiapay-verify`.
-- Tests : Vitest ; qualité : ESLint et build de production.
-- Les migrations SQL sont conservées dans le dépôt et doivent être relues avant toute application.
+## Paiements
+- Un paiement n’est confirmé qu’après vérification serveur auprès de Kkiapay.
+- Ne jamais fabriquer un paiement ou un solde.
+- Les opérations sensibles doivent être atomiques et autorisées selon le rôle.
+
+## Mode interface
+- Tant que la base n’est pas raccordée, les écrans peuvent être parcourus en mode interface.
+- Les formulaires ne doivent pas prétendre transmettre ou enregistrer un dossier.
+- Aucun secret ou endpoint de plateforme intermédiaire ne doit être intégré au dépôt.
+- Les variables de raccordement sont listées dans `.env.example`.
 
 ## Méthode de travail
-- La branche de référence unique est `main`.
-- Ne pas créer de branches supplémentaires sans demande explicite.
-- Regrouper les changements cohérents dans un commit lisible.
-- Avant livraison, exécuter lint, tests et build.
-- Ne pas appliquer de migration, modifier des données ou connecter une autre base sans validation explicite de la cible par le responsable.
-- Mettre à jour `README.md` et `roadmap.md` lorsque les décisions produit ou les étapes de livraison changent.
+- Branche de référence : `main`.
+- Regrouper les changements d’une livraison dans un seul commit.
+- Ne déclencher le déploiement qu’après finalisation et vérification de l’ensemble des changements.
+- Avant livraison : lint, tests, build et vérification des ressources publiques.
+- Ne pas modifier la base ni appliquer de migration avant confirmation explicite de la cible.
+- Documentation de travail : `IKOFFI_Dev/`.

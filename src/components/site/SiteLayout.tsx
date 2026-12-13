@@ -3,9 +3,11 @@ import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { Garrot } from "./Garrot";
+import { backendConfigured } from "@/integrations/supabase/client";
 
 export const SiteLayout = ({ children }: { children: ReactNode }) => (
   <div className="flex min-h-screen flex-col">
+    {!backendConfigured && <div role="status" className="bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-900">Mode interface : les données, les comptes et les transmissions seront activés après raccordement de la base.</div>}
     <SiteHeader />
     <main className="flex-1">{children}</main>
     <SiteFooter />

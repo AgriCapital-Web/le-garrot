@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { backendConfigured } from "@/integrations/supabase/client";
 
 const ROUTES_AUTORISEES = ["/espace", "/adhesion", "/gestion"];
 
@@ -20,6 +21,12 @@ export default function Connexion() {
   const [busy, setBusy] = useState(false);
 
   if (user) return <Navigate to={suite} replace />;
+  if (!backendConfigured) return (
+    <SiteLayout>
+      <PageTitre titre="Connexion" sous="L’accès sécurisé sera ouvert après raccordement de la base de données." />
+      <div className="container max-w-md py-12"><div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">Les écrans sont prêts, mais aucun compte ne peut encore être créé ou authentifié. Les connexions par e-mail et mot de passe seront activées avec la base de production. La connexion Google n’est pas proposée.</div></div>
+    </SiteLayout>
+  );
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,72 +1,275 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
-import { creerAdhesion, ErreurMetier, useRafraichir } from "@/lib/store";
-import { payer } from "@/lib/kkiapay";
+import { PAYS_INDICATIFS } from "@/data/countries";
 
-const vide = { nom: "", prenoms: "", dateNaissance: "", lien: "" };
+type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
+type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
+type PersonneCouverte = { id: number; nomComplet: string; identite: Identite };
+type Tuteur = {
+  nom: string; prenoms: string; adresse: string; email: string;
+  whatsapp: string; secondaire: string; photo: File | null; identite: Identite;
+};
+type AyantDroit = { nomComplet: string; adresse: string; whatsapp: string; secondaire: string; email: string };
+
+const telephoneValide = (value: string) => value.replace(/\D/g, "").length >= 8;
+const identiteVide = (): Identite => ({ typePiece: "cni", numeroPiece: "", recto: null, verso: null, lecture: "" });
+const tuteurVide: Tuteur = { nom: "", prenoms: "", adresse: "", email: "", whatsapp: "", secondaire: "", photo: null, identite: identiteVide() };
+const ayantDroitVide: AyantDroit = { nomComplet: "", adresse: "", whatsapp: "", secondaire: "", email: "" };
+
+async function extraireNumeroPiece(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) return "";
+  const TextDetectorCtor = (window as unknown as {
+    TextDetector?: new () => { detect: (image: HTMLImageElement) => Promise<Array<{ rawValue?: string }>> };
+  }).TextDetector;
+  if (!TextDetectorCtor) return "";
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const blocs = await new TextDetectorCtor().detect(image);
+    const texte = blocs.map((bloc) => bloc.rawValue ?? "").join(" ");
+    const candidats = texte.match(/[A-Z0-9][A-Z0-9-]{5,19}/gi) ?? [];
+    return candidats.sort((a, b) => b.length - a.length)[0] ?? "";
+  } catch {
+    return "";
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function ChampFichier({ label, file, accept = "image/*,.pdf", onChange, required = false }: {
+  label: string; file: File | null; accept?: string; onChange: (file: File | null) => void; required?: boolean;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label>{label}{required ? " *" : ""}</Label>
+      <Input type="file" accept={accept} required={required} onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      {file && <p className="text-xs text-muted-foreground">{file.name}</p>}
+    </div>
+  );
+}
+
+function Telephone({ label, onChange, required = false }: { label: string; onChange: (value: string) => void; required?: boolean }) {
+  const [pays, setPays] = useState("CI");
+  const [numero, setNumero] = useState("");
+  const indicatif = PAYS_INDICATIFS.find((p) => p.code === pays)?.indicatif ?? "+225";
+  return (
+    <div className="space-y-1">
+      <Label>{label}{required ? " *" : ""}</Label>
+      <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
+        <select className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm" value={pays} onChange={(e) => { const next = e.target.value; setPays(next); const code = PAYS_INDICATIFS.find((p) => p.code === next)?.indicatif ?? "+225"; onChange(`${code} ${numero}`.trim()); }} aria-label={`Pays pour ${label}`}>
+          {PAYS_INDICATIFS.map((p) => <option key={p.code} value={p.code}>{p.nom} ({p.indicatif})</option>)}
+        </select>
+        <Input type="tel" inputMode="tel" required={required} placeholder="Numéro" value={numero} onChange={(e) => { setNumero(e.target.value); onChange(`${indicatif} ${e.target.value}`.trim()); }} />
+      </div>
+      <p className="text-xs text-muted-foreground">Indicatif sélectionné : {indicatif}. Côte d’Ivoire (+225) par défaut.</p>
+    </div>
+  );
+}
+
+function PieceIdentite({ value, onChange, prefix }: {
+  value: Identite; onChange: (next: Identite) => void; prefix: string;
+}) {
+  const passeport = value.typePiece === "passeport";
+  const choisirRecto = async (file: File | null) => {
+    if (!file) { onChange({ ...value, recto: null, numeroPiece: "", lecture: "" }); return; }
+    onChange({ ...value, recto: file, lecture: "Lecture du document…" });
+    const numero = await extraireNumeroPiece(file);
+    onChange({ ...value, recto: file, numeroPiece: numero || value.numeroPiece, lecture: numero ? "Numéro détecté. Vérifiez-le avant de continuer." : "Lecture automatique indisponible sur cet appareil. Saisissez le numéro manuellement." });
+  };
+  return (
+    <div className="space-y-3 rounded-xl border bg-background p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor={`${prefix}-type`}>Type de pièce *</Label>
+          <select id={`${prefix}-type`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value.typePiece} onChange={(e) => onChange({ ...value, typePiece: e.target.value as TypePiece, verso: null, numeroPiece: "", lecture: "" })}>
+            <option value="cni">Carte nationale d’identité</option>
+            <option value="passeport">Passeport</option>
+            <option value="sejour">Carte de séjour</option>
+            <option value="permis">Permis de conduire</option>
+            <option value="autre">Autre pièce officielle</option>
+          </select>
+        </div>
+        <ChampFichier label={passeport ? "Page d'identité du passeport" : "Pièce — recto"} file={value.recto} onChange={(file) => void choisirRecto(file)} required />
+      </div>
+      {!passeport && <ChampFichier label="Pièce — verso" file={value.verso} onChange={(verso) => onChange({ ...value, verso })} required />}
+      {value.recto && (
+        <div className="space-y-1">
+          <Label htmlFor={`${prefix}-numero`}>Numéro de pièce *</Label>
+          <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro détecté ou à saisir" onChange={(e) => onChange({ ...value, numeroPiece: e.target.value })} />
+          {value.lecture && <p className="text-xs text-muted-foreground" role="status">{value.lecture}</p>}
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">Le passeport ne demande qu’un seul fichier. Le numéro reste modifiable après la lecture.</p>
+    </div>
+  );
+}
+
+function Bloc({ titre, description, children }: { titre: string; description?: string; children: ReactNode }) {
+  return <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+    <div><h2 className="text-lg font-bold">{titre}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
+    {children}
+  </section>;
+}
+
 export default function Adhesion() {
   const [formule, setFormule] = useState<Formule>("individuelle");
-  const [t, setT] = useState({ nom: "", prenoms: "", telephone: "", whatsapp: "", email: "", commune: "" });
-  const [membres, setMembres] = useState([{ ...vide, lien: "Moi-même" }, { ...vide }]);
-  const [ad, setAd] = useState<{ id: string; numero: string; formule: Formule; telephone: string } | null>(null);
-  const raf = useRafraichir(); const [busy, setBusy] = useState(false);
-  const [paye, setPaye] = useState(false);
-  const [err, setErr] = useState("");
-  const n = FORMULES[formule].personnes;
-  const soumettre = async (e: React.FormEvent) => {
-    e.preventDefault(); setErr(""); setBusy(true);
-    try { const r = await creerAdhesion({ ...t, formule, membres: membres.slice(0, n) }); setAd({ id: r.id, numero: r.numero, formule, telephone: r.telephone }); raf(); }
-    catch (x) { setErr(x instanceof ErreurMetier ? x.message : "Erreur"); } finally { setBusy(false); }
+  const [etape, setEtape] = useState(1);
+  const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
+  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", identite: identiteVide() }]);
+  const [ayantDroit, setAyantDroit] = useState<AyantDroit>(ayantDroitVide);
+  const [message, setMessage] = useState("");
+  const [prepare, setPrepare] = useState(false);
+  const nombre = FORMULES[formule].personnes;
+  const adhesion = FORMULES[formule].montant;
+  const carences = FORMULES[formule].carences;
+  const mensuel = carences / 8;
+  const total = adhesion + carences;
+
+  const resume = useMemo(() => ({
+    formule: FORMULES[formule].label,
+    personnes: personnes.slice(0, nombre).map((p) => p.nomComplet).filter(Boolean),
+  }), [formule, nombre, personnes]);
+
+  const changerFormule = (next: Formule) => {
+    setFormule(next);
+    setPersonnes((current) => current.slice(0, FORMULES[next].personnes));
+    setPrepare(false);
   };
-  const regler = async () => { if (!ad) return; setErr(""); try { await payer({ montant: FORMULES[ad.formule].montant, type: "adhesion", adhesionId: ad.id, telephone: ad.telephone }); setPaye(true); raf(); } catch (x) { setErr((x as Error).message); } };
+  const modifierPersonne = (index: number, patch: Partial<PersonneCouverte>) => {
+    setPersonnes((current) => current.map((p, i) => i === index ? { ...p, ...patch } : p));
+  };
+  const modifierIdentitePersonne = (index: number, identite: Identite) => modifierPersonne(index, { identite });
+  const modifierTuteur = (patch: Partial<Tuteur>) => setTuteur((current) => ({ ...current, ...patch }));
+  const modifierIdentiteTuteur = (identite: Identite) => setTuteur((current) => ({ ...current, identite }));
+
+  const validerEtape = () => {
+    if (etape === 1) {
+      if (!tuteur.nom.trim() || !tuteur.prenoms.trim() || !tuteur.adresse.trim() || !telephoneValide(tuteur.whatsapp) || !tuteur.photo || !tuteur.identite.recto || (!tuteur.identite.numeroPiece.trim()) || (tuteur.identite.typePiece !== "passeport" && !tuteur.identite.verso)) {
+        setMessage("Complétez les coordonnées du tuteur, sa photo et les deux faces de sa pièce (ou la page d'identité du passeport).");
+        return false;
+      }
+    }
+    if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.identite.recto || !p.identite.numeroPiece.trim() || (p.identite.typePiece !== "passeport" && !p.identite.verso)))) {
+      setMessage("Chaque personne couverte doit avoir son nom complet, sa pièce et son numéro.");
+      return false;
+    }
+    if (etape === 3 && (!ayantDroit.nomComplet.trim() || !ayantDroit.adresse.trim() || !telephoneValide(ayantDroit.whatsapp))) {
+      setMessage("Complétez le nom, l'adresse et le téléphone WhatsApp de l'ayant droit.");
+      return false;
+    }
+    setMessage("");
+    return true;
+  };
+  const suivant = () => { if (validerEtape()) setEtape((n) => Math.min(4, n + 1)); };
+  const preparerDossier = (e: FormEvent) => {
+    e.preventDefault();
+    if (!validerEtape()) return;
+    setPrepare(true);
+    setMessage("Votre dossier est préparé dans cette interface. Il ne sera transmis au bureau qu'après le raccordement de la base de données.");
+  };
+
   return (
     <SiteLayout>
-      <PageTitre titre="Adhésion" sous="Adhésion, paiement, puis 8 mois de carences avant d'être couvert." />
-      <div className="container max-w-3xl py-12">
-        {!ad ? (
-          <form onSubmit={soumettre} className="space-y-6 rounded-2xl border bg-card p-6">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(Object.keys(FORMULES) as Formule[]).map((k) => (
-                <button type="button" key={k} onClick={() => setFormule(k)} className={`rounded-xl border p-4 text-left ${formule === k ? "border-accent ring-2 ring-accent" : ""}`}>
-                  <p className="font-bold">{FORMULES[k].label}</p><p className="text-2xl font-extrabold">{formatFCFA(FORMULES[k].montant)}</p>
-                  <p className="text-sm text-muted-foreground">Carences : {formatFCFA(FORMULES[k].carences)} sur 8 mois</p>
-                </button>))}
+      <PageTitre titre="Demande d’adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
+      <div className="container max-w-5xl py-8 sm:py-12">
+        <div className="mb-6 grid grid-cols-4 gap-2" aria-label="Étapes du formulaire">
+          {["Tuteur", "Personnes", "Ayant droit", "Récapitulatif"].map((label, i) => (
+            <div key={label} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold sm:text-sm ${etape === i + 1 ? "bg-primary text-primary-foreground" : etape > i + 1 ? "bg-accent/15 text-foreground" : "bg-muted text-muted-foreground"}`}>
+              <span className="block text-[10px] opacity-70">ÉTAPE {i + 1}</span>{label}
             </div>
-            <h2 className="text-xl font-bold">Adhérent tuteur</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(["nom", "prenoms", "telephone", "whatsapp", "email", "commune"] as const).map((k) => (
-                <div key={k}><Label htmlFor={k} className="capitalize">{k === "prenoms" ? "Prénoms" : k}</Label>
-                  <Input id={k} required={k !== "email" && k !== "whatsapp"} value={t[k]} onChange={(e) => setT({ ...t, [k]: e.target.value })} /></div>))}
-            </div>
-            {membres.slice(0, n).map((m, i) => (
-              <div key={i} className="space-y-3"><h2 className="text-xl font-bold">Membre {i + 1}{i === 1 && <span className="text-sm font-normal text-muted-foreground"> — inscrit une semaine après le 1er</span>}</h2>
+          ))}
+        </div>
+
+        <div className="mb-6 grid gap-3 md:grid-cols-2">
+          {(["individuelle", "duo"] as Formule[]).map((f) => (
+            <button key={f} type="button" onClick={() => changerFormule(f)} className={`rounded-xl border p-4 text-left transition ${formule === f ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "bg-card hover:border-primary/40"}`}>
+              <span className="block font-bold">{FORMULES[f].label}</span>
+              <span className="mt-1 block text-2xl font-extrabold">{formatFCFA(FORMULES[f].montant)}</span>
+              <span className="text-xs text-muted-foreground">Droits de carence : {formatFCFA(FORMULES[f].carences)} sur 8 mois</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <form onSubmit={preparerDossier} className="space-y-5">
+            {etape === 1 && <>
+              <Bloc titre="Coordonnées du tuteur" description="La personne responsable du dossier d'adhésion.">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {(["nom", "prenoms", "dateNaissance", "lien"] as const).map((k) => (
-                    <div key={k}><Label>{{ nom: "Nom", prenoms: "Prénoms", dateNaissance: "Date de naissance", lien: "Lien avec le tuteur" }[k]}</Label>
-                      <Input required type={k === "dateNaissance" ? "date" : "text"} value={m[k]} onChange={(e) => setMembres(membres.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></div>))}
-                </div></div>))}
-            {err && <p className="font-semibold text-destructive">{err}</p>}
-            <Button type="submit" disabled={busy} size="lg" className="w-full bg-accent text-accent-foreground">Continuer vers le paiement</Button>
+                  <div className="space-y-1"><Label htmlFor="tuteur-nom">Nom *</Label><Input id="tuteur-nom" required value={tuteur.nom} onChange={(e) => modifierTuteur({ nom: e.target.value })} /></div>
+                  <div className="space-y-1"><Label htmlFor="tuteur-prenoms">Prénoms *</Label><Input id="tuteur-prenoms" required value={tuteur.prenoms} onChange={(e) => modifierTuteur({ prenoms: e.target.value })} /></div>
+                  <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-adresse">Adresse complète *</Label><Input id="tuteur-adresse" required value={tuteur.adresse} onChange={(e) => modifierTuteur({ adresse: e.target.value })} placeholder="Commune, quartier, rue, repère…" /></div>
+                  <div className="space-y-1"><Label htmlFor="tuteur-email">E-mail (facultatif)</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value })} /></div>
+                  <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
+                  <div className="sm:col-span-2"><Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => modifierTuteur({ secondaire })} /></div>
+                </div>
+              </Bloc>
+              <Bloc titre="Photo et pièce d'identité du tuteur" description="Les documents servent à constituer et contrôler le dossier.">
+                <ChampFichier label="Photo récente du tuteur" file={tuteur.photo} accept="image/*" required onChange={(photo) => modifierTuteur({ photo })} />
+                <PieceIdentite prefix="tuteur" value={tuteur.identite} onChange={modifierIdentiteTuteur} />
+              </Bloc>
+            </>}
+
+            {etape === 2 && <Bloc titre="Personnes couvertes" description={`La formule ${FORMULES[formule].label.toLowerCase()} permet de renseigner ${nombre} personne(s). Complétez chaque fiche séparément.`}>
+              {personnes.map((p, i) => (
+                <details key={p.id} open={i === 0} className="space-y-3 rounded-xl border p-4">
+                  <summary className="cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
+                  <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: e.target.value })} placeholder="Nom et prénoms" /></div>
+                  <PieceIdentite prefix={`personne-${p.id}`} value={p.identite} onChange={(identite) => modifierIdentitePersonne(i, identite)} />
+                </details>
+              ))}
+              {personnes.length < nombre && <Button type="button" variant="outline" onClick={() => setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", identite: identiteVide() }])}>Ajouter une personne couverte</Button>}
+              <p className="text-xs text-muted-foreground">{personnes.length} fiche(s) sur {nombre} autorisée(s) par la formule. La deuxième personne est intégrée à la même adhésion duo.</p>
+            </Bloc>}
+
+            {etape === 3 && <Bloc titre="Ayant droit" description="Personne à contacter et à informer en cas de besoin.">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-nom">Nom complet *</Label><Input id="ayant-nom" required value={ayantDroit.nomComplet} onChange={(e) => setAyantDroit({ ...ayantDroit, nomComplet: e.target.value })} /></div>
+                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-adresse">Adresse complète *</Label><Input id="ayant-adresse" required value={ayantDroit.adresse} onChange={(e) => setAyantDroit({ ...ayantDroit, adresse: e.target.value })} /></div>
+                <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => setAyantDroit((current) => ({ ...current, whatsapp }))} />
+                <Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => setAyantDroit((current) => ({ ...current, secondaire }))} />
+                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-email">E-mail (facultatif)</Label><Input id="ayant-email" type="email" value={ayantDroit.email} onChange={(e) => setAyantDroit({ ...ayantDroit, email: e.target.value })} /></div>
+              </div>
+            </Bloc>}
+
+            {etape === 4 && <Bloc titre="Vérification du dossier" description="Relisez les informations avant de préparer votre demande.">
+              <div className="space-y-3 text-sm">
+                <p><b>Tuteur :</b> {tuteur.nom} {tuteur.prenoms}</p>
+                <p><b>Adresse :</b> {tuteur.adresse}</p>
+                <p><b>WhatsApp :</b> {tuteur.whatsapp}</p>
+                <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece}</p>
+                <div className="border-t pt-3"><b>Personnes couvertes :</b>{resume.personnes.length ? resume.personnes.map((nom) => <p key={nom}>{nom}</p>) : <p>À compléter</p>}</div>
+                <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.adresse}</p><p>{ayantDroit.whatsapp}</p></div>
+                <div className="border-t pt-3"><b>Formule :</b> {resume.formule}</div>
+              </div>
+            </Bloc>}
+
+            {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
+            {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+              <b>Dossier préparé.</b> La transmission au bureau, la validation et le paiement seront activés après connexion de la base de données. Aucun document n'a été envoyé ni enregistré.
+            </div>}
+            <div className="flex flex-wrap justify-between gap-3">
+              <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
+              {etape < 4
+                ? <Button type="button" onClick={suivant} className="bg-accent text-accent-foreground">Continuer</Button>
+                : <Button type="submit" disabled={prepare} className="bg-accent text-accent-foreground">Préparer le dossier</Button>}
+            </div>
           </form>
-        ) : !paye ? (
-          <div className="space-y-4 rounded-2xl border bg-card p-6 text-center">
-            <p>Dossier <b>{ad.numero}</b> créé.</p>
-            <p className="text-3xl font-extrabold">{formatFCFA(FORMULES[ad.formule].montant)}</p>
-            <Button size="lg" className="bg-accent text-accent-foreground" onClick={regler}>Payer par Mobile Money</Button>
-            {err && <p className="font-semibold text-destructive">{err}</p>}<p className="text-xs text-muted-foreground">Vous pourrez aussi payer plus tard depuis votre Espace Membre.</p>
-          </div>
-        ) : (
-          <div className="space-y-4 rounded-2xl border bg-card p-6 text-center">
-            <h2 className="text-2xl font-bold">Adhésion confirmée</h2>
-            <p>Votre numéro : <b>{ad.numero}</b>. Vos 8 mois de carences commencent aujourd'hui.</p>
-            <Button asChild><Link to="/espace">Ouvrir mon Espace Membre</Link></Button>
-          </div>
-        )}
+
+          <aside className="h-fit space-y-4 rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
+            <h2 className="font-bold">Résumé des droits</h2>
+            <div><p className="text-xs text-muted-foreground">Droit d'adhésion</p><p className="text-xl font-extrabold">{formatFCFA(adhesion)}</p></div>
+            <div><p className="text-xs text-muted-foreground">Droits de carence sur 8 mois</p><p className="text-xl font-extrabold">{formatFCFA(carences)}</p></div>
+            <div><p className="text-xs text-muted-foreground">Mensualité de carence</p><p className="text-xl font-extrabold">{formatFCFA(mensuel)} / mois</p></div>
+            <div className="border-t pt-3"><p className="text-xs text-muted-foreground">Total des droits sur le cycle</p><p className="text-2xl font-extrabold">{formatFCFA(total)}</p></div>
+            <p className="text-xs leading-relaxed text-muted-foreground">Les droits d'adhésion et de carence ne sont pas remboursables. Le paiement et l'ouverture des carences interviendront selon la procédure validée par le bureau.</p>
+          </aside>
+        </div>
       </div>
     </SiteLayout>
   );
