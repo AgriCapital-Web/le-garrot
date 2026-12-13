@@ -14,7 +14,18 @@ export default function Piliers() {
         sous="Les conditions d’adhésion, les périodes de carence et les prestations de la Mutuelle d’Assistance LE GARROT."
       />
 
-      <section className="container py-12">
+      <section className="container py-10">
+        <div className="grid items-center gap-8 overflow-hidden rounded-3xl bg-secondary p-6 md:grid-cols-[1fr_280px] md:p-10">
+          <div className="max-w-2xl">
+            <p className="text-sm font-bold uppercase tracking-[.18em] text-accent">Entraide et protection</p>
+            <h2 className="mt-3 text-2xl font-extrabold md:text-3xl">Une organisation pensée pour accompagner les membres et leurs proches.</h2>
+            <p className="mt-4 text-muted-foreground">Les droits, les délais et les conditions sont présentés clairement pour permettre à chaque famille de connaître le fonctionnement de la mutuelle.</p>
+          </div>
+          <img src="/illustrations/entraide.svg" alt="Mains réunies autour d’un cœur" className="mx-auto w-full max-w-[260px]" width="520" height="420" loading="lazy" decoding="async" />
+        </div>
+      </section>
+
+      <section className="container pb-12">
         <div className="grid gap-6 md:grid-cols-2">
           <article className={carte}>
             <h2 className="text-xl font-bold">Adhésion</h2>
