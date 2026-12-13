@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/lib/auth";
 
 const ROUTES_AUTORISEES = ["/espace", "/adhesion", "/gestion"];
@@ -55,16 +54,6 @@ export default function Connexion() {
     }
   };
 
-  const google = async () => {
-    setMsg("");
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-      if (result?.error) setMsg(result.error.message);
-    } catch (error) {
-      setMsg(error instanceof Error ? error.message : "Connexion Google indisponible.");
-    }
-  };
-
   const titre = mode === "in" ? "Connexion" : mode === "up" ? "Créer un compte" : "Mot de passe oublié";
 
   return (
@@ -74,11 +63,6 @@ export default function Connexion() {
         sous={mode === "reset" ? "Recevez un lien sécurisé pour choisir un nouveau mot de passe." : "Accédez à votre Espace Membre."}
       />
       <form onSubmit={envoyer} className="container max-w-md space-y-3 py-12">
-        {mode !== "reset" && (
-          <Button type="button" variant="outline" className="w-full" onClick={google}>
-            Continuer avec Google
-          </Button>
-        )}
         <Input
           type="email"
           required
