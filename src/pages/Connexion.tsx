@@ -24,7 +24,7 @@ export default function Connexion() {
   if (!backendConfigured) return (
     <SiteLayout>
       <PageTitre titre="Connexion" sous="L’accès sécurisé sera ouvert après raccordement de la base de données." />
-      <div className="container max-w-md py-12"><div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">Les écrans sont prêts, mais aucun compte ne peut encore être créé ou authentifié. Les connexions par e-mail et mot de passe seront activées avec la base de production. La connexion Google n’est pas proposée.</div></div>
+      <div className="container max-w-md py-12"><div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">Les écrans sont prêts, mais aucun compte ne peut encore être créé ou authentifié. La connexion par e-mail et mot de passe sera activée avec la base de production. Aucune connexion sociale n’est proposée.</div></div>
     </SiteLayout>
   );
 

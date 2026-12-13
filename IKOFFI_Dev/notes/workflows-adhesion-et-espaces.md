@@ -3,7 +3,7 @@
 ## Authentification et rôles
 
 - Authentification prévue par e-mail et mot de passe uniquement.
-- Aucun accès Google ni autre connexion sociale.
+- Aucune connexion sociale.
 - Rôles applicatifs : adhérent, bureau et administrateur.
 - Adhérent : accès à son propre dossier, aux personnes couvertes, aux paiements, carences, prêts, dossiers décès et notifications.
 - Bureau : traitement des demandes d'adhésion, vérification des pièces, suivi des dossiers, paiements, prêts, reconstitutions et relances.
