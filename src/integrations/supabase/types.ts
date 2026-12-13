@@ -294,24 +294,33 @@ export type Database = {
         Row: {
           adhesion_id: string
           canal: string
+          cle_automatique: string | null
           created_at: string
+          erreur: string | null
           id: string
           motif: string
+          statut: string
         }
         ComputedFields: never
         Insert: {
           adhesion_id: string
           canal: string
+          cle_automatique?: string | null
           created_at?: string
+          erreur?: string | null
           id?: string
           motif: string
+          statut?: string
         }
         Update: {
           adhesion_id?: string
           canal?: string
+          cle_automatique?: string | null
           created_at?: string
+          erreur?: string | null
           id?: string
           motif?: string
+          statut?: string
         }
         Relationships: [
           {
@@ -351,6 +360,40 @@ export type Database = {
         Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
+      creer_adhesion: {
+        Args: { _membres: Json; _tuteur: Json }
+        Returns: {
+          commune: string
+          created_at: string
+          email: string | null
+          formule: string
+          id: string
+          nom: string
+          numero: string
+          prenoms: string
+          statut: string
+          telephone: string
+          user_id: string
+          whatsapp: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "adhesions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      enregistrer_paiement: {
+        Args: {
+          _adhesion_id: string
+          _lie_a?: string
+          _montant: number
+          _transaction_id: string
+          _type: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       est_bureau: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
@@ -358,6 +401,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      remplacer_membre: {
+        Args: { _adhesion_id: string; _ancien_id: string; _membre: Json }
+        Returns: undefined
       }
     }
     Enums: {

@@ -8,6 +8,13 @@
       "when": 1796895759789,
       "tag": "0000_mutuelle_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797162339558,
+      "tag": "0001_finalisation_mutuelle",
+      "breakpoints": true
     }
   ]
 }
