@@ -7,13 +7,13 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { FORMULES, echeancierPret, formatFCFA } from "@/lib/mutuelle";
 
 const piliers = [
-  { icon: HeartHandshake, titre: "Assistance décès", texte: `Un secours financier rapide de ${formatFCFA(750000)} à ${formatFCFA(1000000)} versé aux ayants droit, avec des démarches simplifiées.` },
-  { icon: GraduationCap, titre: "Prêt scolaire à 0 %", texte: "Une avance sans usure pour la rentrée de vos enfants. Vous remboursez exactement ce que vous avez emprunté." },
+  { icon: HeartHandshake, titre: "Assistance décès", texte: "Une assistance financière accordée selon l’ancienneté du membre et sous réserve que ses droits soient à jour." },
+  { icon: GraduationCap, titre: "Prêt", texte: "Une aide financière sous forme de prêt, dont le montant évolue selon l’ancienneté et les règles de la mutuelle." },
   { icon: Users, titre: "Vie de communauté", texte: "Des moments forts pour se retrouver : fêtes, sorties et activités pour toute la famille." },
 ];
 const activites = [
   { icon: Gift, t: "Arbre de Noël des enfants" }, { icon: PartyPopper, t: "Dîners gala" },
-  { icon: Tent, t: "Colonies de vacances" }, { icon: Sun, t: "Sorties détente" },
+  { icon: Sun, t: "Sorties détente" },
 ];
 
 export default function Index() {
@@ -46,7 +46,7 @@ export default function Index() {
       </section>
 
       <section id="piliers" className="container py-20">
-        <h2 className="text-3xl font-bold md:text-4xl">Nos trois assistances</h2>
+        <h2 className="text-3xl font-bold md:text-4xl">Les engagements de la mutuelle</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {piliers.map((p) => (
             <article key={p.titre} className="rounded-2xl border bg-card p-7 shadow-soft">
@@ -62,7 +62,7 @@ export default function Index() {
         <div className="container grid gap-10 lg:grid-cols-2">
           <div>
             <h2 className="text-3xl font-bold md:text-4xl">Simulez votre prêt scolaire</h2>
-            <p className="mt-3 text-muted-foreground">Aucun intérêt, aucun frais caché : votre remboursement est partagé en mensualités égales.</p>
+            <p className="mt-3 text-muted-foreground">Consultez les modalités de prêt auprès du Bureau. Les conditions dépendent des règles de la mutuelle et de l’ancienneté du membre.</p>
             <div className="mt-8 space-y-8">
               <div>
                 <div className="flex justify-between font-semibold"><span>Montant</span><span>{formatFCFA(montant)}</span></div>
@@ -81,7 +81,7 @@ export default function Index() {
               <div><dt className="text-primary-foreground/70">Total remboursé</dt><dd className="text-xl font-bold">{formatFCFA(e.total)}</dd></div>
               <div><dt className="text-primary-foreground/70">Intérêts</dt><dd className="text-xl font-bold">0 FCFA</dd></div>
             </dl>
-            <p className="mt-6 text-sm text-primary-foreground/70">Réservé aux parents et tuteurs adhérents. Simulation indicative.</p>
+            <p className="mt-6 text-sm text-primary-foreground/70">Simulation indicative. Les conditions définitives sont confirmées par le Bureau.</p>
           </div>
         </div>
       </section>
