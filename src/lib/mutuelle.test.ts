@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FORMULES, echeancierPret, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite } from "./mutuelle";
+import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite } from "./mutuelle";
 
 describe("règles de la mutuelle", () => {
   it("adhésion : 10 000 pour 1 personne, 15 000 pour 2", () => {
@@ -45,8 +45,5 @@ describe("règles de la mutuelle", () => {
   });
   it("pas de double inscription : même identité", () => {
     expect(cleIdentite("Koffi", "Éric ", "2000-01-01")).toBe(cleIdentite("KOFFI", "eric", "2000-01-01"));
-  });
-  it("prêt à 0 % : total = montant", () => {
-    expect(echeancierPret(100000, 3).total).toBe(100000);
   });
 });

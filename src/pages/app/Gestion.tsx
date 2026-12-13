@@ -36,9 +36,9 @@ export default function Gestion() {
               <div className="flex flex-wrap gap-2">
                 {x.etape === "soumis" && <Button size="sm" onClick={() => av(x, "verification")}>Vérifier</Button>}
                 {x.etape === "verification" && <><Button size="sm" onClick={() => av(x, "valide")}>Valider</Button><Button size="sm" variant="outline" onClick={() => av(x, "refuse")}>Refuser</Button></>}
-                {x.etape === "valide" && <><Button size="sm" onClick={() => av(x, "paye")}>Marquer payé</Button><Button size="sm" variant="outline" onClick={() => act(() => lancerReconstitution(x.id, recon))}>Lancer la reconstitution</Button></>}
+                {x.etape === "valide" && i.type === "assistance" && <><Button size="sm" onClick={() => av(x, "paye")}>Marquer payé</Button><Button size="sm" variant="outline" onClick={() => act(() => lancerReconstitution(x.id, recon))}>Lancer la reconstitution</Button></>}
               </div>
-              {(x.etape === "valide" || x.etape === "paye") && m && m.statut !== "remplace" && a && <div className="grid gap-1 sm:grid-cols-4">
+              {(x.etape === "valide" || x.etape === "paye") && i.type === "remplacement" && m && m.statut !== "remplace" && a && <div className="grid gap-1 sm:grid-cols-4">
                 <Input placeholder="Nom remplaçant" value={r.nom} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, nom: e.target.value } })} />
                 <Input placeholder="Prénoms" value={r.prenoms} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, prenoms: e.target.value } })} />
                 <Input type="date" aria-label="Naissance" value={r.dateNaissance} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, dateNaissance: e.target.value } })} />

@@ -68,15 +68,6 @@ export function plafondPret(moisAnciennete: number) {
   return Math.min(PRET.plafond, PRET.maxBase + annees * PRET.parAnnee);
 }
 
-/** Prêt sans intérêt : le total remboursé égale le montant emprunté. */
-export function echeancierPret(montant: number, mois: number) {
-  if (!(montant > 0) || !(mois >= 1)) return { mensualite: 0, total: 0, lignes: [] as number[] };
-  const n = Math.floor(mois);
-  const base = Math.floor(montant / n);
-  const lignes = Array.from({ length: n }, (_, i) => (i === n - 1 ? montant - base * (n - 1) : base));
-  return { mensualite: base, total: lignes.reduce((a, b) => a + b, 0), lignes };
-}
-
 /** Clé d'identité pour interdire la double inscription. */
 export const cleIdentite = (nom: string, prenoms: string, naissance: string) =>
   [nom, prenoms, naissance].map((s) => s.trim()).join("|").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
