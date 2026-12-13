@@ -26,11 +26,11 @@ export const date2eAdhesion = (premiere: Date) => new Date(premiere.getTime() + 
 /** Âge en années décimales au jour du décès. */
 export const ageAns = (naissance: Date, le: Date) => (le.getTime() - naissance.getTime()) / (365.25 * JOUR);
 
-/** Montant brut de l'assistance selon l'âge du défunt ; 0 si moins de 9 mois. */
-export function montantAssistance(age: number) {
-  if (age < 0.75) return 0;
-  if (age < 6) return 750000;
-  if (age < 10) return 850000;
+/** Montant brut de l'assistance selon l'ancienneté du membre dans la mutuelle ; 0 avant 9 mois. */
+export function montantAssistance(ancienneteAns: number) {
+  if (ancienneteAns < 0.75) return 0;
+  if (ancienneteAns < 6) return 750000;
+  if (ancienneteAns < 10) return 850000;
   return 1000000;
 }
 
@@ -52,10 +52,10 @@ export type IssueDeces =
   | { type: "refus"; raison: string };
 
 /** Décide l'issue d'un décès : pendant les carences → remplacement ; après, à jour → assistance nette. */
-export function issueDeces(p: { formule: Formule; carencesTerminees: boolean; aJour: boolean; age: number }): IssueDeces {
+export function issueDeces(p: { formule: Formule; carencesTerminees: boolean; aJour: boolean; ancienneteAns: number }): IssueDeces {
   if (!p.carencesTerminees) return { type: "remplacement", raison: "Décès pendant les carences : le membre est remplacé, sans nouvelle adhésion, carences remises à zéro." };
   if (!p.aJour) return { type: "refus", raison: "Le membre n'est pas à jour de ses cotisations (adhésion, carences, reconstitution)." };
-  const brut = montantAssistance(p.age);
+  const brut = montantAssistance(p.ancienneteAns);
   if (brut === 0) return { type: "refus", raison: "Le défunt avait moins de 9 mois." };
   const retenue = droitsRemplacant(p.formule);
   return { type: "assistance", brut, retenue, net: brut - retenue };

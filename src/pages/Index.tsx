@@ -1,36 +1,33 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
-import { HeartHandshake, GraduationCap, Users, ShieldCheck, Gift, PartyPopper, Tent, Sun } from "lucide-react";
+import { HeartHandshake, GraduationCap, Users, ShieldCheck, Gift, PartyPopper, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { FORMULES, echeancierPret, formatFCFA } from "@/lib/mutuelle";
+import { FORMULES, formatFCFA } from "@/lib/mutuelle";
 
 const piliers = [
   { icon: HeartHandshake, titre: "Assistance décès", texte: "Une assistance financière accordée selon l’ancienneté du membre et sous réserve que ses droits soient à jour." },
   { icon: GraduationCap, titre: "Prêt", texte: "Une aide financière sous forme de prêt, dont le montant évolue selon l’ancienneté et les règles de la mutuelle." },
-  { icon: Users, titre: "Vie de communauté", texte: "Des moments forts pour se retrouver : fêtes, sorties et activités pour toute la famille." },
+  { icon: Users, titre: "Vie de communauté", texte: "Des activités organisées pour les familles adhérentes et les enfants." },
 ];
+
 const activites = [
-  { icon: Gift, t: "Arbre de Noël des enfants" }, { icon: PartyPopper, t: "Dîners gala" },
+  { icon: Gift, t: "Arbre de Noël des enfants" },
+  { icon: PartyPopper, t: "Dîners gala" },
   { icon: Sun, t: "Sorties détente" },
 ];
 
 export default function Index() {
-  const [montant, setMontant] = useState(150000);
-  const [mois, setMois] = useState(6);
-  const e = echeancierPret(montant, mois);
   return (
     <SiteLayout>
       <section className="bg-hero text-primary-foreground">
         <div className="container grid items-center gap-10 py-20 md:py-28 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="inline-flex rounded-full bg-accent/20 px-4 py-1 text-sm font-semibold text-accent-foreground ring-1 ring-accent">Mutuelle d'Assistance</p>
+            <p className="inline-flex rounded-full bg-accent/20 px-4 py-1 text-sm font-semibold text-accent-foreground ring-1 ring-accent">Mutuelle d’Assistance</p>
             <h1 className="mt-6 text-4xl font-extrabold leading-tight md:text-6xl">La solidarité qui vous relève, <span className="text-accent">la mutuelle qui vous soutient.</span></h1>
-            <p className="mt-6 max-w-xl text-lg text-primary-foreground/80">Protégez votre famille dans les moments difficiles et préparez sereinement l'avenir de vos enfants.</p>
+            <p className="mt-6 max-w-xl text-lg text-primary-foreground/80">Une solidarité organisée pour accompagner les familles adhérentes dans les moments difficiles et renforcer les liens entre les membres.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90"><Link to="/adhesion">Adhérer maintenant</Link></Button>
-              <Button asChild size="lg" variant="outline" className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"><a href="#piliers">Découvrir nos assistances</a></Button>
+              <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90"><Link to="/adhesion">Découvrir l’adhésion</Link></Button>
+              <Button asChild size="lg" variant="outline" className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"><Link to="/piliers">Comprendre nos prestations</Link></Button>
             </div>
           </div>
           <div className="grid gap-4">
@@ -38,14 +35,15 @@ export default function Index() {
               <div key={k} className="rounded-2xl bg-card p-6 text-card-foreground shadow-soft">
                 <p className="text-sm font-semibold uppercase tracking-wide text-accent">Formule {f.label}</p>
                 <p className="mt-1 font-display text-3xl font-bold">{formatFCFA(f.montant)}</p>
-                <p className="text-muted-foreground">{f.description} · droit d'adhésion</p>
+                <p className="text-muted-foreground">{f.description} · droit d’adhésion</p>
+                <p className="mt-2 text-sm text-muted-foreground">Carences : {formatFCFA(f.carences)} sur huit mois</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="piliers" className="container py-20">
+      <section className="container py-20">
         <h2 className="text-3xl font-bold md:text-4xl">Les engagements de la mutuelle</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {piliers.map((p) => (
@@ -58,37 +56,20 @@ export default function Index() {
         </div>
       </section>
 
-      <section id="simulateur" className="bg-secondary py-20">
-        <div className="container grid gap-10 lg:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-bold md:text-4xl">Simulez votre prêt scolaire</h2>
-            <p className="mt-3 text-muted-foreground">Consultez les modalités de prêt auprès du Bureau. Les conditions dépendent des règles de la mutuelle et de l’ancienneté du membre.</p>
-            <div className="mt-8 space-y-8">
-              <div>
-                <div className="flex justify-between font-semibold"><span>Montant</span><span>{formatFCFA(montant)}</span></div>
-                <Slider className="mt-3" min={25000} max={500000} step={5000} value={[montant]} onValueChange={(v) => setMontant(v[0])} />
-              </div>
-              <div>
-                <div className="flex justify-between font-semibold"><span>Durée</span><span>{mois} mois</span></div>
-                <Slider className="mt-3" min={1} max={10} step={1} value={[mois]} onValueChange={(v) => setMois(v[0])} />
-              </div>
-            </div>
+      <section className="bg-secondary py-16">
+        <div className="container flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-bold">Connaître les conditions et les montants</h2>
+            <p className="mt-3 text-muted-foreground">Consultez les règles d’adhésion, les carences et les prestations. Les conditions détaillées des prêts sont confirmées par le Bureau.</p>
           </div>
-          <div className="rounded-2xl bg-primary p-8 text-primary-foreground shadow-soft">
-            <p className="text-primary-foreground/70">Mensualité</p>
-            <p className="font-display text-5xl font-extrabold text-accent">{formatFCFA(e.mensualite)}</p>
-            <dl className="mt-8 grid grid-cols-2 gap-4">
-              <div><dt className="text-primary-foreground/70">Total remboursé</dt><dd className="text-xl font-bold">{formatFCFA(e.total)}</dd></div>
-              <div><dt className="text-primary-foreground/70">Intérêts</dt><dd className="text-xl font-bold">0 FCFA</dd></div>
-            </dl>
-            <p className="mt-6 text-sm text-primary-foreground/70">Simulation indicative. Les conditions définitives sont confirmées par le Bureau.</p>
-          </div>
+          <Button asChild size="lg" className="bg-accent text-accent-foreground"><Link to="/simulateur">Voir les repères</Link></Button>
         </div>
       </section>
 
-      <section id="communaute" className="container py-20">
-        <h2 className="text-3xl font-bold md:text-4xl">Une communauté vivante</h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="container py-20">
+        <h2 className="text-3xl font-bold md:text-4xl">Une communauté qui se retrouve</h2>
+        <p className="mt-3 max-w-2xl text-muted-foreground">La mutuelle organise des moments de partage pour les adhérents tuteurs et leurs familles.</p>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {activites.map((a) => (
             <div key={a.t} className="flex items-center gap-3 rounded-xl border bg-card p-5"><a.icon className="text-accent" /><span className="font-semibold">{a.t}</span></div>
           ))}
@@ -98,6 +79,6 @@ export default function Index() {
           <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90"><Link to="/adhesion">Rejoindre la mutuelle</Link></Button>
         </div>
       </section>
-      </SiteLayout>
+    </SiteLayout>
   );
 }

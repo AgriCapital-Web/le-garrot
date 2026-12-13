@@ -26,17 +26,17 @@ describe("règles de la mutuelle", () => {
   it("la deuxième personne ne doit rien avant son inscription à J+7", () => {
     expect(situationCarences("individuelle", new Date(2026, 0, 8), 0, new Date(2026, 0, 1)).montantRetard).toBe(0);
   });
-  it("assistance selon l'âge", () => {
+  it("assistance selon l’ancienneté dans la mutuelle", () => {
     expect(montantAssistance(0.5)).toBe(0);
-    expect(montantAssistance(3)).toBe(750000);
+    expect(montantAssistance(5.5)).toBe(750000);
     expect(montantAssistance(7)).toBe(850000);
     expect(montantAssistance(10)).toBe(1000000);
   });
   it("décès pendant les carences → remplacement", () => {
-    expect(issueDeces({ formule: "duo", carencesTerminees: false, aJour: true, age: 30 }).type).toBe("remplacement");
+    expect(issueDeces({ formule: "duo", carencesTerminees: false, aJour: true, ancienneteAns: 30 }).type).toBe("remplacement");
   });
   it("décès après carences : on retire adhésion et carences du remplaçant", () => {
-    const r = issueDeces({ formule: "individuelle", carencesTerminees: true, aJour: true, age: 30 });
+    const r = issueDeces({ formule: "individuelle", carencesTerminees: true, aJour: true, ancienneteAns: 10 });
     expect(r).toEqual({ type: "assistance", brut: 1000000, retenue: 14000, net: 986000 });
   });
   it("prêt indisponible avant 8 mois", () => {

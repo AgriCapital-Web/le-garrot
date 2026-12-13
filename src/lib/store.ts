@@ -81,7 +81,7 @@ export function situationAdhesion(a: Adhesion, d: Data) {
 export function issueDossier(x: Dossier, d: Data) {
   const a = d.adhesions.find((y) => y.id === x.adhesionId); const m = a?.membres.find((y) => y.id === x.membreId);
   if (!a || !m) return { type: "refus" as const, raison: "Membre introuvable" };
-  return issueDeces({ formule: a.formule, carencesTerminees: situationMembre(a, m).terminees, aJour: situationAdhesion(a, d).aJour, age: ageAns(new Date(m.dateNaissance), new Date(x.dateDeces)) });
+  return issueDeces({ formule: a.formule, carencesTerminees: situationMembre(a, m).terminees, aJour: situationAdhesion(a, d).aJour, ancienneteAns: ageAns(new Date(m.inscritLe), new Date(x.dateDeces)) });
 }
 export const totalRembourse = (d: Data, pretId: string) => d.paiements.filter((p) => p.lieA === pretId && p.type === "remboursement_pret").reduce((s, p) => s + p.montant, 0);
 
