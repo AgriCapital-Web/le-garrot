@@ -11,6 +11,7 @@ import Piliers from "./pages/Piliers";
 import Simulateur from "./pages/Simulateur";
 import Contact from "./pages/Contact";
 import Connexion from "./pages/Connexion";
+import ReinitialiserMotDePasse from "./pages/ReinitialiserMotDePasse";
 import { AuthProvider, Protege } from "@/lib/auth";
 import NotFound from "./pages/NotFound";
 
@@ -23,17 +24,18 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/piliers" element={<Piliers />} />
-          <Route path="/simulateur" element={<Simulateur />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/connexion" element={<Connexion />} />
-          <Route path="/adhesion" element={<Protege><Adhesion /></Protege>} />
-          <Route path="/espace" element={<Protege><Espace /></Protege>} />
-          <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/piliers" element={<Piliers />} />
+            <Route path="/simulateur" element={<Simulateur />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/connexion" element={<Connexion />} />
+            <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
+            <Route path="/adhesion" element={<Protege><Adhesion /></Protege>} />
+            <Route path="/espace" element={<Protege><Espace /></Protege>} />
+            <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
