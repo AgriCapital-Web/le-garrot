@@ -41,8 +41,9 @@ export const droitsRemplacant = (f: Formule) => (FORMULES[f].montant + FORMULES[
 export function situationCarences(f: Formule, debut: Date, totalPaye: number, le = new Date()) {
   const mens = carenceMensuelle(f);
   const moisPayes = Math.min(CARENCE_MOIS, Math.floor(totalPaye / mens + 1e-9));
-  const moisDus = Math.min(CARENCE_MOIS, moisEntre(debut, le) + 1);
-  return { moisPayes, moisDus, retardMois: Math.max(0, moisDus - moisPayes), terminees: moisPayes >= CARENCE_MOIS, montantRetard: Math.max(0, moisDus - moisPayes) * mens };
+  const ancienneteMois = moisEntre(debut, le);
+  const moisDus = debut > le ? 0 : Math.min(CARENCE_MOIS, ancienneteMois + 1);
+  return { moisPayes, moisDus, ancienneteMois, retardMois: Math.max(0, moisDus - moisPayes), terminees: moisPayes >= CARENCE_MOIS && ancienneteMois >= CARENCE_MOIS, montantRetard: Math.max(0, moisDus - moisPayes) * mens };
 }
 
 export type IssueDeces =

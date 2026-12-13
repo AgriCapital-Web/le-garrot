@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { FORMULES, cleIdentite, situationCarences, ageAns, issueDeces, date2eAdhesion, type Formule } from "./mutuelle";
+import { FORMULES, cleIdentite, situationCarences, ageAns, issueDeces, type Formule } from "./mutuelle";
 
 export type StatutAdhesion = "attente_paiement" | "active" | "suspendue";
 export interface Membre {
@@ -20,7 +20,7 @@ export interface Dossier {
 }
 export interface Pret { id: string; adhesionId: string; montant: number; mois: number; motif: string; statut: "demande" | "approuve" | "refuse" | "solde"; createdAt: string }
 export interface Reconstitution { id: string; dossierId: string; montantParAdherent: number; createdAt: string }
-export interface Relance { id: string; adhesionId: string; canal: string; motif: string; date: string }
+export interface Relance { id: string; adhesionId: string; canal: string; motif: string; date: string; statut: string }
 export interface Data { adhesions: Adhesion[]; paiements: Paiement[]; dossiers: Dossier[]; prets: Pret[]; reconstitutions: Reconstitution[]; relances: Relance[] }
 const vide: Data = { adhesions: [], paiements: [], dossiers: [], prets: [], reconstitutions: [], relances: [] };
 export class ErreurMetier extends Error {}
@@ -43,10 +43,10 @@ async function charger(): Promise<Data> {
     dossiers: ok(d).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
     prets: ok(pr).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
     reconstitutions: ok(rc).map((x) => ({ id: x.id, dossierId: x.dossier_id, montantParAdherent: Number(x.montant_par_adherent), createdAt: x.created_at })),
-    relances: ok(rl).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at })),
+    relances: ok(rl).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at, statut: x.statut })),
   };
 }
-export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: charger });
+export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: charger, refetchInterval: 60000 });
 export const useData = () => useDataQuery().data ?? vide;
 export const useRafraichir = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["mutuelle"] }); };
 
@@ -55,15 +55,10 @@ export async function creerAdhesion(a: { nom: string; prenoms: string; telephone
   const cles = a.membres.map((m) => cleIdentite(m.nom, m.prenoms, m.dateNaissance));
   if (new Set(cles).size !== cles.length) throw new ErreurMetier("La même personne ne peut pas être inscrite deux fois.");
   const { membres, ...t } = a;
-  const { data: ad, error } = await supabase.from("adhesions").insert({ ...t, email: t.email || null }).select().single();
-  if (error) throw new ErreurMetier(error.message);
-  const now = new Date();
-  const { error: e2 } = await supabase.from("membres").insert(membres.map((m, i) => {
-    const d = (i === 0 ? now : date2eAdhesion(now)).toISOString();
-    return { adhesion_id: ad.id, nom: m.nom.trim(), prenoms: m.prenoms.trim(), date_naissance: m.dateNaissance, lien: m.lien, cle_identite: cles[i], carence_debut: d, inscrit_le: d };
-  }));
-  if (e2) throw new ErreurMetier(e2.code === "23505" ? "Une des personnes est déjà inscrite à la mutuelle : la double inscription est interdite." : e2.message);
-  return ad;
+  const { data, error } = await supabase.rpc("creer_adhesion", { _tuteur: t, _membres: membres.map((m, i) => ({ ...m, cleIdentite: cles[i] })) });
+  if (error) throw new ErreurMetier(error.code === "23505" ? "Une des personnes est déjà inscrite à la mutuelle." : error.message);
+  if (!data) throw new ErreurMetier("Adhésion non enregistrée.");
+  return data;
 }
 
 /** Situation d'un membre : carences et reconstitutions dues. */
@@ -80,7 +75,7 @@ export function situationAdhesion(a: Adhesion, d: Data) {
   const recons = reconstitutionsDues(a, d);
   const retardCarences = sits.reduce((s, x) => s + x.montantRetard, 0);
   const retardRecons = recons.reduce((s, r) => s + r.montantParAdherent, 0);
-  return { sits, recons, retardCarences, retardRecons, aJour: a.statut === "active" && retardCarences === 0 && retardRecons === 0, ancienneteMois: Math.max(0, ...sits.map((s) => s.moisPayes)) };
+  return { sits, recons, retardCarences, retardRecons, aJour: a.statut === "active" && retardCarences === 0 && retardRecons === 0, ancienneteMois: Math.max(0, ...sits.filter((s) => s.terminees).map((s) => s.ancienneteMois)) };
 }
 /** Issue calculée à partir des données réelles (jamais saisie par l'adhérent). */
 export function issueDossier(x: Dossier, d: Data) {
@@ -94,6 +89,7 @@ export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: 
   if (d.dossiers.some((x) => x.membreId === p.membreId && x.etape !== "refuse")) throw new ErreurMetier("Un dossier existe déjà pour ce membre.");
   const pieces: string[] = [];
   for (const f of p.fichiers) {
+    if (f.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type)) throw new ErreurMetier("Pièce acceptée : PDF, JPG, PNG ou WebP, 10 Mo maximum.");
     const chemin = `${p.adhesionId}/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
     const { error } = await supabase.storage.from("pieces-deces").upload(chemin, f);
     if (error) throw new ErreurMetier(error.message);
@@ -107,12 +103,10 @@ export async function ouvrirPiece(chemin: string) {
 }
 export async function avancerDossier(x: Dossier, etape: EtapeDossier, note = "") {
   ok(await supabase.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id));
-  if (etape === "valide") ok(await supabase.from("membres").update({ statut: "decede" }).eq("id", x.membreId));
 }
 /** Remplacement du défunt : pas de nouvelle adhésion, carences à zéro. */
 export async function remplacerMembre(adhesionId: string, ancienId: string, n: NouveauMembre) {
-  ok(await supabase.from("membres").update({ statut: "remplace" }).eq("id", ancienId));
-  const { error } = await supabase.from("membres").insert({ adhesion_id: adhesionId, nom: n.nom, prenoms: n.prenoms, date_naissance: n.dateNaissance, lien: n.lien, cle_identite: cleIdentite(n.nom, n.prenoms, n.dateNaissance), remplace_id: ancienId });
+  const { error } = await supabase.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Cette personne est déjà inscrite à la mutuelle." : error.message);
 }
 export const lancerReconstitution = async (dossierId: string, montant: number) => { ok(await supabase.from("reconstitutions").insert({ dossier_id: dossierId, montant_par_adherent: montant })); };

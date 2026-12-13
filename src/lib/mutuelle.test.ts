@@ -19,6 +19,13 @@ describe("règles de la mutuelle", () => {
   it("2e adhésion une semaine après la 1re", () => {
     expect(date2eAdhesion(new Date(2026, 0, 1)).getDate()).toBe(8);
   });
+  it("les 8 mois de carences doivent être observés même si payés en avance", () => {
+    expect(situationCarences("duo", new Date(2026, 0, 1), 8000, new Date(2026, 7, 1)).terminees).toBe(false);
+    expect(situationCarences("duo", new Date(2026, 0, 1), 8000, new Date(2026, 8, 1)).terminees).toBe(true);
+  });
+  it("la deuxième personne ne doit rien avant son inscription à J+7", () => {
+    expect(situationCarences("individuelle", new Date(2026, 0, 8), 0, new Date(2026, 0, 1)).montantRetard).toBe(0);
+  });
   it("assistance selon l'âge", () => {
     expect(montantAssistance(0.5)).toBe(0);
     expect(montantAssistance(3)).toBe(750000);

@@ -13,7 +13,9 @@ export async function payer(p: { montant: number; type: TypePaiement; adhesionId
   const transactionId = await new Promise<string>((ok, ko) => {
     window.addSuccessListener?.((r) => ok(r.transactionId));
     window.addFailedListener?.(() => ko(new Error("Paiement annulé ou refusé.")));
-    window.openKkiapayWidget!({ amount: Math.ceil(p.montant), key: cfg.data.publicKey, sandbox: cfg.data.sandbox, phone: p.telephone?.replace(/\D/g, "").slice(-10), position: "center", theme: "#F28C28" });
+    if (!window.openKkiapayWidget || !window.addSuccessListener || !window.addFailedListener) { ko(new Error("Le service de paiement n’a pas pu démarrer.")); return; }
+    const theme = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    window.openKkiapayWidget({ amount: Math.ceil(p.montant), key: cfg.data.publicKey, sandbox: cfg.data.sandbox, phone: p.telephone?.replace(/\D/g, ""), position: "center", theme: `hsl(${theme})`, data: JSON.stringify({ adhesionId: p.adhesionId, type: p.type, lieA: p.lieA }) });
   });
   const { error } = await supabase.functions.invoke("kkiapay-verify", { body: { transactionId, type: p.type, adhesionId: p.adhesionId, lieA: p.lieA } });
   if (error) { const t = error instanceof FunctionsHttpError ? await error.context.text() : error.message; throw new Error(JSON.parse(t || "{}").error ?? t); }
