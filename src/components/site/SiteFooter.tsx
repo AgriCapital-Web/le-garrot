@@ -34,7 +34,7 @@ export const SiteFooter = () => (
       <div>
         <p className="font-display font-semibold text-accent">Permanence</p>
         {CONTACTS.map((c) => (
-          <a key={c} href={`tel:${c.replace(/\\s/g, "")}`} className="mt-2 block">
+          <a key={c} href={`tel:${c.replace(/\s/g, "")}`} className="mt-2 block">
             {c}
           </a>
         ))}
