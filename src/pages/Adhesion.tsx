@@ -157,12 +157,12 @@ export default function Adhesion() {
   const validerEtape = () => {
     if (etape === 1) {
       if (!tuteur.nom.trim() || !tuteur.prenoms.trim() || !tuteur.adresse.trim() || (tuteur.residenceType === "ci" ? !tuteur.departement : !tuteur.paysResidence) || !telephoneValide(tuteur.whatsapp) || !tuteur.photo || !tuteur.identite.recto || (!tuteur.identite.numeroPiece.trim()) || (!["passeport", "autre"].includes(tuteur.identite.typePiece) && !tuteur.identite.verso)) {
-        setMessage("Complétez les coordonnées du tuteur, sa photo et les deux faces de sa pièce (ou la page d'identité du passeport).");
+        setMessage("Renseignez les coordonnées, la photo et la pièce officielle du tuteur.");
         return false;
       }
     }
     if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.dateNaissance || new Date(p.dateNaissance) > new Date() || !p.photo || !p.identite.recto || !p.identite.numeroPiece.trim() || (!["passeport", "autre"].includes(p.identite.typePiece) && !p.identite.verso)))) {
-      setMessage("Chaque personne couverte doit avoir son nom complet, sa pièce et son numéro.");
+      setMessage("Chaque personne couverte doit avoir son nom, sa photo et sa pièce officielle.");
       return false;
     }
     if (etape === 3 && (!ayantDroit.nomComplet.trim() || !ayantDroit.adresse.trim() || !telephoneValide(ayantDroit.whatsapp))) {
