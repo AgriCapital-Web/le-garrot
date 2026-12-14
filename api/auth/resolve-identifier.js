@@ -46,6 +46,14 @@ export default async function handler(req, res) {
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
   if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "GET") {
+    try {
+      await getDatabase().unsafe("SELECT 1");
+      return res.status(200).json({ ok: true });
+    } catch {
+      return res.status(503).json({ ok: false });
+    }
+  }
   if (origin && !ORIGINS.has(origin)) return res.status(403).json({ error: "Origine non autorisée." });
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
 
