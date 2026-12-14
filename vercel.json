@@ -50,8 +50,27 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/share"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/share.js": {
+      "includeFiles": "dist/index.html"
+    },
+    "api/robots.js": {},
+    "api/sitemap.js": {}
+  }
 }
