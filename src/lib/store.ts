@@ -5,7 +5,7 @@ import { televerserDocument, ouvrirDocument } from "./storage";
 
 export type StatutAdhesion = "attente_paiement" | "active" | "suspendue";
 export interface Membre {
-  id: string; nom: string; prenoms: string; dateNaissance: string; lien: string;
+  id: string; nom: string; prenoms: string; dateNaissance: string; lien: string; typePiece?: string; numeroPiece?: string;
   statut: "actif" | "decede" | "remplace"; carenceDebut: string; carencesPayees: number; inscritLe: string; remplaceId?: string;
 }
 export type TypePaiement = "adhesion" | "carence" | "reconstitution" | "remboursement_pret";
@@ -41,7 +41,7 @@ async function charger(): Promise<Data> {
     neon.from("reconstitutions").select("*").order("created_at", { ascending: false }),
     neon.from("relances").select("*").order("created_at", { ascending: false }),
   ]);
-  const membres = ok(m).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance, lien: x.lien, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
+  const membres = ok(m).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
     adhesions: ok(a).map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, validationStatut: x.validation_statut ?? "en_attente", validationNote: x.validation_note ?? "", formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
     paiements: ok(p).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
