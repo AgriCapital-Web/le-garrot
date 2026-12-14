@@ -26,7 +26,9 @@ export default function Connexion() {
         if (error) throw error;
         setMsg("Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé.");
       } else {
-        const { error } = await neon.auth.signInWithPassword({ email, password: mdp });
+        const identifiant = email.trim().toLowerCase();
+        const adresseConnexion = identifiant === "garrotadmin" ? "innocentkoffi1@gmail.com" : identifiant;
+        const { error } = await neon.auth.signInWithPassword({ email: adresseConnexion, password: mdp });
         if (error) throw error;
       }
     } catch (error) { setMsg(error instanceof Error ? error.message : "La demande n’a pas abouti. Réessayez."); }
@@ -35,7 +37,7 @@ export default function Connexion() {
   return <SiteLayout>
     <PageTitre titre="Connexion" sous="Accédez à votre espace personnel ou à votre espace de gestion." />
     <form onSubmit={envoyer} className="container max-w-md space-y-4 py-12">
-      <div className="space-y-1"><label htmlFor="email" className="text-sm font-medium">Adresse e-mail</label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+      <div className="space-y-1"><label htmlFor="email" className="text-sm font-medium">{mode === "in" ? "Adresse e-mail ou identifiant" : "Adresse e-mail"}</label><Input id="email" type="text" autoComplete={mode === "in" ? "username" : "email"} required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
       {mode === "in" && <div className="space-y-1"><label htmlFor="password" className="text-sm font-medium">Mot de passe</label><Input id="password" type="password" autoComplete="current-password" required value={mdp} onChange={(e) => setMdp(e.target.value)} /></div>}
       {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
       <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>{busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le lien" : "Se connecter"}</Button>
