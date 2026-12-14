@@ -48,7 +48,10 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method === "GET") {
     try {
-      await getDatabase().unsafe("SELECT 1");
+      const [row] = await getDatabase().unsafe(
+        'SELECT to_regclass(\'public.api_rate_limits\') IS NOT NULL AND EXISTS (SELECT 1 FROM public.user_profiles p JOIN neon_auth."user" u ON u.id = p.user_id) AS ready'
+      );
+      if (!row?.ready) return res.status(503).json({ ok: false });
       return res.status(200).json({ ok: true });
     } catch {
       return res.status(503).json({ ok: false });
