@@ -59,9 +59,12 @@ export async function chargerFicheMembrePublique(membreId: string): Promise<{ me
     const { data, error } = await neon.rpc("verifier_membre_public", { _membre_id: membreId });
     const membre = (Array.isArray(data) ? data[0] : data) as { id: string; nom: string; numero: string; telephone: string; adresse: string } | null;
     if (error || !membre?.id) throw new Error("Aucun adhérent vérifiable.");
-    const response = await fetch(functionUrl + "/storage/presign-member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
-    const result = await response.json() as { url?: string; error?: string };
-    if (!response.ok || !result.url) throw new Error(result.error ?? "Photo indisponible.");
-    return { membre, photo: result.url };
+    let photo = "";
+    try {
+      const response = await fetch(functionUrl + "/storage/presign-member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
+      const result = await response.json() as { url?: string; error?: string };
+      if (response.ok && result.url) photo = result.url;
+    } catch { /* L’identification reste disponible si le service photo est momentanément indisponible. */ }
+    return { membre, photo };
   } finally { if (sessionAnonyme) await neon.auth.signOut(); }
 }
