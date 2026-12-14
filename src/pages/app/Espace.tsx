@@ -25,7 +25,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <SiteLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}</p></div>
+    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}</p></div>
       <div className="container py-6">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
       <div className="container pb-4"><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button></div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
@@ -58,5 +58,5 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
         <section className={carte}><h2 className="text-xl font-bold">Paiements</h2>
           {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}
         </section>
-      </div></SiteLayout>);
+      </div></MemberAppLayout>);
 }

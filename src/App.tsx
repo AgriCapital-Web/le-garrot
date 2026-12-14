@@ -48,8 +48,8 @@ const App = () => (
             <Route path="/adhesion" element={<Adhesion />} />
             <Route path="/inscription-membre" element={<InscriptionMembre />} />
             <Route path="/me" element={<Protege membre><Espace /></Protege>} />
-            <Route path="/espace" element={<Protege><Espace /></Protege>} />
-            <Route path="/espace-membre" element={<Protege><Espace /></Protege>} />
+            <Route path="/espace" element={<Protege membre><Espace /></Protege>} />
+            <Route path="/espace-membre" element={<Protege membre><Espace /></Protege>} />
             <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="/bureau" element={<Protege bureau><Gestion /></Protege>} />

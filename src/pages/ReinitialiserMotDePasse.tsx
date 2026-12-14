@@ -156,7 +156,7 @@ export default function ReinitialiserMotDePasse() {
           <Button type="submit" disabled={busy || !backendConfigured} className="w-full">
             {busy ? "Envoi en cours…" : "Recevoir un code de récupération"}
           </Button>
-          <div className="text-center text-sm"><Link to="/connexion" className="text-primary underline">Retour à la connexion</Link></div>
+          <div className="text-center text-sm"><Link to={params.get("source") === "bureau" ? "/bureau/connexion" : "/connexion"} className="text-primary underline">Retour à la connexion</Link></div>
         </form>
       )}
     </AuthAwareLayout>
