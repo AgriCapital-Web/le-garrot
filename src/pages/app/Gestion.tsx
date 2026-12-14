@@ -34,11 +34,13 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
       if (!photoDocument?.object_key) throw new Error("La photo de l’adhérent est introuvable dans le dossier.");
       const photoBlob = await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key);
       const photoDataUrl = await blobVersDataUrl(photoBlob);
+      const { data: photosMembres, error: photosError } = await neon.from("adhesion_documents").select("membre_id,object_key").eq("adhesion_id", a.id).eq("document_type", "photo_membre");
+      if (photosError) throw photosError;
       const pdf = await genererFicheAdhesionPdf({
         numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl,
         dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
         tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece, departement: a.departement, paysResidence: a.paysResidence },
-        membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance, typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: `https://legarrot.agricapital.ci/verify/${m.id}` })),
+        membres: await Promise.all(a.membres.map(async (m) => { const doc = photosMembres?.find((x) => x.membre_id === m.id); const memberPhoto = doc?.object_key ? await telechargerDocument(a.id, "pieces-adhesion", doc.object_key) : photoBlob; return { nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance, typePiece: m.typePiece, numeroPiece: m.numeroPiece, photoDataUrl: await blobVersDataUrl(memberPhoto), verifyUrl: `https://legarrot.agricapital.ci/verify/${m.id}` }; })),
         ayantDroit: { nomComplet: a.ayantDroitNom ?? "", adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "", secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail },
       }, true);
       fileName = "Fiche-adhesion-" + a.numero + ".pdf";

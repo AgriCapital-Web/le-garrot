@@ -12,7 +12,7 @@ import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
 type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
-type PersonneCouverte = { id: number; nomComplet: string; dateNaissance: string; identite: Identite };
+type PersonneCouverte = { id: number; nomComplet: string; dateNaissance: string; photo: File | null; identite: Identite };
 type Tuteur = {
   nom: string; prenoms: string; adresse: string; email: string;
   whatsapp: string; secondaire: string; photo: File | null; identite: Identite;
@@ -122,7 +122,7 @@ export default function Adhesion() {
   const [etape, setEtape] = useState(1);
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
   const [rechercheDepartement, setRechercheDepartement] = useState("");
-  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", dateNaissance: "", identite: identiteVide() }]);
+  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", dateNaissance: "", photo: null, identite: identiteVide() }]);
   const [ayantDroit, setAyantDroit] = useState<AyantDroit>(ayantDroitVide);
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
@@ -161,7 +161,7 @@ export default function Adhesion() {
         return false;
       }
     }
-    if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.dateNaissance || new Date(p.dateNaissance) > new Date() || !p.identite.recto || !p.identite.numeroPiece.trim() || (!["passeport", "autre"].includes(p.identite.typePiece) && !p.identite.verso)))) {
+    if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.dateNaissance || new Date(p.dateNaissance) > new Date() || !p.photo || !p.identite.recto || !p.identite.numeroPiece.trim() || (!["passeport", "autre"].includes(p.identite.typePiece) && !p.identite.verso)))) {
       setMessage("Chaque personne couverte doit avoir son nom complet, sa pièce et son numéro.");
       return false;
     }
@@ -183,7 +183,7 @@ export default function Adhesion() {
       const payload = {
         formule,
         tuteur: { ...tuteurInfos, formule, identite: { typePiece: identite.typePiece, numeroPiece: identite.numeroPiece } },
-        personnes: personnes.map(({ identite: piece, ...personne }) => ({ ...personne, identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece } })),
+        personnes: personnes.map(({ photo: _photo, identite: piece, ...personne }) => ({ ...personne, identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece } })),
         ayantDroit,
       };
       const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
@@ -196,6 +196,7 @@ export default function Adhesion() {
       await ajouter(identite.recto, null, "identite_tuteur_recto");
       await ajouter(identite.verso, null, "identite_tuteur_verso");
       for (let i = 0; i < personnes.length; i++) {
+        await ajouter(personnes[i].photo, i, "photo_membre");
         await ajouter(personnes[i].identite.recto, i, "identite_membre_recto");
         await ajouter(personnes[i].identite.verso, i, "identite_membre_verso");
       }
@@ -213,7 +214,7 @@ export default function Adhesion() {
         numero, formule: FORMULES[formule].label, statut: "en_attente", photoDataUrl: await blobVersDataUrl(photo),
         dateDemande: new Date().toLocaleDateString("fr-FR"),
         tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece, departement: payload.tuteur.departement, paysResidence: payload.tuteur.paysResidence },
-        membres: payload.personnes.map((p, i) => ({ nomComplet: p.nomComplet, dateNaissance: p.dateNaissance, typePiece: p.identite.typePiece, numeroPiece: p.identite.numeroPiece, verifyUrl: result.membres?.[i] ? `https://legarrot.agricapital.ci/verify/${result.membres[i]}` : undefined })),
+        membres: await Promise.all(payload.personnes.map(async (p, i) => ({ nomComplet: p.nomComplet, dateNaissance: p.dateNaissance, typePiece: p.identite.typePiece, numeroPiece: p.identite.numeroPiece, photoDataUrl: await blobVersDataUrl(personnes[i].photo!), verifyUrl: result.membres?.[i] ? `https://legarrot.agricapital.ci/verify/${result.membres[i]}` : undefined }))),
         ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire, email: payload.ayantDroit.email },
       });
       const nomFiche = "Fiche-adhesion-" + numero + ".pdf";
@@ -284,10 +285,11 @@ export default function Adhesion() {
                   <summary className="cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
                   <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: e.target.value })} placeholder="Nom et prénoms" /></div>
                   <div className="space-y-1"><Label htmlFor={ "naissance-" + p.id }>Date de naissance *</Label><Input id={ "naissance-" + p.id } type="date" required max={new Date().toISOString().slice(0, 10)} value={p.dateNaissance} onChange={(e) => modifierPersonne(i, { dateNaissance: e.target.value })} /></div>
+                  <ChampFichier label="Photo récente de la personne couverte" file={p.photo} accept="image/*" required onChange={(photo) => modifierPersonne(i, { photo })} />
                   <PieceIdentite prefix={`personne-${p.id}`} value={p.identite} onChange={(identite) => modifierIdentitePersonne(i, identite)} />
                 </details>
               ))}
-              {personnes.length < nombre && <Button type="button" variant="outline" onClick={() => setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", dateNaissance: "", identite: identiteVide() }])}>Ajouter une personne couverte</Button>}
+              {personnes.length < nombre && <Button type="button" variant="outline" onClick={() => setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", dateNaissance: "", photo: null, identite: identiteVide() }])}>Ajouter une personne couverte</Button>}
               
             </Bloc>}
 
