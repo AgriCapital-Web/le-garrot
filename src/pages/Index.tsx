@@ -33,12 +33,14 @@ export default function Index() {
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-primary-foreground/80">
               Une solidarité organisée pour accompagner les familles adhérentes dans les moments difficiles et renforcer les liens entre les membres.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-                <Link to="/adhesion">Découvrir l’adhésion <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
+            <div className="mt-8 flex w-full flex-nowrap gap-2 sm:gap-3">
+              <Button asChild size="lg" className="min-w-0 flex-1 whitespace-nowrap bg-accent px-2 text-xs text-accent-foreground hover:bg-accent/90 sm:px-4 sm:text-sm">
+                <Link to="/adhesion" className="inline-flex items-center justify-center">
+                  Découvrir l’adhésion <ArrowUpRight className="ml-1 h-3 w-3 shrink-0 sm:ml-2 sm:h-4 sm:w-4" />
+                </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10">
-                <Link to="/piliers">Nos prestations</Link>
+              <Button asChild size="lg" variant="outline" className="min-w-0 flex-1 whitespace-nowrap border-primary-foreground/40 bg-transparent px-2 text-xs text-primary-foreground hover:bg-primary-foreground/10 sm:px-4 sm:text-sm">
+                <Link to="/piliers" className="inline-flex items-center justify-center">Nos prestations</Link>
               </Button>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-primary-foreground/75">
