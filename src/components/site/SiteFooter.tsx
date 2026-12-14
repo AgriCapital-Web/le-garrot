@@ -50,7 +50,7 @@ export const SiteFooter = () => (
       © {new Date().getFullYear()} Mutuelle d’Assistance LE GARROT — Aucun droit n’est remboursable.
     </p>
     <div className="border-t border-primary-foreground/10 px-4 py-4 text-center text-xs text-primary-foreground/65">
-      Conçu et développé par{" "}
+      Développé par{" "}
       <a href="https://ikoffi.ci" onClick={ouvrirSiteCreateur} className="font-semibold text-primary-foreground underline-offset-4 hover:underline">
         IKOFFI_Dev — Inocent KOFFI
       </a>
