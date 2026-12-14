@@ -64,6 +64,8 @@ export default function handler(req, res) {
   const isPrivate = PRIVATE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
   const image = origin + "/og-image-share-v4.jpg";
   const canonical = origin + pathname;
+  const shareKey = typeof req.query?.share === "string" ? req.query.share : "";
+  const shareUrl = shareKey ? canonical + "?share=" + encodeURIComponent(shareKey) : canonical;
   const htmlPath = path.join(process.cwd(), "dist", "index.html");
 
   try {
@@ -73,7 +75,7 @@ export default function handler(req, res) {
       .replace(/<title>[^<]*<\/title>/, "<title>" + escapeHtml(page.title) + "</title>")
       .replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="' + escapeHtml(page.description) + '" />')
       .replace(/<meta name="robots" content="[^"]*" \/>/, '<meta name="robots" content="' + (isPrivate ? "noindex, nofollow" : "index, follow, max-image-preview:large") + '" />')
-      .replace(/<meta property="og:url" content="[^"]*" \/>/, '<meta property="og:url" content="' + escapeHtml(canonical) + '" />')
+      .replace(/<meta property="og:url" content="[^"]*" \/>/, '<meta property="og:url" content="' + escapeHtml(shareUrl) + '" />')
       .replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="' + escapeHtml(page.title) + '" />')
       .replace(/<meta property="og:description" content="[^"]*" \/>/, '<meta property="og:description" content="' + escapeHtml(page.description) + '" />')
       .replace(/<meta property="og:image" content="[^"]*" \/>/, '<meta property="og:image" content="' + escapeHtml(image) + '" />')
