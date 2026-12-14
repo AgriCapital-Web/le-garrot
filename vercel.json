@@ -1,11 +1,15 @@
 {
   "headers": [
     {
-      "source": "/og-image-share-v4\\.jpg",
+      "source": "/og-image-share-v4.jpg",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Type",
+          "value": "image/jpeg"
         },
         {
           "key": "X-Content-Type-Options",
@@ -22,11 +26,15 @@
       ]
     },
     {
-      "source": "/(og-image|logo-le-garrot)\\.(png|jpg|jpeg|webp)",
+      "source": "/logo-le-garrot.png",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
+        },
+        {
+          "key": "Content-Type",
+          "value": "image/png"
         },
         {
           "key": "X-Content-Type-Options",
