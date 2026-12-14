@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { ArrowUpRight, MapPin, Phone, Mail } from "lucide-react";
 import { CONTACTS, WHATSAPP } from "@/lib/mutuelle";
 import { Logo } from "./Logo";
