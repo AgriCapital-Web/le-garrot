@@ -28,7 +28,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
         numero: a.numero, formule: a.formule, statut: "valide",
         dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
         tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece },
-        membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance })),
+        membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance, typePiece: m.typePiece, numeroPiece: m.numeroPiece })),
         ayantDroit: { nomComplet: a.ayantDroitNom ?? "", adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "", secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail },
       }, true);
       fileName = "Fiche-adhesion-" + a.numero + ".pdf";
