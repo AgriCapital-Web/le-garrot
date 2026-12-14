@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,38 +7,37 @@ import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
-
-const IDENTIFIANT_SUPER_ADMIN = "garrotadmin";
-const EMAIL_SUPER_ADMIN = "innocentkoffi1@gmail.com";
+import { resolveAccountEmail } from "@/lib/resolve-account-email";
 
 export default function ReinitialiserMotDePasse() {
   const { user, pret, forcePasswordChange } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [email, setEmail] = useState(params.get("email") ?? "");
-  const [identifiant, setIdentifiant] = useState(IDENTIFIANT_SUPER_ADMIN);
+  const [identifiant, setIdentifiant] = useState(params.get("username") ?? "");
+  const [afficherMdp, setAfficherMdp] = useState(false);
   const [otp, setOtp] = useState("");
   const [ancienMdp, setAncienMdp] = useState("");
   const [mdp, setMdp] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const modeOtp = Boolean(params.get("email"));
+  const modeOtp = Boolean(params.get("username") || params.get("email"));
 
   const demanderCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg("");
     const nomUtilisateur = identifiant.trim().toLowerCase();
-    if (nomUtilisateur !== IDENTIFIANT_SUPER_ADMIN) {
-      setMsg("Nom d’utilisateur inconnu. Vérifiez votre identifiant.");
+    if (!nomUtilisateur) {
+      setMsg("Saisissez votre nom d’utilisateur ou votre adresse e-mail.");
       return;
     }
     setBusy(true);
     try {
       if (!backendConfigured || !resetAuth) throw new Error("Service d’authentification indisponible.");
-      const { error } = await resetAuth.forgetPassword.emailOtp({ email: EMAIL_SUPER_ADMIN });
+      const adresse = await resolveAccountEmail(nomUtilisateur);
+      const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresse });
       if (error) throw error;
-      navigate("/reinitialiser-mot-de-passe?email=" + encodeURIComponent(EMAIL_SUPER_ADMIN), { replace: true });
+      navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(nomUtilisateur), { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "L’envoi du code a échoué. Réessayez.");
     } finally {
@@ -71,8 +71,7 @@ export default function ReinitialiserMotDePasse() {
       if (!backendConfigured || !resetAuth) throw new Error("Service d’authentification indisponible.");
 
       if (modeOtp) {
-        const adresse = email.trim().toLowerCase();
-        if (adresse !== EMAIL_SUPER_ADMIN) throw new Error("Cette demande de récupération n’est pas valide.");
+        const adresse = params.get("email")?.trim().toLowerCase() || await resolveAccountEmail(identifiant.trim().toLowerCase());
 
         const { data: verification, error: verificationError } =
           await resetAuth.emailOtp.checkVerificationOtp({
@@ -130,7 +129,7 @@ export default function ReinitialiserMotDePasse() {
           {modeOtp ? (
             <>
               <div className="rounded-md border p-3 text-sm">
-                Compte : <strong>{IDENTIFIANT_SUPER_ADMIN}</strong>
+                Compte : <strong>{identifiant || "Votre compte"}</strong>
                 <p className="mt-1 text-muted-foreground">Le code est envoyé à l’adresse e-mail associée à ce compte.</p>
               </div>
               <div className="space-y-1">
@@ -139,10 +138,10 @@ export default function ReinitialiserMotDePasse() {
               </div>
             </>
           ) : (
-            <Input type="password" required autoComplete="current-password" placeholder="Mot de passe actuel" value={ancienMdp} onChange={(e) => setAncienMdp(e.target.value)} />
+            <div className="relative"><Input type={afficherMdp ? "text" : "password"} required autoComplete="current-password" placeholder="Mot de passe actuel" value={ancienMdp} onChange={(e) => setAncienMdp(e.target.value)} className="pr-12" /><button type="button" onClick={() => setAfficherMdp((v) => !v)} aria-label={afficherMdp ? "Masquer les mots de passe" : "Afficher les mots de passe"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{afficherMdp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
           )}
-          <Input type="password" required minLength={8} autoComplete="new-password" placeholder="Nouveau mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} />
-          <Input type="password" required minLength={8} autoComplete="new-password" placeholder="Confirmer le mot de passe" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+          <div className="relative"><Input type={afficherMdp ? "text" : "password"} required minLength={8} autoComplete="new-password" placeholder="Nouveau mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} className="pr-12" /><button type="button" onClick={() => setAfficherMdp((v) => !v)} aria-label={afficherMdp ? "Masquer les mots de passe" : "Afficher les mots de passe"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{afficherMdp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
+          <div className="relative"><Input type={afficherMdp ? "text" : "password"} required minLength={8} autoComplete="new-password" placeholder="Confirmer le mot de passe" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} className="pr-12" /><button type="button" onClick={() => setAfficherMdp((v) => !v)} aria-label={afficherMdp ? "Masquer les mots de passe" : "Afficher les mots de passe"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{afficherMdp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
           {msg && <p role="alert" className="text-sm font-semibold text-destructive">{msg}</p>}
           <Button type="submit" disabled={busy || !backendConfigured} className="w-full bg-accent text-accent-foreground">
             {busy ? "Enregistrement…" : "Enregistrer le nouveau mot de passe"}

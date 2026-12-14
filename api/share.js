@@ -41,8 +41,8 @@ const PAGES = {
 };
 
 const PRIVATE_PATHS = [
-  "/connexion", "/inscription-membre", "/espace", "/espace-membre",
-  "/gestion", "/bureau", "/reinitialiser-mot-de-passe", "/verify", "/verification"
+  "/connexion", "/inscription-membre", "/espace", "/espace-membre", "/me",
+  "/gestion", "/bureau", "/admin", "/reinitialiser-mot-de-passe", "/verify", "/verification"
 ];
 
 function escapeHtml(value) {

@@ -7,11 +7,9 @@ import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
+import { resolveAccountEmail } from "@/lib/resolve-account-email";
 
 const ROUTES_AUTORISEES = ["/me", "/espace", "/adhesion", "/admin", "/gestion", "/bureau"];
-const EMAIL_SUPER_ADMIN = "innocentkoffi1@gmail.com";
-const IDENTIFIANT_SUPER_ADMIN = "garrotadmin";
-
 export default function Connexion() {
   const { user, estBureau } = useAuth();
   const [sp] = useSearchParams();
@@ -37,16 +35,14 @@ export default function Connexion() {
       if (!backendConfigured) throw new Error("Service d’authentification indisponible.");
 
       const identifiant = email.trim().toLowerCase();
-      const adresseCompte = identifiant === IDENTIFIANT_SUPER_ADMIN ? EMAIL_SUPER_ADMIN : identifiant;
+      if (!identifiant) throw new Error("Saisissez votre nom d’utilisateur ou votre adresse e-mail.");
+      const adresseCompte = await resolveAccountEmail(identifiant);
 
       if (mode === "reset") {
-        if (identifiant !== IDENTIFIANT_SUPER_ADMIN) {
-          throw new Error("Nom d’utilisateur inconnu. Vérifiez votre identifiant.");
-        }
         if (!resetAuth) throw new Error("Service de récupération indisponible.");
         const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresseCompte });
         if (error) throw error;
-        navigate("/reinitialiser-mot-de-passe?email=" + encodeURIComponent(adresseCompte));
+        navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(identifiant));
       } else {
         const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
         if (error) throw error;
