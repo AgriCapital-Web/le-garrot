@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 
 const ROUTES_AUTORISEES = ["/espace", "/adhesion", "/gestion"];
 const EMAIL_SUPER_ADMIN = "innocentkoffi1@gmail.com";
+const IDENTIFIANT_SUPER_ADMIN = "garrotadmin";
 
 export default function Connexion() {
   const { user } = useAuth();
@@ -32,11 +33,11 @@ export default function Connexion() {
       if (!backendConfigured) throw new Error("Service d’authentification indisponible.");
 
       const identifiant = email.trim().toLowerCase();
-      const adresseCompte = identifiant === "garrotadmin" ? EMAIL_SUPER_ADMIN : identifiant;
+      const adresseCompte = identifiant === IDENTIFIANT_SUPER_ADMIN ? EMAIL_SUPER_ADMIN : identifiant;
 
       if (mode === "reset") {
-        if (!adresseCompte.includes("@")) {
-          throw new Error("Saisissez l’adresse e-mail du compte ou l’identifiant super administrateur.");
+        if (identifiant !== IDENTIFIANT_SUPER_ADMIN) {
+          throw new Error("Nom d’utilisateur inconnu. Vérifiez votre identifiant.");
         }
         if (!resetAuth) throw new Error("Service de récupération indisponible.");
         const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresseCompte });
@@ -59,15 +60,16 @@ export default function Connexion() {
       <form onSubmit={envoyer} className="container max-w-md space-y-4 py-12">
         <div className="space-y-1">
           <label htmlFor="email" className="text-sm font-medium">
-            {mode === "in" ? "Adresse e-mail ou identifiant" : "Adresse e-mail ou identifiant super administrateur"}
+            {mode === "in" ? "Nom d’utilisateur" : "Nom d’utilisateur"}
           </label>
           <Input
             id="email"
             type="text"
-            autoComplete={mode === "in" ? "username" : "email"}
+            autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="Votre nom d’utilisateur"
           />
         </div>
         {mode === "in" && (
@@ -91,7 +93,7 @@ export default function Connexion() {
           <button
             type="button"
             className="text-primary underline"
-            onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}
+            onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); setEmail(""); }}
           >
             {mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}
           </button>
