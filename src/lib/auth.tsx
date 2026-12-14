@@ -3,23 +3,23 @@ import { Navigate, useLocation } from "react-router-dom";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
-type Ctx = { user: User | null; roles: string[]; pret: boolean };
-const C = createContext<Ctx>({ user: null, roles: [], pret: false });
+type Ctx = { user: User | null; roles: string[]; pret: boolean; forcePasswordChange: boolean };
+const C = createContext<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [s, setS] = useState<Ctx>({ user: null, roles: [], pret: false });
+  const [s, setS] = useState<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
   useEffect(() => {
     let active = true;
     if (!backendConfigured) {
-      setS({ user: null, roles: [], pret: true });
+      setS({ user: null, roles: [], pret: true, forcePasswordChange: false });
       return () => { active = false; };
     }
     const maj = async (user: User | null) => {
       const result = user
-        ? await neon.from("user_roles").select("role").eq("user_id", user.id)
+        ? await neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id)
         : { data: [], error: null };
       if (!active) return;
-      setS({ user, roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)), pret: true });
+      setS({ user, roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)), forcePasswordChange: !result.error && (result.data ?? []).some((r) => Boolean(r.force_password_change)), pret: true });
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
       queueMicrotask(() => void maj((session?.user as User | undefined) ?? null));
@@ -39,11 +39,12 @@ export const useAuth = () => {
 };
 
 export function Protege({ children, bureau = false }: { children: ReactNode; bureau?: boolean }) {
-  const { user, pret, estBureau } = useAuth();
+  const { user, pret, estBureau, forcePasswordChange } = useAuth();
   const loc = useLocation();
   if (!backendConfigured) return <p className="p-10 text-center text-destructive">Service d’authentification indisponible. Réessayez ultérieurement.</p>;
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
   if (!user) return <Navigate to={"/connexion?suite=" + encodeURIComponent(loc.pathname)} replace />;
+  if (forcePasswordChange && loc.pathname !== "/reinitialiser-mot-de-passe") return <Navigate to="/reinitialiser-mot-de-passe" replace />;
   if (bureau && !estBureau) return <Navigate to="/espace" replace />;
   return <>{children}</>;
 }
