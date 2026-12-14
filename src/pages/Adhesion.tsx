@@ -263,7 +263,7 @@ export default function Adhesion() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1"><Label htmlFor="tuteur-nom">Nom *</Label><Input id="tuteur-nom" required value={tuteur.nom} onChange={(e) => modifierTuteur({ nom: e.target.value })} /></div>
                   <div className="space-y-1"><Label htmlFor="tuteur-prenoms">Prénoms *</Label><Input id="tuteur-prenoms" required value={tuteur.prenoms} onChange={(e) => modifierTuteur({ prenoms: e.target.value })} /></div>
-                  <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-adresse">Adresse complète *</Label><Input id="tuteur-adresse" required value={tuteur.adresse} onChange={(e) => modifierTuteur({ adresse: e.target.value })} placeholder="Commune, quartier, rue, repère…" /></div>
+                  <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-adresse">Adresse complète *</Label><Input id="tuteur-adresse" required value={tuteur.adresse} onChange={(e) => modifierTuteur({ adresse: e.target.value })} placeholder="Adresse complète" /></div>
                   <div className="space-y-1"><Label htmlFor="tuteur-email">E-mail (facultatif)</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value })} /></div>
                   <div className="space-y-1 sm:col-span-2"><Label>Lieu de résidence *</Label><div className="flex gap-2">
                     <Button type="button" size="sm" variant={tuteur.residenceType === "ci" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "ci", paysResidence: "Côte d’Ivoire" })}>Côte d’Ivoire</Button>
@@ -330,7 +330,7 @@ export default function Adhesion() {
             </div>
           </form>
 
-          <aside className="order-first sticky top-20 z-30 h-fit space-y-2 rounded-xl border bg-card p-3 shadow-sm lg:order-last lg:top-24">
+          <aside className="order-first h-fit space-y-2 rounded-xl border bg-card p-3 shadow-sm lg:order-last lg:sticky lg:top-24">
             <h2 className="font-bold text-sm">Résumé des droits</h2><p className="text-xs text-muted-foreground">{nombreResume} personne(s) couverte(s)</p>
             <div><p className="text-xs text-muted-foreground">Droit d'adhésion</p><p className="text-base font-extrabold">{formatFCFA(adhesion)}</p></div>
             <div><p className="text-xs text-muted-foreground">Droits de carence sur 8 mois</p><p className="text-base font-extrabold">{formatFCFA(carences)}</p></div>
