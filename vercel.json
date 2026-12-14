@@ -69,8 +69,6 @@
   "functions": {
     "api/share.js": {
       "includeFiles": "dist/index.html"
-    },
-    "api/robots.js": {},
-    "api/sitemap.js": {}
+    }
   }
 }
