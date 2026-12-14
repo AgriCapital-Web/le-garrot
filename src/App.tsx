@@ -18,6 +18,7 @@ import NotFound from "./pages/NotFound";
 import ScrollToTop from "./components/ScrollToTop";
 import PublicInfo from "./pages/PublicInfo";
 import Verify from "./pages/Verify";
+import VerifyScan from "./pages/VerifyScan";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/notre-mutuelle" element={<PublicInfo page="about" />} />
             <Route path="/fonctionnement" element={<PublicInfo page="how" />} />
             <Route path="/faq" element={<PublicInfo page="faq" />} />
+            <Route path="/verify" element={<VerifyScan />} />
             <Route path="/verify/:memberId" element={<Verify />} />
             <Route path="/verification/:memberId" element={<Verify />} />
             <Route path="/simulateur" element={<Simulateur />} />
@@ -44,8 +46,10 @@ const App = () => (
             <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
             <Route path="/adhesion" element={<Adhesion />} />
             <Route path="/inscription-membre" element={<InscriptionMembre />} />
+            <Route path="/me" element={<Protege><Espace /></Protege>} />
             <Route path="/espace" element={<Protege><Espace /></Protege>} />
             <Route path="/espace-membre" element={<Protege><Espace /></Protege>} />
+            <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="/bureau" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="*" element={<NotFound />} />

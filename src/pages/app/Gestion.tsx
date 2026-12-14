@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScanLine, Search } from "lucide-react";
 import MemberScanner from "@/components/MemberScanner";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,9 @@ import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
 
+type CompteAdmin = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean };
+type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
+
 export default function Gestion() {
   const q = useDataQuery(); const raf = useRafraichir(); const { estAdmin } = useAuth();
   const [recon, setRecon] = useState(2000); const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
@@ -19,7 +22,27 @@ export default function Gestion() {
   const [scanOpen, setScanOpen] = useState(false);
   const [rechercheMembre, setRechercheMembre] = useState("");
   const [membreSelectionne, setMembreSelectionne] = useState("");
+  const [comptes, setComptes] = useState<CompteAdmin[]>([]);
+  const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
   const d = q.data;
+  useEffect(() => {
+    if (!estAdmin) return;
+    let actif = true;
+    const chargerModules = async () => {
+      const [comptesResult, notificationsResult] = await Promise.all([
+        (neon.rpc as any)("lister_comptes_bureau", {}),
+        (neon.from as any)("notifications")
+          .select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at")
+          .order("created_at", { ascending: false })
+          .limit(20),
+      ]);
+      if (!actif) return;
+      if (!comptesResult.error && Array.isArray(comptesResult.data)) setComptes(comptesResult.data);
+      if (!notificationsResult.error && Array.isArray(notificationsResult.data)) setNotifications(notificationsResult.data);
+    };
+    void chargerModules();
+    return () => { actif = false; };
+  }, [estAdmin, q.dataUpdatedAt]);
 if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
@@ -53,9 +76,24 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <SiteLayout><PageTitre titre="Espace bureau" sous={`${d.adhesions.length} adhérents · ${retards.length} en retard · ${d.dossiers.length} dossiers décès`} />
-      <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}<section className="rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Rechercher un membre, numéro ou ID" value={rechercheMembre} onChange={(e) => setRechercheMembre(e.target.value)}/></div><Button type="button" onClick={() => setScanOpen(true)} aria-label="Scanner un membre"><ScanLine className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Scanner un membre</span></Button></div>{rechercheMembre && <div className="mt-2 divide-y rounded-lg border">{d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).filter(({m,a}) => [m.id,a.numero,m.nom,m.prenoms,a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0,8).map(({m,a})=><button type="button" key={m.id} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted" onClick={() => setMembreSelectionne(m.id)}><span className="font-semibold">{m.prenoms} {m.nom}</span><span className="text-xs text-muted-foreground">{a.numero} · {m.id.slice(0,8).toUpperCase()}</span></button>)}</div>}{(() => { const row=d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).find(({m})=>m.id===membreSelectionne); return row ? <article className="mt-4 rounded-xl border bg-secondary/40 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-accent">Fiche membre</p><h3 className="text-lg font-bold">{row.m.prenoms} {row.m.nom}</h3><p className="text-sm text-muted-foreground">{row.a.numero} · ID {row.m.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => window.open(`/verify/${row.m.id}`, "_blank", "noopener,noreferrer")}>Fiche publique</Button></div><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><p><b>Naissance :</b> {row.m.dateNaissance}</p><p><b>Pièce :</b> {row.m.typePiece ?? "—"} · {row.m.numeroPiece ?? "—"}</p><p><b>Statut :</b> {row.m.statut}</p><p><b>Adhérent principal :</b> {row.a.prenoms} {row.a.nom}</p><p><b>Téléphone :</b> {row.a.telephone}</p><p><b>Adresse :</b> {row.a.adresse || row.a.commune}</p><p><b>Résidence :</b> {row.a.residenceType === "diaspora" ? row.a.paysResidence : `Côte d’Ivoire · ${row.a.departement || "—"}`}</p><p><b>Ayant droit :</b> {row.a.ayantDroitNom || "—"}</p><p><b>Contact ayant droit :</b> {row.a.ayantDroitWhatsapp || "—"}</p><p><b>Adresse ayant droit :</b> {row.a.ayantDroitAdresse || "—"}</p><p><b>Téléphone secondaire ayant droit :</b> {row.a.ayantDroitSecondaire || "—"}</p><p><b>E-mail ayant droit :</b> {row.a.ayantDroitEmail || "—"}</p><p><b>E-mail adhérent :</b> {row.a.email || "—"}</p><p><b>Téléphone secondaire adhérent :</b> {row.a.telephoneSecondaire || "—"}</p><p><b>Pièce du tuteur :</b> {row.a.tuteurTypePiece || "—"} · {row.a.tuteurNumeroPiece || "—"}</p><p><b>Formule :</b> {row.a.formule}</p><p><b>Validation :</b> {row.a.validationStatut}</p></div></article> : null; })()}<MemberScanner open={scanOpen} onClose={() => setScanOpen(false)} onResult={(value) => { setScanOpen(false); if (value === "CAMERA_UNAVAILABLE") { setMsg("La caméra n’est pas accessible sur cet appareil."); return; } const id=value.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)?.[0] ?? value.trim(); setMembreSelectionne(id); const row=d.adhesions.flatMap((a)=>a.membres.map((m)=>({m}))).find(({m})=>m.id===id); if(row) setRechercheMembre([row.m.prenoms,row.m.nom].filter(Boolean).join(" ")); }}/></section></div>
-      <div className="container pb-6"><section className={carte}>
+    <SiteLayout><PageTitre titre="Administration LE GARROT" sous={`${d.adhesions.length} adhérents · ${retards.length} en retard · ${d.dossiers.length} dossiers décès`} />
+      <div className="container space-y-4 py-5">
+        <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Adhésions enregistrées</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.length}</p></article>
+          <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">À valider</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.validationStatut === "en_attente").length}</p></article>
+          <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Membres actifs</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.statut === "active").reduce((n, a) => n + a.membres.filter((m) => m.statut === "actif").length, 0)}</p></article>
+          <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Paiements enregistrés</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatFCFA(d.paiements.reduce((n, p) => n + p.montant, 0))}</p></article>
+        </section>
+        <nav aria-label="Modules d’administration" className="flex gap-2 overflow-x-auto pb-1 text-sm">
+          {[
+            ["#adhesions", "Adhésions"], ["#adherents", "Adhérents"], ["#paiements", "Paiements"],
+            ["#relances", "Relances"], ["#deces", "Dossiers décès"], ["#prets", "Prêts"],
+            ["#notifications", "Notifications"], ["#acces", "Comptes et accès"]
+          ].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full border px-3 py-2 font-medium hover:border-accent hover:bg-secondary">{label}</a>)}
+        </nav>
+      </div>
+      <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}<section id="recherche" className="scroll-mt-24 rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Rechercher un membre, numéro ou ID" value={rechercheMembre} onChange={(e) => setRechercheMembre(e.target.value)}/></div><Button type="button" onClick={() => setScanOpen(true)} aria-label="Scanner un membre"><ScanLine className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Scanner un membre</span></Button></div>{rechercheMembre && <div className="mt-2 divide-y rounded-lg border">{d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).filter(({m,a}) => [m.id,a.numero,m.nom,m.prenoms,a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0,8).map(({m,a})=><button type="button" key={m.id} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted" onClick={() => setMembreSelectionne(m.id)}><span className="font-semibold">{m.prenoms} {m.nom}</span><span className="text-xs text-muted-foreground">{a.numero} · {m.id.slice(0,8).toUpperCase()}</span></button>)}</div>}{(() => { const row=d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).find(({m})=>m.id===membreSelectionne); return row ? <article className="mt-4 rounded-xl border bg-secondary/40 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-accent">Fiche membre</p><h3 className="text-lg font-bold">{row.m.prenoms} {row.m.nom}</h3><p className="text-sm text-muted-foreground">{row.a.numero} · ID {row.m.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => window.open(`/verify/${row.m.id}`, "_blank", "noopener,noreferrer")}>Fiche publique</Button></div><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><p><b>Naissance :</b> {row.m.dateNaissance}</p><p><b>Pièce :</b> {row.m.typePiece ?? "—"} · {row.m.numeroPiece ?? "—"}</p><p><b>Statut :</b> {row.m.statut}</p><p><b>Adhérent principal :</b> {row.a.prenoms} {row.a.nom}</p><p><b>Téléphone :</b> {row.a.telephone}</p><p><b>Adresse :</b> {row.a.adresse || row.a.commune}</p><p><b>Résidence :</b> {row.a.residenceType === "diaspora" ? row.a.paysResidence : `Côte d’Ivoire · ${row.a.departement || "—"}`}</p><p><b>Ayant droit :</b> {row.a.ayantDroitNom || "—"}</p><p><b>Contact ayant droit :</b> {row.a.ayantDroitWhatsapp || "—"}</p><p><b>Adresse ayant droit :</b> {row.a.ayantDroitAdresse || "—"}</p><p><b>Téléphone secondaire ayant droit :</b> {row.a.ayantDroitSecondaire || "—"}</p><p><b>E-mail ayant droit :</b> {row.a.ayantDroitEmail || "—"}</p><p><b>E-mail adhérent :</b> {row.a.email || "—"}</p><p><b>Téléphone secondaire adhérent :</b> {row.a.telephoneSecondaire || "—"}</p><p><b>Pièce du tuteur :</b> {row.a.tuteurTypePiece || "—"} · {row.a.tuteurNumeroPiece || "—"}</p><p><b>Formule :</b> {row.a.formule}</p><p><b>Validation :</b> {row.a.validationStatut}</p></div></article> : null; })()}<MemberScanner open={scanOpen} onClose={() => setScanOpen(false)} onResult={(value) => { setScanOpen(false); if (value === "CAMERA_UNAVAILABLE") { setMsg("La caméra n’est pas accessible sur cet appareil."); return; } const id=value.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)?.[0] ?? value.trim(); setMembreSelectionne(id); const row=d.adhesions.flatMap((a)=>a.membres.map((m)=>({m}))).find(({m})=>m.id===id); if(row) setRechercheMembre([row.m.prenoms,row.m.nom].filter(Boolean).join(" ")); }}/></section></div>
+      <div className="container pb-6"><section id="adhesions" className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
         {d.adhesions.filter((a) => a.validationStatut === "en_attente").length === 0
           ? <p className="text-sm text-muted-foreground">Aucune demande en attente.</p>
@@ -65,15 +103,84 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
             <Button size="sm" variant="outline" onClick={() => act(() => traiterAdhesion(a, "refuse"))}>Refuser</Button>
           </div>)}
       </section></div>
+      <div className="container pb-6">
+        <section id="paiements" className="scroll-mt-24 rounded-2xl border bg-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">Historique des paiements</h2>
+            <p className="font-semibold tabular-nums">{formatFCFA(d.paiements.reduce((n, p) => n + p.montant, 0))} enregistrés</p>
+          </div>
+          {d.paiements.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Aucun paiement enregistré.</p> : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead><tr className="border-b text-muted-foreground"><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Adhérent</th><th className="py-2 pr-3">Référence</th><th className="py-2 pr-3">Type</th><th className="py-2 text-right">Montant</th></tr></thead>
+                <tbody>{d.paiements.map((p) => {
+                  const a = d.adhesions.find((x) => x.id === p.adhesionId);
+                  return <tr key={p.id} className="border-b last:border-0">
+                    <td className="py-3 pr-3 whitespace-nowrap">{new Date(p.date).toLocaleDateString("fr-FR")}</td>
+                    <td className="py-3 pr-3">{a ? a.numero + " · " + a.prenoms + " " + a.nom : "Adhérent introuvable"}</td>
+                    <td className="py-3 pr-3 font-mono text-xs">{p.ref}</td>
+                    <td className="py-3 pr-3">{p.type.replaceAll("_", " ")}</td>
+                    <td className="py-3 text-right font-semibold tabular-nums">{formatFCFA(p.montant)}</td>
+                  </tr>;
+                })}</tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
-        <section className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
+        <section id="notifications" className="scroll-mt-24 rounded-2xl border bg-card p-6">
+          <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Notifications envoyées et reçues</h2><span className="text-xs text-muted-foreground">{notifications.length} récentes</span></div>
+          {notifications.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Aucune notification enregistrée.</p> : (
+            <div className="mt-3 divide-y">
+              {notifications.map((n) => <article key={n.id} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{n.titre}</p><span className="rounded-full bg-secondary px-2 py-1 text-xs">{n.delivery_channel || "—"} · {n.delivery_status || "—"}</span></div>
+                <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString("fr-FR")}{n.sent_at ? " · Envoyée le " + new Date(n.sent_at).toLocaleString("fr-FR") : ""}</p>
+              </article>)}
+            </div>
+          )}
+        </section>
+        <section id="acces" className="scroll-mt-24 rounded-2xl border bg-card p-6">
+          <h2 className="text-xl font-bold">Comptes et accès au bureau</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Gestion des accès réservée au super administrateur.</p>
+          {estAdmin ? (
+            <>
+              <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void act(async () => {
+                if (!email.trim()) throw new Error("Saisissez l’adresse e-mail du compte.");
+                const { error } = await neon.rpc("attribuer_role", { _email: email.trim(), _role: "bureau" });
+                if (error) throw error;
+                setEmail("");
+              }); }}>
+                <Input className="min-w-0 flex-1" type="email" required placeholder="Adresse e-mail du compte" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Button type="submit" disabled={!email.trim()}>Donner l’accès bureau</Button>
+              </form>
+              <div className="mt-4 divide-y rounded-lg border">
+                {comptes.length === 0 ? <p className="p-3 text-sm text-muted-foreground">Chargement des comptes ou aucun compte répertorié.</p> : comptes.map((compte) => <div key={compte.user_id} className="flex flex-wrap items-center gap-3 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{compte.username || "Sans nom d’utilisateur"}</p>
+                    <p className="break-all text-sm text-muted-foreground">{compte.email}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{compte.roles.length ? compte.roles.join(" · ") : "Aucun rôle attribué"}{compte.force_password_change ? " · Changement de mot de passe requis" : ""}</p>
+                  </div>
+                  {compte.roles.includes("bureau") && !compte.roles.includes("super_admin") && <Button size="sm" variant="outline" onClick={() => void act(async () => {
+                    const { data, error } = await (neon.rpc as any)("retirer_acces_bureau", { _email: compte.email });
+                    if (error) throw error;
+                    if (!data) throw new Error("Aucun accès bureau n’a été retiré.");
+                  })}>Retirer l’accès bureau</Button>}
+                </div>)}
+              </div>
+            </>
+          ) : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
+        </section>
+      </div>
+        <section id="relances" className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
           {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
           {retards.map(({ a, s }) => { const msg = `Bonjour ${a.prenoms}, LE GARROT vous rappelle un retard de ${formatFCFA(s.retardCarences + s.retardRecons)} (dossier ${a.numero}). Merci de régulariser.`; const n = d.relances.filter((r) => r.adhesionId === a.id).length; return (
             <div key={a.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{a.numero} {a.nom} · {formatFCFA(s.retardCarences + s.retardRecons)} {n > 0 && <small className="text-muted-foreground">({n} relance{n > 1 ? "s" : ""})</small>}</span>
               <Button asChild size="sm" onClick={() => act(() => noterRelance({ adhesionId: a.id, canal: "whatsapp", motif: msg }))}><a href={lienWhatsApp(a.whatsapp || a.telephone, msg)} target="_blank" rel="noreferrer">WhatsApp</a></Button>
               <Button asChild size="sm" variant="outline" onClick={() => act(() => noterRelance({ adhesionId: a.id, canal: "sms", motif: msg }))}><a href={lienSMS(a.telephone, msg)}>SMS</a></Button></div>); })}
         </section>
-        <section className={carte}><h2 className="text-xl font-bold">Dossiers décès</h2>
+        <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossiers décès</h2>
           <label className="text-sm">Reconstitution par adhérent : <input type="number" className="w-24 rounded border px-2" value={recon} onChange={(e) => setRecon(+e.target.value)} /></label>
           {d.dossiers.map((x) => { const a = d.adhesions.find((y) => y.id === x.adhesionId); const m = a?.membres.find((y) => y.id === x.membreId); const i = issueDossier(x, d); const r = rempl[x.id] ?? { nom: "", prenoms: "", dateNaissance: "" }; return (
             <div key={x.id} className="space-y-1 border-t pt-2"><p>{a?.numero} · {m?.prenoms} {m?.nom} · <b>{x.etape}</b> · {i.type === "assistance" ? `net ${formatFCFA(i.net)}` : i.raison}</p>
@@ -90,13 +197,13 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
                 <Button size="sm" disabled={!r.nom || !r.dateNaissance} onClick={() => act(() => remplacerMembre(a.id, m.id, { ...r, lien: "Remplaçant" }))}>Remplacer</Button></div>}
             </div>); })}
         </section>
-        <section className={carte}><h2 className="text-xl font-bold">Prêts</h2>
+        <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts</h2>
           {d.prets.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{d.adhesions.find((a) => a.id === p.adhesionId)?.numero} · {formatFCFA(p.montant)} · {p.statut}</span>
             {p.statut === "demande" && <><Button size="sm" onClick={() => act(() => majPret(p.id, "approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={() => act(() => majPret(p.id, "refuse"))}>Refuser</Button></>}</div>)}
         </section>
-        <section className={carte}><h2 className="text-xl font-bold">Adhérents</h2>
+        <section id="adherents" className={carte}><h2 className="text-xl font-bold">Adhérents</h2>
           {d.adhesions.map((a) => <p key={a.id}>{a.numero} · {a.prenoms} {a.nom} · {a.telephone} · {a.statut}</p>)}
-          {estAdmin && <div className="flex gap-2 border-t pt-3"><Input placeholder="E-mail d'un membre du bureau" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => act(async () => { const { error } = await neon.rpc("attribuer_role", { _email: email, _role: "bureau" }); if (error) throw error; })}>Donner l'accès bureau</Button></div>}
+          
         </section>
       </div></SiteLayout>);
 }

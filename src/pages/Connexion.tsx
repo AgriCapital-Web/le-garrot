@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,19 +8,22 @@ import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 
-const ROUTES_AUTORISEES = ["/espace", "/adhesion", "/gestion"];
+const ROUTES_AUTORISEES = ["/me", "/espace", "/adhesion", "/admin", "/gestion", "/bureau"];
 const EMAIL_SUPER_ADMIN = "innocentkoffi1@gmail.com";
 const IDENTIFIANT_SUPER_ADMIN = "garrotadmin";
 
 export default function Connexion() {
-  const { user } = useAuth();
+  const { user, estBureau } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
-  const demandeSuite = sp.get("suite") ?? "/espace";
-  const suite = ROUTES_AUTORISEES.includes(demandeSuite) ? demandeSuite : "/espace";
+  const demandeSuite = sp.get("suite");
+  const routeDemandee = demandeSuite === "/gestion" || demandeSuite === "/bureau" ? "/admin" : demandeSuite === "/espace" || demandeSuite === "/espace-membre" ? "/me" : demandeSuite;
+  const routeParDefaut = estBureau ? "/admin" : "/me";
+  const suite = routeDemandee && ROUTES_AUTORISEES.includes(routeDemandee) ? routeDemandee : routeParDefaut;
   const [mode, setMode] = useState<"in" | "reset">("in");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
+  const [afficherMdp, setAfficherMdp] = useState(false);
   const [msg, setMsg] = useState(sp.get("reset") === "success" ? "Votre mot de passe a été modifié. Vous pouvez vous connecter." : "");
   const [busy, setBusy] = useState(false);
 
@@ -75,17 +79,23 @@ export default function Connexion() {
         {mode === "in" && (
           <div className="space-y-1">
             <label htmlFor="password" className="text-sm font-medium">Mot de passe</label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={mdp}
-              onChange={(e) => setMdp(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                type={afficherMdp ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={mdp}
+                onChange={(e) => setMdp(e.target.value)}
+                className="pr-12"
+              />
+              <button type="button" onClick={() => setAfficherMdp((v) => !v)} aria-label={afficherMdp ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={afficherMdp} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">
+                {afficherMdp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         )}
-        {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
+        {msg && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{msg}</p>}
         <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>
           {busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le code" : "Se connecter"}
         </Button>
