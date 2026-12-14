@@ -30,8 +30,8 @@ export default function Gestion() {
     let actif = true;
     const chargerModules = async () => {
       const [comptesResult, notificationsResult] = await Promise.all([
-        (neon.rpc as any)("lister_comptes_bureau", {}),
-        (neon.from as any)("notifications")
+        neon.rpc("lister_comptes_bureau", {}),
+        neon.from("notifications")
           .select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at")
           .order("created_at", { ascending: false })
           .limit(20),
@@ -163,7 +163,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
                     <p className="mt-1 text-xs text-muted-foreground">{compte.roles.length ? compte.roles.join(" · ") : "Aucun rôle attribué"}{compte.force_password_change ? " · Changement de mot de passe requis" : ""}</p>
                   </div>
                   {compte.roles.includes("bureau") && !compte.roles.includes("super_admin") && <Button size="sm" variant="outline" onClick={() => void act(async () => {
-                    const { data, error } = await (neon.rpc as any)("retirer_acces_bureau", { _email: compte.email });
+                    const { data, error } = await neon.rpc("retirer_acces_bureau", { _email: compte.email });
                     if (error) throw error;
                     if (!data) throw new Error("Aucun accès bureau n’a été retiré.");
                   })}>Retirer l’accès bureau</Button>}

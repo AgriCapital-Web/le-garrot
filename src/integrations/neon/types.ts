@@ -332,6 +332,54 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          id: string
+          user_id: string | null
+          adhesion_id: string | null
+          type: string
+          titre: string
+          message: string
+          lu: boolean
+          metadata: Json
+          created_at: string
+          delivery_status: string
+          delivery_channel: string
+          delivery_message_id: string | null
+          sent_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          adhesion_id?: string | null
+          type: string
+          titre: string
+          message: string
+          lu?: boolean
+          metadata?: Json
+          created_at?: string
+          delivery_status?: string
+          delivery_channel?: string
+          delivery_message_id?: string | null
+          sent_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          adhesion_id?: string | null
+          type?: string
+          titre?: string
+          message?: string
+          lu?: boolean
+          metadata?: Json
+          created_at?: string
+          delivery_status?: string
+          delivery_channel?: string
+          delivery_message_id?: string | null
+          sent_at?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -400,6 +448,20 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      lister_comptes_bureau: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          user_id: string
+          email: string
+          username: string
+          roles: string[]
+          force_password_change: boolean
+        }[]
+      }
+      retirer_acces_bureau: {
+        Args: { _email: string }
         Returns: boolean
       }
       remplacer_membre: {
