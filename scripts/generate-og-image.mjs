@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const logoPath = resolve(root, "public/logo-le-garrot.png");
-const outputPath = resolve(root, "public/og-image-share-v3.jpg");
+const outputPath = resolve(root, "public/og-image-share-v4.jpg");
 
 const logo = await sharp(logoPath)
   .rotate()
