@@ -13,7 +13,7 @@
 - [x] Génération du récépissé PDF après enregistrement.
 - [x] Modèle de fiche officielle avec logo, signature et cachet.
 - [x] Ressources de signature et de cachet conservées dans public/.
-- [ ] Relier le bouton de validation du Bureau à la génération, au téléversement et à l’archivage de la fiche officielle : l’API SQL de validation existe, mais le parcours d’interface doit encore être finalisé.
+- [x] Le Bureau valide ou refuse une demande ; la fiche PDF officielle est générée, signée, cachetée, téléversée et archivée dans Neon.
 
 ## Gestion et notifications
 - [x] Notifications internes enregistrées dans Neon.
@@ -30,8 +30,8 @@
 - [ ] Tester la connexion réelle d’un adhérent et le téléchargement d’un document privé.
 
 ## Livraison
-- [x] Dépendances et lockfile Bun synchronisés.
+- [x] Dépendances Neon et compilation vérifiées ; l’installation Vercel utilise bun install --no-save.
 - [x] Lint, tests unitaires et build exécutés sur la dernière version de travail.
-- [ ] Commit de la finalisation et déploiement Vercel de production.
+- [ ] Fusionner la finalisation sur main et lancer le déploiement Vercel de production.
 - [ ] Contrôle fonctionnel sur le domaine https://legarrot.ci.
 
