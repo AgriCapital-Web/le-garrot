@@ -8,104 +8,54 @@ import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
-
-const ROUTES_AUTORISEES = ["/me", "/espace", "/adhesion", "/admin", "/gestion", "/bureau"];
-export default function Connexion() {
+export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   const { user, estBureau } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
-  const demandeSuite = sp.get("suite");
-  const routeDemandee = demandeSuite === "/gestion" || demandeSuite === "/bureau" ? "/admin" : demandeSuite === "/espace" || demandeSuite === "/espace-membre" ? "/me" : demandeSuite;
-  const routeParDefaut = estBureau ? "/admin" : "/me";
-  const suite = routeDemandee && ROUTES_AUTORISEES.includes(routeDemandee) ? routeDemandee : routeParDefaut;
   const [mode, setMode] = useState<"in" | "reset">("in");
-  const [email, setEmail] = useState("");
+  const [identifiant, setIdentifiant] = useState("");
   const [mdp, setMdp] = useState("");
   const [afficherMdp, setAfficherMdp] = useState(false);
   const [msg, setMsg] = useState(sp.get("reset") === "success" ? "Votre mot de passe a été modifié. Vous pouvez vous connecter." : "");
   const [busy, setBusy] = useState(false);
-
-  if (user) return <Navigate to={suite} replace />;
-
+  if (user) return <Navigate to={estBureau ? "/admin" : "/me"} replace />;
   const envoyer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMsg("");
-    setBusy(true);
+    e.preventDefault(); setMsg(""); setBusy(true);
     try {
       if (!backendConfigured) throw new Error("Service d’authentification indisponible.");
-
-      const identifiant = email.trim().toLowerCase();
-      if (!identifiant) throw new Error("Saisissez votre nom d’utilisateur ou votre adresse e-mail.");
-      const adresseCompte = await resolveAccountEmail(identifiant);
-
+      const value = identifiant.trim().toLowerCase();
+      if (!value) throw new Error(bureau ? "Saisissez votre nom d’utilisateur." : "Saisissez votre adresse e-mail.");
+      const adresseCompte = bureau ? await resolveAccountEmail(value) : value;
+      if (!bureau && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresseCompte)) throw new Error("Saisissez une adresse e-mail valide.");
       if (mode === "reset") {
         if (!resetAuth) throw new Error("Service de récupération indisponible.");
         const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresseCompte });
         if (error) throw error;
-        navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(identifiant));
+        navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(value) + "&source=" + (bureau ? "bureau" : "member"));
       } else {
         const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
         if (error) throw error;
       }
-    } catch (error) {
-      setMsg(error instanceof Error ? error.message : "La demande n’a pas abouti. Réessayez.");
-    } finally {
-      setBusy(false);
-    }
+    } catch (error) { setMsg(error instanceof Error ? error.message : "La demande n’a pas abouti. Réessayez."); }
+    finally { setBusy(false); }
   };
-
-  return (
-    <SiteLayout>
-      <PageTitre titre="Connexion" sous="Accédez à votre espace personnel ou à votre espace de gestion." />
-      <form onSubmit={envoyer} className="container max-w-md space-y-4 py-12">
-        <div className="space-y-1">
-          <label htmlFor="email" className="text-sm font-medium">
-            {mode === "in" ? "Nom d’utilisateur" : "Nom d’utilisateur"}
-          </label>
-          <Input
-            id="email"
-            type="text"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Votre nom d’utilisateur"
-          />
-        </div>
-        {mode === "in" && (
-          <div className="space-y-1">
-            <label htmlFor="password" className="text-sm font-medium">Mot de passe</label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={afficherMdp ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                value={mdp}
-                onChange={(e) => setMdp(e.target.value)}
-                className="pr-12"
-              />
-              <button type="button" onClick={() => setAfficherMdp((v) => !v)} aria-label={afficherMdp ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={afficherMdp} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">
-                {afficherMdp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-        )}
-        {msg && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{msg}</p>}
-        <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>
-          {busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le code" : "Se connecter"}
-        </Button>
-        <div className="flex items-center justify-between text-sm">
-          <button
-            type="button"
-            className="text-primary underline"
-            onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); setEmail(""); }}
-          >
-            {mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}
-          </button>
-          <Link to="/adhesion" className="text-primary underline">Demander une adhésion</Link>
-        </div>
-      </form>
-    </SiteLayout>
-  );
+  return <SiteLayout>
+    <PageTitre titre={bureau ? "Connexion Bureau" : "Connexion Membre"} sous={bureau ? "Accès réservé à l’équipe de gestion." : "Accédez à votre espace adhérent."} />
+    <form onSubmit={envoyer} className="container max-w-md space-y-4 py-12">
+      <div className="space-y-1"><label htmlFor="identifiant" className="text-sm font-medium">{bureau ? "Nom d’utilisateur" : "Adresse e-mail"}</label>
+        <Input id="identifiant" type={bureau ? "text" : "email"} autoComplete={bureau ? "username" : "email"} required value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} placeholder={bureau ? "Votre nom d’utilisateur" : "Votre adresse e-mail"} />
+      </div>
+      {mode === "in" && <div className="space-y-1"><label htmlFor="password" className="text-sm font-medium">Mot de passe</label><div className="relative">
+        <Input id="password" type={afficherMdp ? "text" : "password"} autoComplete="current-password" required value={mdp} onChange={(e) => setMdp(e.target.value)} className="pr-12" />
+        <button type="button" onClick={() => setAfficherMdp((v) => !v)} aria-label={afficherMdp ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={afficherMdp} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{afficherMdp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+      </div></div>}
+      {msg && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{msg}</p>}
+      <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>{busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le code" : "Se connecter"}</Button>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <button type="button" className="text-primary underline" onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}>{mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}</button>
+        {!bureau && <Link to="/adhesion" className="text-primary underline">Demander une adhésion</Link>}
+      </div>
+      {bureau && <p className="text-center text-xs text-muted-foreground"><Link to="/" className="underline">Retour à la vitrine</Link></p>}
+    </form>
+  </SiteLayout>;
 }

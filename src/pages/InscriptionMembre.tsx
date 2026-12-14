@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { AuthAwareLayout } from "@/components/app/AppLayout";
+import { PageTitre } from "@/components/site/SiteLayout";
+import { useAuth } from "@/lib/auth";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 
 export default function InscriptionMembre() {
+  const { user, estBureau } = useAuth();
   const navigate = useNavigate();
   const [reference, setReference] = useState("");
   const [telephone, setTelephone] = useState("");
@@ -15,6 +18,8 @@ export default function InscriptionMembre() {
   const [confirmation, setConfirmation] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  if (user) return <Navigate to={estBureau ? "/admin" : "/me"} replace />;
 
   const envoyer = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -44,7 +49,7 @@ export default function InscriptionMembre() {
     } finally { setBusy(false); }
   };
 
-  return <SiteLayout>
+  return <AuthAwareLayout area="public">
     <PageTitre titre="Créer mon espace adhérent" sous="Réservez cet accès aux personnes disposant déjà d’une référence d’adhésion." />
     <form onSubmit={envoyer} className="container max-w-lg space-y-4 py-10">
       <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Votre référence d’adhésion et le numéro de téléphone communiqué dans votre dossier permettent de rattacher votre compte à votre fiche membre.</div>
@@ -57,5 +62,5 @@ export default function InscriptionMembre() {
       {message && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{message}</p>}
       <Button type="submit" disabled={busy} className="w-full">{busy ? "Création en cours…" : "Créer mon espace adhérent"}</Button>
     </form>
-  </SiteLayout>;
+  </AuthAwareLayout>;
 }

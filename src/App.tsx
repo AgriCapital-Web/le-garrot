@@ -43,10 +43,11 @@ const App = () => (
             <Route path="/simulateur" element={<Simulateur />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/connexion" element={<Connexion />} />
+            <Route path="/bureau/connexion" element={<Connexion bureau />} />
             <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
             <Route path="/adhesion" element={<Adhesion />} />
             <Route path="/inscription-membre" element={<InscriptionMembre />} />
-            <Route path="/me" element={<Protege><Espace /></Protege>} />
+            <Route path="/me" element={<Protege membre><Espace /></Protege>} />
             <Route path="/espace" element={<Protege><Espace /></Protege>} />
             <Route path="/espace-membre" element={<Protege><Espace /></Protege>} />
             <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />

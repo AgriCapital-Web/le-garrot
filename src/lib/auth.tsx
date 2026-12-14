@@ -1,50 +1,40 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { neon, backendConfigured } from "@/integrations/neon/client";
-
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
 type Ctx = { user: User | null; roles: string[]; pret: boolean; forcePasswordChange: boolean };
 const C = createContext<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
   useEffect(() => {
     let active = true;
-    if (!backendConfigured) {
-      setS({ user: null, roles: [], pret: true, forcePasswordChange: false });
-      return () => { active = false; };
-    }
+    if (!backendConfigured) { setS({ user: null, roles: [], pret: true, forcePasswordChange: false }); return () => { active = false; }; }
     const maj = async (user: User | null) => {
-      const result = user
-        ? await neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id)
-        : { data: [], error: null };
-      if (!active) return;
-      setS({ user, roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)), forcePasswordChange: !result.error && (result.data ?? []).some((r) => Boolean(r.force_password_change)), pret: true });
+      try {
+        const result = user ? await neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id) : { data: [], error: null };
+        if (!active) return;
+        setS({ user, roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)), forcePasswordChange: !result.error && (result.data ?? []).some((r) => Boolean(r.force_password_change)), pret: true });
+      } catch { if (active) setS({ user, roles: [], pret: true, forcePasswordChange: false }); }
     };
-    const { data } = neon.auth.onAuthStateChange((_event, session) => {
-      queueMicrotask(() => void maj((session?.user as User | undefined) ?? null));
-    });
-    void neon.auth.getSession().then(({ data }) => maj((data.session?.user as User | undefined) ?? null)).catch(() => {
-      if (active) setS({ user: null, roles: [], pret: true, forcePasswordChange: false });
-    });
+    const { data } = neon.auth.onAuthStateChange((_event, session) => { queueMicrotask(() => void maj((session?.user as User | undefined) ?? null)); });
+    void neon.auth.getSession().then(({ data }) => maj((data.session?.user as User | undefined) ?? null)).catch(() => { if (active) setS({ user: null, roles: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
   return <C.Provider value={s}>{children}</C.Provider>;
 }
-
 export const useAuth = () => {
   const c = useContext(C);
   const estAdmin = c.roles.includes("super_admin") || c.roles.includes("admin");
   return { ...c, estBureau: estAdmin || c.roles.includes("bureau"), estAdmin };
 };
-
-export function Protege({ children, bureau = false }: { children: ReactNode; bureau?: boolean }) {
+export function Protege({ children, bureau = false, membre = false }: { children: ReactNode; bureau?: boolean; membre?: boolean }) {
   const { user, pret, estBureau, forcePasswordChange } = useAuth();
   const loc = useLocation();
   if (!backendConfigured) return <p className="p-10 text-center text-destructive">Service d’authentification indisponible. Réessayez ultérieurement.</p>;
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
-  if (!user) return <Navigate to={"/connexion?suite=" + encodeURIComponent(loc.pathname)} replace />;
+  if (!user) return <Navigate to={(bureau ? "/bureau/connexion" : "/connexion") + "?suite=" + encodeURIComponent(loc.pathname)} replace />;
   if (forcePasswordChange && loc.pathname !== "/reinitialiser-mot-de-passe") return <Navigate to="/reinitialiser-mot-de-passe" replace />;
   if (bureau && !estBureau) return <Navigate to="/me" replace />;
+  if (membre && estBureau) return <Navigate to="/admin" replace />;
   return <>{children}</>;
 }

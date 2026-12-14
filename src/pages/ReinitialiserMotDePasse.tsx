@@ -3,14 +3,15 @@ import { Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { AuthAwareLayout } from "@/components/app/AppLayout";
+import { PageTitre } from "@/components/site/SiteLayout";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
 
 export default function ReinitialiserMotDePasse() {
-  const { user, pret, forcePasswordChange } = useAuth();
+  const { user, pret, forcePasswordChange, estBureau } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [identifiant, setIdentifiant] = useState(params.get("username") ?? "");
@@ -37,7 +38,7 @@ export default function ReinitialiserMotDePasse() {
       const adresse = await resolveAccountEmail(nomUtilisateur);
       const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresse });
       if (error) throw error;
-      navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(nomUtilisateur), { replace: true });
+      navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(nomUtilisateur) + "&source=" + (params.get("source") || "member"), { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "L’envoi du code a échoué. Réessayez.");
     } finally {
@@ -108,7 +109,7 @@ export default function ReinitialiserMotDePasse() {
         await resetAuth.signOut();
       }
 
-      navigate("/connexion?reset=success", { replace: true });
+      navigate((params.get("source") === "bureau" || estBureau ? "/bureau/connexion" : "/connexion") + "?reset=success", { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "La réinitialisation a échoué. Demandez un nouveau code.");
     } finally {
@@ -117,11 +118,8 @@ export default function ReinitialiserMotDePasse() {
   };
 
   return (
-    <SiteLayout>
-      <PageTitre
-        titre="Nouveau mot de passe"
-        sous={modeOtp ? "Saisissez le code envoyé à l’adresse associée à votre compte, puis choisissez votre nouveau mot de passe." : "Sécurisez votre accès en modifiant votre mot de passe."}
-      />
+    <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
+      {user ? <div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Nouveau mot de passe</h1></div> : <PageTitre titre="Nouveau mot de passe" sous={modeOtp ? "Saisissez le code envoyé à l’adresse associée à votre compte, puis choisissez votre nouveau mot de passe." : "Sécurisez votre accès en modifiant votre mot de passe."} />}
       {!pret ? (
         <p className="container max-w-md py-12 text-center text-muted-foreground">Vérification…</p>
       ) : modeOtp || (user && forcePasswordChange) ? (
@@ -161,6 +159,6 @@ export default function ReinitialiserMotDePasse() {
           <div className="text-center text-sm"><Link to="/connexion" className="text-primary underline">Retour à la connexion</Link></div>
         </form>
       )}
-    </SiteLayout>
+    </AuthAwareLayout>
   );
 }

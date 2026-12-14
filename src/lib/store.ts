@@ -29,29 +29,40 @@ export interface Relance { id: string; adhesionId: string; canal: string; motif:
 export interface Data { adhesions: Adhesion[]; paiements: Paiement[]; dossiers: Dossier[]; prets: Pret[]; reconstitutions: Reconstitution[]; relances: Relance[] }
 const vide: Data = { adhesions: [], paiements: [], dossiers: [], prets: [], reconstitutions: [], relances: [] };
 export class ErreurMetier extends Error {}
-const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new ErreurMetier(r.error.message); return (r.data ?? []) as T; };
-
-async function charger(): Promise<Data> {
-  const [a, m, p, d, pr, rc, rl] = await Promise.all([
-    neon.from("adhesions").select("*").order("created_at", { ascending: false }),
-    neon.from("membres").select("*").order("created_at"),
-    neon.from("paiements").select("*").order("created_at", { ascending: false }),
-    neon.from("dossiers").select("*").order("created_at", { ascending: false }),
-    neon.from("prets").select("*").order("created_at", { ascending: false }),
-    neon.from("reconstitutions").select("*").order("created_at", { ascending: false }),
-    neon.from("relances").select("*").order("created_at", { ascending: false }),
+const ok = <T,>(r: { data: T | null; error: { message: string } | null }, label: string) => {
+  if (r.error) throw new ErreurMetier(label + " : " + r.error.message);
+  return (r.data ?? []) as T;
+};
+async function charger(userId: string, estBureau: boolean): Promise<Data> {
+  if (!backendConfigured) throw new ErreurMetier("Service de données indisponible.");
+  const base = neon.from("adhesions").select("*").order("created_at", { ascending: false });
+  const ar = estBureau ? await base : await base.eq("user_id", userId);
+  const a = ok(ar, "Lecture des adhésions");
+  const ids = a.map((x) => String(x.id));
+  const empty = { data: [], error: null };
+  const [m, p, d, pr, rc, rl] = await Promise.all([
+    ids.length ? neon.from("membres").select("*").in("adhesion_id", ids).order("created_at") : Promise.resolve(empty),
+    ids.length ? neon.from("paiements").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? neon.from("dossiers").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? neon.from("prets").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? neon.from("reconstitutions").select("*").order("created_at", { ascending: false }) : Promise.resolve(empty),
+    estBureau && ids.length ? neon.from("relances").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
   ]);
-  const membres = ok(m).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
+  const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
-    adhesions: ok(a).map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, residenceType: x.residence_type ?? "ci", departement: x.departement ?? "", paysResidence: x.pays_residence ?? "Côte d’Ivoire", validationStatut: x.validation_statut ?? "en_attente", validationNote: x.validation_note ?? "", formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
-    paiements: ok(p).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
-    dossiers: ok(d).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
-    prets: ok(pr).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
-    reconstitutions: ok(rc).map((x) => ({ id: x.id, dossierId: x.dossier_id, montantParAdherent: Number(x.montant_par_adherent), createdAt: x.created_at })),
-    relances: ok(rl).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at, statut: x.statut })),
+    adhesions: a.map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, residenceType: x.residence_type ?? "ci", departement: x.departement ?? "", paysResidence: x.pays_residence ?? "Côte d’Ivoire", validationStatut: x.validation_statut ?? "en_attente", validationNote: x.validation_note ?? "", formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
+    paiements: ok(p, "Lecture des paiements").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
+    dossiers: ok(d, "Lecture des dossiers").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
+    prets: ok(pr, "Lecture des prêts").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
+    reconstitutions: ok(rc, "Lecture des reconstitutions").map((x) => ({ id: x.id, dossierId: x.dossier_id, montantParAdherent: Number(x.montant_par_adherent), createdAt: x.created_at })),
+    relances: ok(rl, "Lecture des relances").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at, statut: x.statut })),
   };
 }
-export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: () => { if (!backendConfigured) throw new Error("Service de données indisponible"); return charger(); }, refetchInterval: 60000 });
+export const useDataQuery = (userId?: string, estBureau = false) => useQuery({
+  queryKey: ["mutuelle", userId, estBureau], enabled: Boolean(userId),
+  queryFn: () => { if (!userId) throw new ErreurMetier("Session requise."); return charger(userId, estBureau); },
+  refetchInterval: 60000, refetchOnWindowFocus: true,
+});
 export const useData = () => useDataQuery().data ?? vide;
 export const useRafraichir = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["mutuelle"] }); };
 

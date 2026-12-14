@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { AuthAwareLayout } from "@/components/app/AppLayout";
+import { PageTitre } from "@/components/site/SiteLayout";
+import { useAuth } from "@/lib/auth";
 import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
@@ -118,6 +120,7 @@ function Bloc({ titre, description, children }: { titre: string; description?: s
 }
 
 export default function Adhesion() {
+  const { user, estBureau } = useAuth();
   const [formule, setFormule] = useState<Formule>("individuelle");
   const [etape, setEtape] = useState(1);
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
@@ -235,7 +238,7 @@ export default function Adhesion() {
   };
 
   return (
-    <SiteLayout>
+    <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
       <PageTitre titre="Demande d’adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
       <div className="container max-w-5xl py-8 sm:py-12">
         <div className="mb-6 grid grid-cols-4 gap-2" aria-label="Étapes du formulaire">
@@ -340,6 +343,6 @@ export default function Adhesion() {
           </aside>
         </div>
       </div>
-    </SiteLayout>
+    </AuthAwareLayout>
   );
 }

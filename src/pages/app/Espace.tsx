@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { MemberAppLayout } from "@/components/app/AppLayout";
 import { FORMULES, formatFCFA, carenceMensuelle, plafondPret, type Formule } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ouvrirFicheAdhesion, ErreurMetier, type TypePaiement } from "@/lib/store";
 import { payer } from "@/lib/kkiapay";
@@ -11,21 +11,21 @@ import { activerNotificationsPush } from "@/lib/pushNotifications";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
-  const { user } = useAuth(); const q = useDataQuery(); const raf = useRafraichir();
+  const { user } = useAuth(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
-if (q.isLoading) return <SiteLayout><p className="p-10 text-center">Chargement…</p></SiteLayout>;
-  if (q.error || !d) return <SiteLayout><p className="p-10 text-center text-destructive">Impossible de charger vos données.</p></SiteLayout>;
+if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargement…</p></MemberAppLayout>;
+  if (q.error || !d) return <MemberAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace membre</h1><p className="mt-3 text-sm text-destructive">Impossible de charger vos données. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></MemberAppLayout>;
   const a = d.adhesions.find((x) => x.userId === user?.id);
-  if (!a) return <SiteLayout><PageTitre titre="Espace Membre" /><div className="container py-12 text-center"><p>Aucune adhésion liée à ce compte.</p><Button asChild className="mt-4 bg-accent text-accent-foreground"><Link to="/adhesion">Adhérer</Link></Button></div></SiteLayout>;
+  if (!a) return <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion liée à ce compte.</p><Button asChild className="mt-4 bg-accent text-accent-foreground"><Link to="/adhesion">Adhérer</Link></Button></div></MemberAppLayout>;
   const s = situationAdhesion(a, d);
   const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <SiteLayout><PageTitre titre={`${a.prenoms} ${a.nom}`} sous={`${a.numero} · ${a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}`} />
+    <SiteLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}</p></div>
       <div className="container py-6">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
       <div className="container pb-4"><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button></div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
@@ -53,7 +53,7 @@ if (q.isLoading) return <SiteLayout><p className="p-10 text-center">Chargement�
           {d.dossiers.filter((x) => x.adhesionId === a.id).map((x) => { const i = issueDossier(x, d); return <div key={x.id} className="border-t pt-2 text-sm">
             <p className="flex flex-wrap gap-1">{ETAPES.map((e) => <span key={e} className={`rounded-full px-2 ${ETAPES.indexOf(e) <= ETAPES.indexOf(x.etape) ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{e}</span>)}{x.etape === "refuse" && <span className="rounded-full bg-destructive px-2 text-destructive-foreground">refusé</span>}</p>
             <p>{i.type === "assistance" ? `Assistance nette : ${formatFCFA(i.net)}` : i.raison}</p>
-            {x.pieces.map((p) => <button key={p} className="mr-2 underline" onClick={() => ouvrirPiece(p)}>Pièce</button>)}</div>; })}
+            {x.pieces.map((p) => <button key={p} className="mr-2 underline" onClick={() => ouvrirPiece(p, a.id)}>Pièce</button>)}</div>; })}
         </section>
         <section className={carte}><h2 className="text-xl font-bold">Paiements</h2>
           {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}

@@ -3,7 +3,7 @@ import { ScanLine, Search } from "lucide-react";
 import MemberScanner from "@/components/MemberScanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, lancerReconstitution, majPret, noterRelance, ouvrirPiece, remplacerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 import { neon } from "@/integrations/neon/client";
@@ -16,7 +16,7 @@ type CompteAdmin = { user_id: string; email: string; username: string; roles: st
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
 
 export default function Gestion() {
-  const q = useDataQuery(); const raf = useRafraichir(); const { estBureau, roles } = useAuth();
+  const { user, estBureau, roles } = useAuth(); const q = useDataQuery(user?.id, estBureau); const raf = useRafraichir();
   const estSuperAdmin = roles.includes("super_admin");
   const [recon, setRecon] = useState(2000); const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
@@ -45,7 +45,8 @@ export default function Gestion() {
     void chargerModules();
     return () => { actif = false; };
   }, [estBureau, estSuperAdmin, q.dataUpdatedAt]);
-if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
+if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargement…</p></BureauAppLayout>;
+  if (q.error || !d) return <BureauAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace Bureau</h1><p className="mt-3 text-sm text-destructive">Impossible de charger les données du bureau. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></BureauAppLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
   const traiterAdhesion = async (a: (typeof d.adhesions)[number], decision: "valide" | "refuse") => {
@@ -78,7 +79,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <SiteLayout><PageTitre titre="Administration LE GARROT" sous={`${d.adhesions.length} adhérents · ${retards.length} en retard · ${d.dossiers.length} dossiers décès`} />
+    <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Bureau</h1><p className="mt-1 text-sm text-slate-500">{d.adhesions.length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p></div>
       <div className="container space-y-4 py-5">
         <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Adhésions enregistrées</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.length}</p></article>
@@ -86,14 +87,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
           <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Membres actifs</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.statut === "active").reduce((n, a) => n + a.membres.filter((m) => m.statut === "actif").length, 0)}</p></article>
           <article className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Paiements enregistrés</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatFCFA(d.paiements.reduce((n, p) => n + p.montant, 0))}</p></article>
         </section>
-        <nav aria-label="Modules d’administration" className="flex gap-2 overflow-x-auto pb-1 text-sm">
-          {[
-            ["#adhesions", "Adhésions"], ["#adherents", "Adhérents"], ["#paiements", "Paiements"],
-            ["#relances", "Relances"], ["#deces", "Dossiers décès"], ["#prets", "Prêts"],
-            ["#notifications", "Notifications"], ["#acces", "Comptes et accès"]
-          ].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full border px-3 py-2 font-medium hover:border-accent hover:bg-secondary">{label}</a>)}
-        </nav>
-      </div>
+        </div>
       <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}<section id="recherche" className="scroll-mt-24 rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Rechercher un membre, numéro ou ID" value={rechercheMembre} onChange={(e) => setRechercheMembre(e.target.value)}/></div><Button type="button" onClick={() => setScanOpen(true)} aria-label="Scanner un membre"><ScanLine className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Scanner un membre</span></Button></div>{rechercheMembre && <div className="mt-2 divide-y rounded-lg border">{d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).filter(({m,a}) => [m.id,a.numero,m.nom,m.prenoms,a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0,8).map(({m,a})=><button type="button" key={m.id} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted" onClick={() => setMembreSelectionne(m.id)}><span className="font-semibold">{m.prenoms} {m.nom}</span><span className="text-xs text-muted-foreground">{a.numero} · {m.id.slice(0,8).toUpperCase()}</span></button>)}</div>}{(() => { const row=d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).find(({m})=>m.id===membreSelectionne); return row ? <article className="mt-4 rounded-xl border bg-secondary/40 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-accent">Fiche membre</p><h3 className="text-lg font-bold">{row.m.prenoms} {row.m.nom}</h3><p className="text-sm text-muted-foreground">{row.a.numero} · ID {row.m.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => window.open(`/verify/${row.m.id}`, "_blank", "noopener,noreferrer")}>Fiche publique</Button></div><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><p><b>Naissance :</b> {row.m.dateNaissance}</p><p><b>Pièce :</b> {row.m.typePiece ?? "—"} · {row.m.numeroPiece ?? "—"}</p><p><b>Statut :</b> {row.m.statut}</p><p><b>Adhérent principal :</b> {row.a.prenoms} {row.a.nom}</p><p><b>Téléphone :</b> {row.a.telephone}</p><p><b>Adresse :</b> {row.a.adresse || row.a.commune}</p><p><b>Résidence :</b> {row.a.residenceType === "diaspora" ? row.a.paysResidence : `Côte d’Ivoire · ${row.a.departement || "—"}`}</p><p><b>Ayant droit :</b> {row.a.ayantDroitNom || "—"}</p><p><b>Contact ayant droit :</b> {row.a.ayantDroitWhatsapp || "—"}</p><p><b>Adresse ayant droit :</b> {row.a.ayantDroitAdresse || "—"}</p><p><b>Téléphone secondaire ayant droit :</b> {row.a.ayantDroitSecondaire || "—"}</p><p><b>E-mail ayant droit :</b> {row.a.ayantDroitEmail || "—"}</p><p><b>E-mail adhérent :</b> {row.a.email || "—"}</p><p><b>Téléphone secondaire adhérent :</b> {row.a.telephoneSecondaire || "—"}</p><p><b>Pièce du tuteur :</b> {row.a.tuteurTypePiece || "—"} · {row.a.tuteurNumeroPiece || "—"}</p><p><b>Formule :</b> {row.a.formule}</p><p><b>Validation :</b> {row.a.validationStatut}</p></div></article> : null; })()}<MemberScanner open={scanOpen} onClose={() => setScanOpen(false)} onResult={(value) => { setScanOpen(false); if (value === "CAMERA_UNAVAILABLE") { setMsg("La caméra n’est pas accessible sur cet appareil."); return; } const id=value.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)?.[0] ?? value.trim(); setMembreSelectionne(id); const row=d.adhesions.flatMap((a)=>a.membres.map((m)=>({m}))).find(({m})=>m.id===id); if(row) setRechercheMembre([row.m.prenoms,row.m.nom].filter(Boolean).join(" ")); }}/></section></div>
       <div className="container pb-6"><section id="adhesions" className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
@@ -187,7 +181,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
           <label className="text-sm">Reconstitution par adhérent : <input type="number" className="w-24 rounded border px-2" value={recon} onChange={(e) => setRecon(+e.target.value)} /></label>
           {d.dossiers.map((x) => { const a = d.adhesions.find((y) => y.id === x.adhesionId); const m = a?.membres.find((y) => y.id === x.membreId); const i = issueDossier(x, d); const r = rempl[x.id] ?? { nom: "", prenoms: "", dateNaissance: "" }; return (
             <div key={x.id} className="space-y-1 border-t pt-2"><p>{a?.numero} · {m?.prenoms} {m?.nom} · <b>{x.etape}</b> · {i.type === "assistance" ? `net ${formatFCFA(i.net)}` : i.raison}</p>
-              {x.pieces.map((p) => <button key={p} className="mr-2 text-sm underline" onClick={() => ouvrirPiece(p)}>Pièce</button>)}
+              {x.pieces.map((p) => <button key={p} className="mr-2 text-sm underline" onClick={() => ouvrirPiece(p, x.adhesionId)}>Pièce</button>)}
               <div className="flex flex-wrap gap-2">
                 {x.etape === "soumis" && <Button size="sm" onClick={() => av(x, "verification")}>Vérifier</Button>}
                 {x.etape === "verification" && <><Button size="sm" onClick={() => av(x, "valide")}>Valider</Button><Button size="sm" variant="outline" onClick={() => av(x, "refuse")}>Refuser</Button></>}
@@ -208,5 +202,5 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
           {d.adhesions.map((a) => <p key={a.id}>{a.numero} · {a.prenoms} {a.nom} · {a.telephone} · {a.statut}</p>)}
           
         </section>
-      </div></SiteLayout>);
+      </div></BureauAppLayout>);
 }

@@ -1,13 +1,17 @@
 {
-  "name": "LE GARROT — Mutuelle d'Assistance",
+  "id": "/connexion",
+  "name": "LE GARROT",
   "short_name": "LE GARROT",
-  "description": "Espace adhérent et bureau de la Mutuelle d'Assistance LE GARROT.",
-  "start_url": "/",
+  "description": "Application de la Mutuelle d’Assistance LE GARROT.",
+  "start_url": "/connexion",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0A1F5C",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f8fafc",
+  "theme_color": "#10275a",
+  "orientation": "portrait-primary",
   "icons": [
-    { "src": "/logo-le-garrot.png", "sizes": "any", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/pwa-icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }
