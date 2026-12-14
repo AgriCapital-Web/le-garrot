@@ -104,3 +104,6 @@ RETURN jsonb_build_object('id',a.id,'numero',a.numero,'membres',to_jsonb(v_membe
 END
 $function$
 ;
+
+ALTER TABLE public.adhesion_documents DROP CONSTRAINT IF EXISTS adhesion_documents_type_check;
+ALTER TABLE public.adhesion_documents ADD CONSTRAINT adhesion_documents_type_check CHECK (document_type = ANY (ARRAY['photo_tuteur'::text,'photo_membre'::text,'identite_tuteur_recto'::text,'identite_tuteur_verso'::text,'identite_membre_recto'::text,'identite_membre_verso'::text,'fiche_adhesion_pdf'::text]));
