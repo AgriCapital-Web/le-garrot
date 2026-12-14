@@ -68,6 +68,19 @@ const handler = {
       try{return reply(request,{url:presign(body.bucket!,key,operation==="upload"?"PUT":"GET"),key,method:operation==="upload"?"PUT":"GET",headers:operation==="upload"?{"Content-Type":body.contentType??"application/octet-stream"}:{},expiresIn:300});}
       catch{return reply(request,{error:"Stockage indisponible."},503);}
     }
+    if(request.method==="POST"&&path==="/storage/presign-member-photo") {
+      const authorization=request.headers.get("authorization");
+      const body=await request.json() as {memberId?:string};
+      if(!authorization||!body.memberId||!/^[0-9a-f-]{36}$/i.test(body.memberId))return reply(request,{error:"Membre introuvable."},404);
+      const dataUrl=process.env.NEON_DATA_API_URL;
+      if(!dataUrl)return reply(request,{error:"Vérification indisponible."},503);
+      const checked=await fetch(dataUrl+"/rpc/verifier_membre_public",{method:"POST",headers:{Authorization:authorization,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_membre_id:body.memberId})});
+      if(!checked.ok)return reply(request,{error:"Membre introuvable."},404);
+      const member=await checked.json() as {photo_key?:string}|null;
+      if(!member?.photo_key)return reply(request,{error:"Photo indisponible."},404);
+      try{return reply(request,{url:presign("pieces-adhesion",member.photo_key,"GET",180)});}
+      catch{return reply(request,{error:"Photo indisponible."},503);}
+    }
     if(request.method==="POST"&&path==="/kkiapay/verify")return reply(request,{error:"Le service de paiement n'est pas encore configuré."},503);
     return reply(request,{error:"Route introuvable."},404);
   },

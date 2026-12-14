@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ScanLine, Search } from "lucide-react";
+import MemberScanner from "@/components/MemberScanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
@@ -14,6 +16,9 @@ export default function Gestion() {
   const q = useDataQuery(); const raf = useRafraichir(); const { estAdmin } = useAuth();
   const [recon, setRecon] = useState(2000); const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
+  const [scanOpen, setScanOpen] = useState(false);
+  const [rechercheMembre, setRechercheMembre] = useState("");
+  const [membreSelectionne, setMembreSelectionne] = useState("");
   const d = q.data;
 if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
@@ -32,8 +37,8 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
       const pdf = await genererFicheAdhesionPdf({
         numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl,
         dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
-        tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece },
-        membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance, typePiece: m.typePiece, numeroPiece: m.numeroPiece })),
+        tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece, departement: a.departement, paysResidence: a.paysResidence },
+        membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance, typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: `https://legarrot.agricapital.ci/verify/${m.id}` })),
         ayantDroit: { nomComplet: a.ayantDroitNom ?? "", adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "", secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail },
       }, true);
       fileName = "Fiche-adhesion-" + a.numero + ".pdf";
@@ -47,7 +52,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
     <SiteLayout><PageTitre titre="Espace bureau" sous={`${d.adhesions.length} adhérents · ${retards.length} en retard · ${d.dossiers.length} dossiers décès`} />
-      <div className="container py-4">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+      <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}<section className="rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Rechercher un membre, numéro ou ID" value={rechercheMembre} onChange={(e) => setRechercheMembre(e.target.value)}/></div><Button type="button" onClick={() => setScanOpen(true)} aria-label="Scanner un membre"><ScanLine className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Scanner un membre</span></Button></div>{rechercheMembre && <div className="mt-2 divide-y rounded-lg border">{d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).filter(({m,a}) => [m.id,a.numero,m.nom,m.prenoms,a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0,8).map(({m,a})=><button type="button" key={m.id} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted" onClick={() => setMembreSelectionne(m.id)}><span className="font-semibold">{m.prenoms} {m.nom}</span><span className="text-xs text-muted-foreground">{a.numero} · {m.id.slice(0,8).toUpperCase()}</span></button>)}</div>}{(() => { const row=d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).find(({m})=>m.id===membreSelectionne); return row ? <article className="mt-4 rounded-xl border bg-secondary/40 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-accent">Fiche membre</p><h3 className="text-lg font-bold">{row.m.prenoms} {row.m.nom}</h3><p className="text-sm text-muted-foreground">{row.a.numero} · ID {row.m.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => window.open(`/verify/${row.m.id}`, "_blank", "noopener,noreferrer")}>Fiche publique</Button></div><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><p><b>Naissance :</b> {row.m.dateNaissance}</p><p><b>Pièce :</b> {row.m.typePiece ?? "—"} · {row.m.numeroPiece ?? "—"}</p><p><b>Statut :</b> {row.m.statut}</p><p><b>Adhérent principal :</b> {row.a.prenoms} {row.a.nom}</p><p><b>Téléphone :</b> {row.a.telephone}</p><p><b>Adresse :</b> {row.a.adresse || row.a.commune}</p><p><b>Résidence :</b> {row.a.residenceType === "diaspora" ? row.a.paysResidence : `Côte d’Ivoire · ${row.a.departement || "—"}`}</p><p><b>Ayant droit :</b> {row.a.ayantDroitNom || "—"}</p><p><b>Contact ayant droit :</b> {row.a.ayantDroitWhatsapp || "—"}</p><p><b>Formule :</b> {row.a.formule}</p><p><b>Validation :</b> {row.a.validationStatut}</p></div></article> : null; })()}<MemberScanner open={scanOpen} onClose={() => setScanOpen(false)} onResult={(value) => { setScanOpen(false); if (value === "CAMERA_UNAVAILABLE") { setMsg("La caméra n’est pas accessible sur cet appareil."); return; } const id=value.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)?.[0] ?? value.trim(); setMembreSelectionne(id); const row=d.adhesions.flatMap((a)=>a.membres.map((m)=>({m}))).find(({m})=>m.id===id); if(row) setRechercheMembre([row.m.prenoms,row.m.nom].filter(Boolean).join(" ")); }}/></section></div>
       <div className="container pb-6"><section className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
         {d.adhesions.filter((a) => a.validationStatut === "en_attente").length === 0

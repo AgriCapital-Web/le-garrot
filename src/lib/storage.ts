@@ -49,3 +49,19 @@ export async function telechargerDocument(adhesionId: string, bucket: "pieces-de
   if (!response.ok) throw new Error("Impossible de récupérer la photo de l’adhérent.");
   return response.blob();
 }
+
+export async function chargerFicheMembrePublique(membreId: string): Promise<{ membre: { id: string; nom: string; numero: string; telephone: string; adresse: string }; photo: string }> {
+  if (!functionUrl) throw new Error("Service de vérification indisponible.");
+  let session = (await neon.auth.getSession()).data.session;
+  let sessionAnonyme = false;
+  if (!session) { const result = await neon.auth.signInAnonymously(); if (result.error || !result.data.session) throw new Error("Vérification indisponible."); session = result.data.session; sessionAnonyme = true; }
+  try {
+    const { data, error } = await neon.rpc("verifier_membre_public", { _membre_id: membreId });
+    const membre = (Array.isArray(data) ? data[0] : data) as { id: string; nom: string; numero: string; telephone: string; adresse: string } | null;
+    if (error || !membre?.id) throw new Error("Aucun adhérent vérifiable.");
+    const response = await fetch(functionUrl + "/storage/presign-member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
+    const result = await response.json() as { url?: string; error?: string };
+    if (!response.ok || !result.url) throw new Error(result.error ?? "Photo indisponible.");
+    return { membre, photo: result.url };
+  } finally { if (sessionAnonyme) await neon.auth.signOut(); }
+}
