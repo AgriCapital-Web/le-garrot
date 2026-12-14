@@ -7,7 +7,7 @@ import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
 
 export default function ReinitialiserMotDePasse() {
-  const { user, pret } = useAuth();
+  const { user, pret, forcePasswordChange } = useAuth();
   const navigate = useNavigate();
   const [mdp, setMdp] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -30,6 +30,10 @@ export default function ReinitialiserMotDePasse() {
     try {
       const { error } = await neon.auth.updateUser({ password: mdp });
       if (error) throw error;
+      if (forcePasswordChange && user) {
+        const { error: roleError } = await neon.from("user_roles").update({ force_password_change: false }).eq("user_id", user.id);
+        if (roleError) throw roleError;
+      }
       navigate("/espace", { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "La réinitialisation a échoué. Demandez un nouveau lien.");
@@ -40,7 +44,7 @@ export default function ReinitialiserMotDePasse() {
 
   return (
     <SiteLayout>
-      <PageTitre titre="Nouveau mot de passe" sous="Choisissez un mot de passe sécurisé pour votre compte." />
+      <PageTitre titre="Nouveau mot de passe" sous={forcePasswordChange ? "Pour sécuriser votre accès, vous devez définir un nouveau mot de passe avant de continuer." : "Choisissez un mot de passe sécurisé pour votre compte."} />
       {!pret ? (
         <p className="container max-w-md py-12 text-center text-muted-foreground">Vérification du lien…</p>
       ) : !user ? (
