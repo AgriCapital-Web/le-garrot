@@ -173,6 +173,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
           ) : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
         </section>
       </div>
+      <div className="container grid gap-6 pb-10 lg:grid-cols-2">
         <section id="relances" className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
           {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
           {retards.map(({ a, s }) => { const msg = `Bonjour ${a.prenoms}, LE GARROT vous rappelle un retard de ${formatFCFA(s.retardCarences + s.retardRecons)} (dossier ${a.numero}). Merci de régulariser.`; const n = d.relances.filter((r) => r.adhesionId === a.id).length; return (
