@@ -365,3 +365,25 @@ Ne demande pas à l’utilisateur de répéter les informations déjà consigné
 
 ### Environnement de travail temporaire
 Les modifications applicatives sont préparées dans le sandbox Vercel persistant agricapital-crm-audit, dépôt de travail /tmp/garrot-work/repo. Ne pas considérer ces fichiers comme livrés tant que le commit GitHub n’a pas été vérifié.
+
+
+## 13. Exécution — séparation des espaces et PWA (14 décembre 2026)
+
+### Changements livrés sur main
+- Création d’un parcours de connexion Membre distinct (e-mail + mot de passe) et d’un parcours Bureau distinct (nom d’utilisateur + mot de passe). La résolution du nom d’utilisateur réutilise le point d’accès serveur existant ; aucun mot de passe n’est exposé ni stocké en clair.
+- Protection distincte des routes membre et bureau, avec redirection vers l’espace correspondant au rôle.
+- Création d’un shell applicatif indépendant de la vitrine : navigation dédiée, retour à la vitrine, déconnexion, navigation mobile et absence de pied de page public dans les pages connectées.
+- Correction du chargement des données : lecture des adhésions limitée à user_id pour le membre ; chargement des tables liées seulement pour les adhésions autorisées ; aucune requête de relances bureau depuis l’espace membre ; état vide explicite si le compte ne possède pas encore d’adhésion liée.
+- Manifeste PWA unique LE GARROT, point d’entrée /connexion, icônes dédiées, service worker avec cache de l’app shell et maintien des notifications push. L’action d’installation est présentée dans les deux espaces lorsqu’elle est proposée par le navigateur.
+- Les pages de changement de mot de passe et d’adhésion conservent le shell applicatif lorsqu’une session est active.
+
+### Preuves
+- Commit 9a009b7fa809539ed4ebbd9f4386ed192bfe1bc0 — séparation des espaces, filtrage des données et PWA.
+- Commit 02082f7dffe1d2820f8485a1b85433886c497aec — correction des routes membres et des conteneurs restants.
+- Vercel production : déploiement dpl_92F6ZFjcDcdzaE4N4yAKy6toSzLc, état READY, alias legarrot.ci, www.legarrot.ci et legarrot.agricapital.ci.
+- Build Vite exécuté par Vercel : réussi ; 2 383 modules transformés ; aucune erreur bloquante de build.
+- Logs Vercel sur les 30 minutes observées : aucune erreur runtime.
+- Neon, lecture SQL : 0 adhésion, 0 membre, 1 profil utilisateur, 1 rôle super_admin ; force_password_change=true.
+
+### Statut de recette — non clôturé
+Le code est déployé, mais les tests de parcours authentifiés ne sont pas déclarés réussis : aucun compte membre avec adhésion liée n’est présent dans la base observée, et le test de connexion réel avec les identifiants du Bureau n’a pas été effectué. Les tests de jetons Neon Auth/RLS et l’invite d’installation PWA doivent encore être réalisés dans un navigateur connecté. Ne pas cocher les phases Auth, RLS, Espace adhérent, Bureau ou PWA comme terminées avant ces preuves.
