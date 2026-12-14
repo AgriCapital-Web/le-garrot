@@ -18,7 +18,7 @@ const REPONSES: { mots: string[]; texte: string; lien?: Msg["lien"] }[] = [
   { mots: ["espace", "suivi", "compte", "connect"], texte: "Dans votre Espace Membre, suivez vos carences, vos prêts, vos remboursements et vos dossiers avec votre numéro d'adhérent et votre téléphone.", lien: { to: "/espace", label: "Ouvrir mon espace" } },
 ];
 const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt", "Contact"];
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
 
 function repondre(q: string): Msg {
   const n = norm(q);
@@ -31,38 +31,48 @@ export function Garrot() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [msgs, setMsgs] = useState<Msg[]>([{ de: "garrot", texte: "Bonjour, je suis Garrot, votre assistant. Comment puis-je vous aider ?" }]);
-  const fin = useRef<HTMLDivElement>(null);
-  useEffect(() => fin.current?.scrollIntoView({ behavior: "smooth" }), [msgs, open]);
-  const envoyer = (t: string) => { if (!t.trim()) return; setMsgs((m) => [...m, { de: "moi", texte: t }, repondre(t)]); setQ(""); };
+  const messages = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const zone = messages.current;
+    if (zone) zone.scrollTop = zone.scrollHeight;
+  }, [msgs, open]);
+  const envoyer = (t: string) => {
+    const question = t.trim();
+    if (!question) return;
+    setMsgs((m) => [...m, { de: "moi", texte: question }, repondre(question)]);
+    setQ("");
+  };
   return (
     <>
-      <button onClick={() => setOpen(!open)} aria-label="Parler à Garrot"
+      <button type="button" onClick={() => setOpen(!open)} aria-label={open ? "Fermer Garrot" : "Parler à Garrot"}
+        aria-expanded={open}
         className="fixed bottom-5 right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-accent px-5 font-display font-bold text-accent-foreground shadow-soft hover:bg-accent/90">
         {open ? <X /> : <MessageCircle />}<span className="hidden sm:inline">Garrot</span>
       </button>
       {open && (
-        <div role="dialog" aria-label="Assistant Garrot" className="fixed inset-x-3 bottom-24 z-50 flex max-h-[70vh] flex-col overflow-hidden rounded-2xl border bg-card shadow-soft sm:inset-x-auto sm:right-5 sm:w-96">
-          <div className="bg-hero p-4 text-primary-foreground">
+        <section role="dialog" aria-label="Assistant Garrot" aria-modal="false"
+          className="fixed inset-x-3 bottom-24 z-50 flex h-[min(70dvh,36rem)] min-h-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-soft sm:inset-x-auto sm:right-5 sm:w-96">
+          <header className="shrink-0 bg-hero p-4 text-primary-foreground">
             <p className="font-display text-lg font-bold">Garrot</p>
             <p className="text-sm text-primary-foreground/75">Assistant virtuel de la mutuelle</p>
-          </div>
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          </header>
+          <div ref={messages} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
             {msgs.map((m, i) => (
               <div key={i} className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${m.de === "moi" ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary"}`}>
                 {m.texte}
                 {m.lien && <Link to={m.lien.to} onClick={() => setOpen(false)} className="mt-2 block font-semibold text-accent">{m.lien.label} →</Link>}
               </div>
             ))}
-            <div ref={fin} />
           </div>
-          <div className="flex gap-2 overflow-x-auto px-4 pb-2">
-            {SUGG.map((s) => <button key={s} onClick={() => envoyer(s)} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-accent">{s}</button>)}
+          <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-2">
+            {SUGG.map((s) => <button type="button" key={s} onClick={() => envoyer(s)} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-accent">{s}</button>)}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); envoyer(q); }} className="flex gap-2 border-t p-3">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Votre question…" aria-label="Votre question" className="flex-1 rounded-full border bg-background px-4 py-2 text-sm outline-none focus:border-accent" />
-            <button type="submit" aria-label="Envoyer" className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground"><Send className="h-4 w-4" /></button>
+          <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); envoyer(q); }} className="flex shrink-0 gap-2 border-t p-3">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Votre question…" aria-label="Votre question"
+              autoComplete="off" enterKeyHint="send" className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-sm outline-none focus:border-accent" />
+            <button type="submit" aria-label="Envoyer" disabled={!q.trim()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
-        </div>
+        </section>
       )}
     </>
   );
