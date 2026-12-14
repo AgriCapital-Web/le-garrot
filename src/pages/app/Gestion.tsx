@@ -16,7 +16,8 @@ type CompteAdmin = { user_id: string; email: string; username: string; roles: st
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
 
 export default function Gestion() {
-  const q = useDataQuery(); const raf = useRafraichir(); const { estAdmin } = useAuth();
+  const q = useDataQuery(); const raf = useRafraichir(); const { estBureau, roles } = useAuth();
+  const estSuperAdmin = roles.includes("super_admin");
   const [recon, setRecon] = useState(2000); const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
@@ -26,23 +27,24 @@ export default function Gestion() {
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
   const d = q.data;
   useEffect(() => {
-    if (!estAdmin) return;
+    if (!estBureau) return;
     let actif = true;
     const chargerModules = async () => {
-      const [comptesResult, notificationsResult] = await Promise.all([
-        neon.rpc("lister_comptes_bureau", {}),
-        neon.from("notifications")
-          .select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at")
-          .order("created_at", { ascending: false })
-          .limit(20),
-      ]);
+      const notificationsResult = await neon.from("notifications")
+        .select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at")
+        .order("created_at", { ascending: false })
+        .limit(20);
       if (!actif) return;
-      if (!comptesResult.error && Array.isArray(comptesResult.data)) setComptes(comptesResult.data);
-      if (!notificationsResult.error && Array.isArray(notificationsResult.data)) setNotifications(notificationsResult.data);
+      if (!notificationsResult.error) setNotifications(notificationsResult.data ?? []);
+      if (estSuperAdmin) {
+        const comptesResult = await neon.rpc("lister_comptes_bureau", {});
+        if (!actif) return;
+        if (!comptesResult.error) setComptes(comptesResult.data ?? []);
+      }
     };
     void chargerModules();
     return () => { actif = false; };
-  }, [estAdmin, q.dataUpdatedAt]);
+  }, [estBureau, estSuperAdmin, q.dataUpdatedAt]);
 if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
@@ -144,7 +146,7 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
         <section id="acces" className="scroll-mt-24 rounded-2xl border bg-card p-6">
           <h2 className="text-xl font-bold">Comptes et accès au bureau</h2>
           <p className="mt-1 text-sm text-muted-foreground">Gestion des accès réservée au super administrateur.</p>
-          {estAdmin ? (
+          {estSuperAdmin ? (
             <>
               <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void act(async () => {
                 if (!email.trim()) throw new Error("Saisissez l’adresse e-mail du compte.");
