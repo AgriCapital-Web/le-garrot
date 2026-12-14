@@ -18,7 +18,7 @@ export default function Espace() {
 if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargement…</p></MemberAppLayout>;
   if (q.error || !d) return <MemberAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace membre</h1><p className="mt-3 text-sm text-destructive">Impossible de charger vos données. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></MemberAppLayout>;
   const a = d.adhesions.find((x) => x.userId === user?.id);
-  if (!a) return <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion liée à ce compte.</p><Button asChild className="mt-4 bg-accent text-accent-foreground"><Link to="/adhesion">Adhérer</Link></Button></div></MemberAppLayout>;
+  if (!a) return <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion n’est encore liée à ce compte.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button asChild className="bg-accent text-accent-foreground"><Link to="/inscription-membre">Activer mon espace</Link></Button><Button asChild variant="outline"><Link to="/adhesion">Demander une adhésion</Link></Button></div></div></MemberAppLayout>;
   const s = situationAdhesion(a, d);
   const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
@@ -30,12 +30,12 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       <div className="container pb-4"><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button></div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
         {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button className="bg-accent text-accent-foreground" onClick={() => regler(FORMULES[a.formule as Formule].montant, "adhesion")}>Payer {formatFCFA(FORMULES[a.formule].montant)} par Mobile Money</Button></section>}
-        <section className={carte}><h2 className="text-xl font-bold">Carences</h2>
+        <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
           {a.membres.filter((m) => m.statut === "actif").map((m, i) => <p key={m.id}>{m.prenoms} {m.nom} : {s.sits[i].moisPayes}/8 mois {s.sits[i].retardMois > 0 && <b className="text-destructive">· retard {formatFCFA(s.sits[i].montantRetard)}</b>}</p>)}
           <Button disabled={a.statut !== "active"} onClick={() => regler(carenceMensuelle(a.formule), "carence")}>Payer 1 mois ({formatFCFA(carenceMensuelle(a.formule))})</Button>
           {s.recons.map((r) => <p key={r.id} className="flex items-center gap-2">Reconstitution due : {formatFCFA(r.montantParAdherent)} <Button size="sm" variant="outline" onClick={() => regler(r.montantParAdherent, "reconstitution", r.id)}>Payer</Button></p>)}
         </section>
-        <section className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
+        <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
           <p className="text-sm text-muted-foreground">Plafond actuel : {formatFCFA(plafond)}</p>
           <div className="flex gap-2"><Input type="number" aria-label="Montant" value={pret.montant} onChange={(e) => setPret({ ...pret, montant: +e.target.value })} /><Input type="number" aria-label="Mois" min={1} max={24} value={pret.mois} onChange={(e) => setPret({ ...pret, mois: +e.target.value })} /></div>
           <Input placeholder="Motif" value={pret.motif} onChange={(e) => setPret({ ...pret, motif: e.target.value })} />
@@ -43,7 +43,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           {d.prets.filter((p) => p.adhesionId === a.id).map((p) => { const r = totalRembourse(d, p.id); return <div key={p.id} className="border-t pt-2 text-sm"><p>{formatFCFA(p.montant)} sur {p.mois} mois · <b>{p.statut}</b> · remboursé {formatFCFA(r)} / reste {formatFCFA(Math.max(0, p.montant - r))}</p>
             {p.statut === "approuve" && <Button size="sm" variant="outline" onClick={() => regler(Math.min(Math.ceil(p.montant / p.mois), p.montant - r), "remboursement_pret", p.id)}>Rembourser {formatFCFA(Math.min(Math.ceil(p.montant / p.mois), p.montant - r))}</Button>}</div>; })}
         </section>
-        <section className={carte}><h2 className="text-xl font-bold">Dossier décès</h2>
+        <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossier décès</h2>
           <select className="w-full rounded border p-2" aria-label="Membre concerné" value={dec.membreId} onChange={(e) => setDec({ ...dec, membreId: e.target.value })}><option value="">Membre concerné</option>{a.membres.filter((m) => m.statut === "actif").map((m) => <option key={m.id} value={m.id}>{m.prenoms} {m.nom}</option>)}</select>
           <Input type="date" aria-label="Date du décès" value={dec.dateDeces} onChange={(e) => setDec({ ...dec, dateDeces: e.target.value })} />
           <Input placeholder="Déclarant" value={dec.declarant} onChange={(e) => setDec({ ...dec, declarant: e.target.value })} />
@@ -55,7 +55,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <p>{i.type === "assistance" ? `Assistance nette : ${formatFCFA(i.net)}` : i.raison}</p>
             {x.pieces.map((p) => <button key={p} className="mr-2 underline" onClick={() => ouvrirPiece(p, a.id)}>Pièce</button>)}</div>; })}
         </section>
-        <section className={carte}><h2 className="text-xl font-bold">Paiements</h2>
+        <section id="paiements" className={carte}><h2 className="text-xl font-bold">Paiements</h2>
           {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}
         </section>
       </div></MemberAppLayout>);

@@ -30,14 +30,16 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Comptes et accès", href: "/admin#acces", icon: Settings },
   ] : [
     { label: "Mon espace", href: "/me", icon: Home },
-    { label: "Mon adhésion", href: "/me", icon: FileText },
-    { label: "Mes paiements", href: "/me", icon: CreditCard },
+    { label: "Carences", href: "/me#carences", icon: ClipboardList },
+    { label: "Prêts", href: "/me#prets", icon: CreditCard },
+    { label: "Dossiers", href: "/me#deces", icon: FileText },
+    { label: "Paiements", href: "/me#paiements", icon: CreditCard },
   ];
   const deconnecter = async () => { await neon.auth.signOut(); navigate(area === "bureau" ? "/bureau/connexion" : "/connexion", { replace: true }); };
   const nom = user?.name || user?.email || (area === "bureau" ? "Bureau" : "Adhérent");
   const actif = (href: string) => {
     if (href === "/admin" || href === "/me") return location.pathname === href;
-    return location.pathname === "/admin" && location.hash === href.split("#")[1];
+    return location.pathname === href.split("#")[0] && location.hash === "#" + href.split("#")[1];
   };
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="sticky top-0 z-40 border-b bg-white/95 shadow-sm backdrop-blur">
@@ -64,7 +66,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <main className="min-w-0 flex-1 pb-24 md:pb-8">{children}</main>
     </div>
     <nav className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto border-t bg-white px-2 py-2 shadow-[0_-6px_20px_rgba(15,23,42,.06)] md:hidden" aria-label="Navigation application">
-      {items.slice(0, area === "bureau" ? 5 : 3).map((item) => { const Icon = item.icon; return <Link key={item.href} to={item.href} className={"flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold " + (actif(item.href) ? "text-[#10275a]" : "text-slate-500")}><Icon className="h-5 w-5" /><span className="whitespace-nowrap">{item.label}</span></Link>; })}
+      {items.map((item) => { const Icon = item.icon; return <Link key={item.href} to={item.href} className={"flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold " + (actif(item.href) ? "text-[#10275a]" : "text-slate-500")}><Icon className="h-5 w-5" /><span className="whitespace-nowrap">{item.label}</span></Link>; })}
       <Link to="/" className="flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold text-slate-500"><ArrowLeft className="h-5 w-5" /><span>Vitrine</span></Link>
     </nav>
   </div>;

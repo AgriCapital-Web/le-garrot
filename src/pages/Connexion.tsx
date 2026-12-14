@@ -53,7 +53,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
       <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>{busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le code" : "Se connecter"}</Button>
       <div className="flex items-center justify-between gap-3 text-sm">
         <button type="button" className="text-primary underline" onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}>{mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}</button>
-        {!bureau && <Link to="/adhesion" className="text-primary underline">Demander une adhésion</Link>}
+        {!bureau && <div className="flex flex-wrap justify-end gap-3"><Link to="/inscription-membre" className="text-primary underline">Activer mon espace</Link><Link to="/adhesion" className="text-primary underline">Demander une adhésion</Link></div>}
       </div>
       {bureau && <p className="text-center text-xs text-muted-foreground"><Link to="/" className="underline">Retour à la vitrine</Link></p>}
     </form>
