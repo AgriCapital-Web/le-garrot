@@ -51,7 +51,7 @@ export const SiteFooter = () => (
       </div>
     </div>
     <p className="border-t border-primary-foreground/15 py-5 text-center text-sm text-primary-foreground/60">
-      © {new Date().getFullYear()} Mutuelle d’Assistance LE GARROT — Aucun droit n’est remboursable.
+      © {new Date().getFullYear()} Mutuelle d’Assistance LE GARROT
     </p>
     <div className="border-t border-primary-foreground/10 px-4 py-4 text-center text-xs text-primary-foreground/65">
       Développé par{" "}

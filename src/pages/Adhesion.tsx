@@ -122,6 +122,7 @@ export default function Adhesion() {
   const [etape, setEtape] = useState(1);
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
   const [rechercheDepartement, setRechercheDepartement] = useState("");
+  useEffect(() => { document.getElementById("adhesion-workflow")?.scrollIntoView({ block: "start", behavior: "instant" }); }, [etape]);
   const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", dateNaissance: "", photo: null, identite: identiteVide() }]);
   const [ayantDroit, setAyantDroit] = useState<AyantDroit>(ayantDroitVide);
   const [message, setMessage] = useState("");
@@ -255,7 +256,7 @@ export default function Adhesion() {
           ))}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div id="adhesion-workflow" className="grid scroll-mt-24 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
           <form onSubmit={preparerDossier} className="space-y-5">
             {etape === 1 && <>
               <Bloc titre="Coordonnées du tuteur" >
