@@ -7,6 +7,7 @@ import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
+import { genererFicheAdhesionPdf } from "@/lib/adhesionPdf";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
 type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
@@ -128,6 +129,7 @@ export default function Adhesion() {
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
   const [reference, setReference] = useState("");
+  const [fichePdfUrl, setFichePdfUrl] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const nombre = FORMULES[formule].personnes;
   const adhesion = FORMULES[formule].montant;
@@ -206,7 +208,17 @@ export default function Adhesion() {
       });
       if (error) throw error;
       const result = data as { numero?: string };
-      setReference(result.numero ?? "");
+      const numero = result.numero ?? "";
+      const fiche = await genererFicheAdhesionPdf({
+        numero, formule: FORMULES[formule].label, statut: "en_attente",
+        dateDemande: new Date().toLocaleDateString("fr-FR"),
+        tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece },
+        membres: payload.personnes.map((p) => ({ nomComplet: p.nomComplet, dateNaissance: p.dateNaissance, typePiece: p.identite.typePiece, numeroPiece: p.identite.numeroPiece })),
+        ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire, email: payload.ayantDroit.email },
+      });
+      if (fichePdfUrl) URL.revokeObjectURL(fichePdfUrl);
+      setFichePdfUrl(URL.createObjectURL(fiche));
+      setReference(numero);
       setPrepare(true);
       setMessage("Votre demande a été enregistrée et transmise au bureau.");
     } catch (error) {
@@ -292,7 +304,7 @@ export default function Adhesion() {
 
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis au bureau pour examen.
+              <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis au bureau pour examen.\n              {fichePdfUrl && <a className="mt-3 inline-flex rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href={fichePdfUrl} download={"LE-GARROT-" + reference + ".pdf"}>Télécharger ma fiche PDF</a>}\n              <a className="mt-3 ml-3 inline-flex rounded-md border px-4 py-2 font-semibold" href="/inscription-membre">Créer mon accès adhérent</a>
             </div>}
             <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
