@@ -63,3 +63,4 @@
 - Avant livraison : lint, tests, build et vérification des ressources publiques.
 - Ne pas modifier la base ni appliquer de migration avant confirmation explicite de la cible.
 - Documentation de travail : `IKOFFI_Dev/`.
+- **Feuille de route obligatoire :** lire et suivre intégralement [`IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md`](IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md) avant toute intervention. Toute IA doit mettre à jour son journal d’exécution avec des preuves réelles.
