@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queueMicrotask(() => void maj((session?.user as User | undefined) ?? null));
     });
     void neon.auth.getSession().then(({ data }) => maj((data.session?.user as User | undefined) ?? null)).catch(() => {
-      if (active) setS({ user: null, roles: [], pret: true });
+      if (active) setS({ user: null, roles: [], pret: true, forcePasswordChange: false });
     });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
