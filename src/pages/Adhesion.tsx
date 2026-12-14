@@ -211,7 +211,7 @@ export default function Adhesion() {
       const fiche = await genererFicheAdhesionPdf({
         numero, formule: FORMULES[formule].label, statut: "en_attente", photoDataUrl: await blobVersDataUrl(photo),
         dateDemande: new Date().toLocaleDateString("fr-FR"),
-        tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece },
+        tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece, departement: payload.tuteur.departement, paysResidence: payload.tuteur.paysResidence },
         membres: payload.personnes.map((p, i) => ({ nomComplet: p.nomComplet, dateNaissance: p.dateNaissance, typePiece: p.identite.typePiece, numeroPiece: p.identite.numeroPiece, verifyUrl: result.membres?.[i] ? `https://legarrot.agricapital.ci/verify/${result.membres[i]}` : undefined })),
         ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire, email: payload.ayantDroit.email },
       });
