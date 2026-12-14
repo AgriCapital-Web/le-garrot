@@ -1,6 +1,6 @@
 # LE GARROT — Mutuelle de solidarité et de prévoyance
 
-Site public : https://legarrot.ci
+Site public : (domaine configuré directement dans Vercel)
 
 Le dépôt regroupe le site public, le parcours de demande d’adhésion, l’espace adhérent et l’espace Bureau.
 
