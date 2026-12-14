@@ -13,6 +13,10 @@ export interface Paiement { id: string; adhesionId: string; type: TypePaiement; 
 export interface Adhesion {
   id: string; numero: string; nom: string; prenoms: string; telephone: string; whatsapp: string; email?: string;
   commune: string; formule: Formule; membres: Membre[]; statut: StatutAdhesion; createdAt: string; userId: string;
+  adresse?: string; telephoneSecondaire?: string; ayantDroitNom?: string; ayantDroitAdresse?: string;
+  ayantDroitWhatsapp?: string; ayantDroitSecondaire?: string; ayantDroitEmail?: string;
+  tuteurTypePiece?: string; tuteurNumeroPiece?: string;
+  validationStatut?: "en_attente" | "valide" | "refuse"; validationNote?: string;
 }
 export type EtapeDossier = "soumis" | "verification" | "valide" | "refuse" | "paye";
 export interface Dossier {
@@ -39,7 +43,7 @@ async function charger(): Promise<Data> {
   ]);
   const membres = ok(m).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance, lien: x.lien, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
-    adhesions: ok(a).map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
+    adhesions: ok(a).map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, validationStatut: x.validation_statut ?? "en_attente", validationNote: x.validation_note ?? "", formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
     paiements: ok(p).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
     dossiers: ok(d).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
     prets: ok(pr).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
@@ -95,6 +99,12 @@ export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: 
     pieces.push(key);
   }
   ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }));
+}
+export async function ouvrirFicheAdhesion(adhesionId: string) {
+  const { data, error } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", adhesionId).eq("document_type", "fiche_adhesion_pdf").maybeSingle();
+  if (error) throw new ErreurMetier(error.message);
+  if (!data?.object_key) throw new ErreurMetier("La fiche officielle n’a pas encore été validée par le Bureau.");
+  await ouvrirDocument(adhesionId, "pieces-adhesion", data.object_key);
 }
 export async function ouvrirPiece(chemin: string, adhesionId?: string) {
   if (!adhesionId) throw new ErreurMetier("Dossier introuvable.");

@@ -5,6 +5,8 @@ import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, lancerReconstitution, majPret, noterRelance, ouvrirPiece, remplacerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 import { neon } from "@/integrations/neon/client";
+import { genererFicheAdhesionPdf } from "@/lib/adhesionPdf";
+import { televerserDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
 
@@ -16,11 +18,41 @@ export default function Gestion() {
 if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
+  const traiterAdhesion = async (a: (typeof d.adhesions)[number], decision: "valide" | "refuse") => {
+    const note = decision === "refuse" ? window.prompt("Motif du refus (obligatoire) :") : "";
+    if (decision === "refuse" && !note?.trim()) throw new Error("Le motif du refus est obligatoire.");
+    let objectKey: string | null = null;
+    let fileName: string | null = null;
+    if (decision === "valide") {
+      const pdf = await genererFicheAdhesionPdf({
+        numero: a.numero, formule: a.formule, statut: "valide",
+        dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
+        tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece },
+        membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance })),
+        ayantDroit: { nomComplet: a.ayantDroitNom ?? "", adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "", secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail },
+      }, true);
+      fileName = "Fiche-adhesion-" + a.numero + ".pdf";
+      objectKey = await televerserDocument(a.id, "pieces-adhesion", new File([pdf], fileName, { type: "application/pdf" }));
+    }
+    const { error } = await neon.rpc("valider_adhesion", { _adhesion_id: a.id, _decision: decision, _note: note ?? "", _object_key: objectKey, _file_name: fileName });
+    if (error) throw error;
+    raf();
+  };
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
     <SiteLayout><PageTitre titre="Espace bureau" sous={`${d.adhesions.length} adhérents · ${retards.length} en retard · ${d.dossiers.length} dossiers décès`} />
       <div className="container py-4">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+      <div className="container pb-6"><section className={carte}>
+        <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
+        {d.adhesions.filter((a) => a.validationStatut === "en_attente").length === 0
+          ? <p className="text-sm text-muted-foreground">Aucune demande en attente.</p>
+          : d.adhesions.filter((a) => a.validationStatut === "en_attente").map((a) => <div key={a.id} className="flex flex-wrap items-center gap-3 border-t pt-3">
+            <div className="min-w-0 flex-1"><b>{a.numero} · {a.prenoms} {a.nom}</b><p className="text-sm text-muted-foreground">{a.telephone} · {a.formule} · {a.membres.length} personne(s) couverte(s)</p></div>
+            <Button size="sm" onClick={() => act(() => traiterAdhesion(a, "valide"))}>Valider et générer la fiche PDF</Button>
+            <Button size="sm" variant="outline" onClick={() => act(() => traiterAdhesion(a, "refuse"))}>Refuser</Button>
+          </div>)}
+      </section></div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
         <section className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
           {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
