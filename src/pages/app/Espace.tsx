@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { FORMULES, formatFCFA, carenceMensuelle, plafondPret, type Formule } from "@/lib/mutuelle";
-import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ErreurMetier, type TypePaiement } from "@/lib/store";
+import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ouvrirFicheAdhesion, ErreurMetier, type TypePaiement } from "@/lib/store";
 import { payer } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
@@ -27,6 +27,7 @@ if (q.isLoading) return <SiteLayout><p className="p-10 text-center">Chargement�
   return (
     <SiteLayout><PageTitre titre={`${a.prenoms} ${a.nom}`} sous={`${a.numero} · ${a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}`} />
       <div className="container py-6">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+      <div className="container pb-4"><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Consulter ma fiche d’adhésion PDF</Button></div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
         {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button className="bg-accent text-accent-foreground" onClick={() => regler(FORMULES[a.formule as Formule].montant, "adhesion")}>Payer {formatFCFA(FORMULES[a.formule].montant)} par Mobile Money</Button></section>}
         <section className={carte}><h2 className="text-xl font-bold">Carences</h2>
