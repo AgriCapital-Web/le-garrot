@@ -3,110 +3,46 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
+import { neon, backendConfigured } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
-import { backendConfigured } from "@/integrations/supabase/client";
-
 const ROUTES_AUTORISEES = ["/espace", "/adhesion", "/gestion"];
-
 export default function Connexion() {
   const { user } = useAuth();
   const [sp] = useSearchParams();
   const demandeSuite = sp.get("suite") ?? "/espace";
   const suite = ROUTES_AUTORISEES.includes(demandeSuite) ? demandeSuite : "/espace";
-  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
+  const [mode, setMode] = useState<"in" | "reset">("in");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-
   if (user) return <Navigate to={suite} replace />;
-  if (!backendConfigured) return (
-    <SiteLayout>
-      <PageTitre titre="Connexion" sous="L’accès sécurisé sera ouvert après raccordement de la base de données." />
-      <div className="container max-w-md py-12"><div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">Les écrans sont prêts, mais aucun compte ne peut encore être créé ou authentifié. La connexion par e-mail et mot de passe sera activée avec la base de production. Aucune connexion sociale n’est proposée.</div></div>
-    </SiteLayout>
-  );
-
   const envoyer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMsg("");
-    setBusy(true);
+    e.preventDefault(); setMsg(""); setBusy(true);
     try {
+      if (!backendConfigured) throw new Error("Service d’authentification indisponible.");
       if (mode === "reset") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe`,
-        });
+        const { error } = await neon.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/reinitialiser-mot-de-passe" });
         if (error) throw error;
-        setMsg("Si cette adresse est associée à un compte, un lien de réinitialisation vous sera envoyé.");
-        return;
+        setMsg("Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé.");
+      } else {
+        const { error } = await neon.auth.signInWithPassword({ email, password: mdp });
+        if (error) throw error;
       }
-
-      const r = mode === "in"
-        ? await supabase.auth.signInWithPassword({ email, password: mdp })
-        : await supabase.auth.signUp({
-            email,
-            password: mdp,
-            options: { emailRedirectTo: window.location.origin + suite },
-          });
-
-      if (r.error) throw r.error;
-      if (mode === "up" && !r.data.session) {
-        setMsg("Vérifiez votre e-mail pour confirmer votre compte.");
-      }
-    } catch (error) {
-      setMsg(error instanceof Error ? error.message : "Une erreur est survenue. Réessayez.");
-    } finally {
-      setBusy(false);
-    }
+    } catch (error) { setMsg(error instanceof Error ? error.message : "La demande n’a pas abouti. Réessayez."); }
+    finally { setBusy(false); }
   };
-
-  const titre = mode === "in" ? "Connexion" : mode === "up" ? "Créer un compte" : "Mot de passe oublié";
-
-  return (
-    <SiteLayout>
-      <PageTitre
-        titre={titre}
-        sous={mode === "reset" ? "Recevez un lien sécurisé pour choisir un nouveau mot de passe." : "Accédez à votre Espace Membre."}
-      />
-      <form onSubmit={envoyer} className="container max-w-md space-y-3 py-12">
-        <Input
-          type="email"
-          required
-          placeholder="E-mail"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        {mode !== "reset" && (
-          <Input
-            type="password"
-            required
-            minLength={6}
-            placeholder="Mot de passe"
-            autoComplete={mode === "in" ? "current-password" : "new-password"}
-            value={mdp}
-            onChange={(e) => setMdp(e.target.value)}
-          />
-        )}
-        {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
-        <Button type="submit" disabled={busy} className="w-full bg-accent text-accent-foreground">
-          {busy ? "Veuillez patienter…" : mode === "in" ? "Se connecter" : mode === "up" ? "Créer mon compte" : "Envoyer le lien"}
-        </Button>
-        {mode === "in" && (
-          <button type="button" className="w-full text-sm underline" onClick={() => { setMode("reset"); setMsg(""); }}>
-            Mot de passe oublié ?
-          </button>
-        )}
-        <button
-          type="button"
-          className="w-full text-sm underline"
-          onClick={() => { setMode(mode === "up" ? "in" : "up"); setMsg(""); }}
-        >
-          {mode === "up" ? "Déjà inscrit ? Connectez-vous" : mode === "reset" ? "Retour à la connexion" : "Pas de compte ? Inscrivez-vous"}
-        </button>
-        {mode === "reset" && <p className="text-center text-xs text-muted-foreground"><Link to="/connexion" className="underline">Revenir à la page de connexion</Link></p>}
-      </form>
-    </SiteLayout>
-  );
+  return <SiteLayout>
+    <PageTitre titre="Connexion" sous="Accédez à votre espace personnel ou à votre espace de gestion." />
+    <form onSubmit={envoyer} className="container max-w-md space-y-4 py-12">
+      <div className="space-y-1"><label htmlFor="email" className="text-sm font-medium">Adresse e-mail</label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+      {mode === "in" && <div className="space-y-1"><label htmlFor="password" className="text-sm font-medium">Mot de passe</label><Input id="password" type="password" autoComplete="current-password" required value={mdp} onChange={(e) => setMdp(e.target.value)} /></div>}
+      {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
+      <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>{busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le lien" : "Se connecter"}</Button>
+      <div className="flex items-center justify-between text-sm">
+        <button type="button" className="text-primary underline" onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}>{mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}</button>
+        <Link to="/adhesion" className="text-primary underline">Demander une adhésion</Link>
+      </div>
+    </form>
+  </SiteLayout>;
 }

@@ -342,3 +342,26 @@ Prochaine action :
 Commence par lire `AGENTS.md`, puis `IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md` en entier. Inspecte ensuite le code et les services connectés : l’état du dépôt et des environnements prime sur les déclarations précédentes.
 
 Ne demande pas à l’utilisateur de répéter les informations déjà consignées. Ne te limite pas à produire un audit ou un plan : exécute les phases, dans l’ordre, directement sur `main`, avec preuves et tests. Si un accès manque, demande uniquement l’élément précis qui bloque. Ne contourne jamais la sécurité. Mets à jour cette feuille de route à chaque étape et livre uniquement lorsque les critères de réception sont satisfaits.
+
+## 12. Exécution réelle — 14 décembre 2026
+
+### Réalisé et vérifié
+- Neon Auth et Neon Data API sont raccordés au code via le SDK officiel @neon/neon-js et son adaptateur compatible avec l’API Supabase. Le service Supabase lui-même n’est plus utilisé par le frontend.
+- Le contournement d’authentification en l’absence de backend a été supprimé. Les anciens bandeaux de mode interface ont été retirés des layouts et les espaces Espace/Gestion utilisent les requêtes Neon.
+- Neon Object Storage : buckets privés pieces-deces et pieces-adhesion disponibles. La fonction Neon garrotapi est déployée sur la branche de production. Le test de santé confirme le stockage disponible. Un téléversement réel de test dans pieces-adhesion a retourné HTTP 200 ; l’objet de test a ensuite été supprimé.
+- Le formulaire public d’adhésion appelle la RPC sécurisée public.creer_adhesion_publique, avec enregistrement des informations, membres et métadonnées des pièces. Le schéma autorise user_id nul pour les demandes publiques. Les rôles anonymous et authenticated ont uniquement le droit d’exécuter cette fonction ; les tables ne sont pas ouvertes en écriture publique.
+- La RPC a été testée avec un dossier d’essai valide, puis le dossier et son membre ont été supprimés. Les compteurs de dossiers, membres et documents sont revenus à zéro.
+- Le service de stockage génère des URL S3 signées de courte durée. Les accès privés aux dossiers passent par la Data API avec le jeton Neon Auth et ses politiques RLS.
+- legarrot.ci est maintenant rattaché au projet Vercel ; www.legarrot.ci redirige vers le domaine principal en 308.
+- Le paramètre Vercel d’installation est bun install --no-save, car le lockfile du dépôt n’a pas encore été régénéré. Il faudra le régénérer avec Bun avant de rétablir une installation figée.
+- Vérifications locales : lint sans erreur (8 avertissements Fast Refresh préexistants), 15 tests réussis, build Vite réussi.
+
+### Points encore bloquants avant livraison de production
+- Kkiapay : les variables serveur KKIAPAY_PUBLIC_KEY, KKIAPAY_PRIVATE_KEY et KKIAPAY_SECRET ne sont pas disponibles. La fonction indique donc payments:false et la vérification /kkiapay/verify renvoie volontairement 503. Ne jamais simuler un paiement.
+- Notifications SMS/WhatsApp : les clés des fournisseurs (Senndo/Brevo/Resend selon le choix) ne sont pas disponibles. Les envois réels et les relances planifiées restent à terminer.
+- Le compte Super Administrateur possède une entrée credential dans Neon Auth, mais la connexion réelle n’a pas été testée. Ne pas tenter de lire ou modifier directement le hash du mot de passe ; utiliser le flux officiel de réinitialisation.
+- Le test d’accès privé au stockage avec une session utilisateur authentifiée reste à effectuer.
+- Le code applicatif modifié dans l’environnement de travail doit être commité sur main en un seul commit, puis déployé seulement après réception des clés Kkiapay et vérification des parcours restants.
+
+### Environnement de travail temporaire
+Les modifications applicatives sont préparées dans le sandbox Vercel persistant agricapital-crm-audit, dépôt de travail /tmp/garrot-work/repo. Ne pas considérer ces fichiers comme livrés tant que le commit GitHub n’a pas été vérifié.

@@ -7,7 +7,6 @@ import { FORMULES, formatFCFA, carenceMensuelle, plafondPret, type Formule } fro
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ErreurMetier, type TypePaiement } from "@/lib/store";
 import { payer } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
-import { backendConfigured } from "@/integrations/supabase/client";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
@@ -16,30 +15,7 @@ export default function Espace() {
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
-  if (!backendConfigured) return (
-    <SiteLayout>
-      <PageTitre titre="Espace Membre" sous="Votre espace personnel pour suivre votre adhésion, vos cotisations et vos demandes." />
-      <div className="container space-y-6 py-8">
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Mode interface : aucun dossier personnel n’est encore chargé. Les données et l’authentification seront activées après raccordement de la base.</div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[
-            ["Mon adhésion", "Retrouvez votre numéro, votre formule, le statut de validation et les informations du tuteur."],
-            ["Personnes couvertes", "Consultez les fiches d’identité, les pièces justificatives et les personnes rattachées à votre dossier."],
-            ["Cotisations et carences", "Suivez les mensualités, les paiements reçus, les retards éventuels et la période de carence."],
-            ["Mes prestations", "Consultez les droits à l’assistance, les dossiers décès et leur état de traitement."],
-            ["Prêts", "Déposez une demande, consultez la décision du bureau et suivez les remboursements."],
-            ["Notifications", "Recevez les décisions du bureau, les appels de reconstitution et les rappels qui vous concernent."]
-          ].map(([titre,description]) => <section key={titre} className="rounded-2xl border bg-card p-5"><h2 className="font-bold">{titre}</h2><p className="mt-2 text-sm text-muted-foreground">{description}</p></section>)}
-        </div>
-        <section className="rounded-2xl border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Notifications sur cet appareil</h2><p className="text-sm text-muted-foreground">Autorisez les notifications pour recevoir les informations de la mutuelle.</p></div><Button onClick={async () => { try { const r = await activerNotificationsPush(); setPushMsg(r.message); } catch { setPushMsg("Impossible d'activer les notifications sur cet appareil."); } }}>Activer les notifications push</Button></div>
-          {pushMsg && <p className="mt-3 text-sm" role="status">{pushMsg}</p>}
-        </section>
-        <div className="flex flex-wrap gap-3"><Button asChild className="bg-accent text-accent-foreground"><Link to="/adhesion">Préparer une adhésion</Link></Button><Button asChild variant="outline"><Link to="/connexion">Connexion</Link></Button></div>
-      </div>
-    </SiteLayout>
-  );
-  if (q.isLoading) return <SiteLayout><p className="p-10 text-center">Chargement…</p></SiteLayout>;
+if (q.isLoading) return <SiteLayout><p className="p-10 text-center">Chargement…</p></SiteLayout>;
   if (q.error || !d) return <SiteLayout><p className="p-10 text-center text-destructive">Impossible de charger vos données.</p></SiteLayout>;
   const a = d.adhesions.find((x) => x.userId === user?.id);
   if (!a) return <SiteLayout><PageTitre titre="Espace Membre" /><div className="container py-12 text-center"><p>Aucune adhésion liée à ce compte.</p><Button asChild className="mt-4 bg-accent text-accent-foreground"><Link to="/adhesion">Adhérer</Link></Button></div></SiteLayout>;

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase, backendConfigured } from "@/integrations/supabase/client";
+import { neon, backendConfigured } from "@/integrations/neon/client";
 import { FORMULES, cleIdentite, situationCarences, ageAns, issueDeces, type Formule } from "./mutuelle";
+import { televerserDocument, ouvrirDocument } from "./storage";
 
 export type StatutAdhesion = "attente_paiement" | "active" | "suspendue";
 export interface Membre {
@@ -28,13 +29,13 @@ const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { i
 
 async function charger(): Promise<Data> {
   const [a, m, p, d, pr, rc, rl] = await Promise.all([
-    supabase.from("adhesions").select("*").order("created_at", { ascending: false }),
-    supabase.from("membres").select("*").order("created_at"),
-    supabase.from("paiements").select("*").order("created_at", { ascending: false }),
-    supabase.from("dossiers").select("*").order("created_at", { ascending: false }),
-    supabase.from("prets").select("*").order("created_at", { ascending: false }),
-    supabase.from("reconstitutions").select("*").order("created_at", { ascending: false }),
-    supabase.from("relances").select("*").order("created_at", { ascending: false }),
+    neon.from("adhesions").select("*").order("created_at", { ascending: false }),
+    neon.from("membres").select("*").order("created_at"),
+    neon.from("paiements").select("*").order("created_at", { ascending: false }),
+    neon.from("dossiers").select("*").order("created_at", { ascending: false }),
+    neon.from("prets").select("*").order("created_at", { ascending: false }),
+    neon.from("reconstitutions").select("*").order("created_at", { ascending: false }),
+    neon.from("relances").select("*").order("created_at", { ascending: false }),
   ]);
   const membres = ok(m).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance, lien: x.lien, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
@@ -46,7 +47,7 @@ async function charger(): Promise<Data> {
     relances: ok(rl).map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at, statut: x.statut })),
   };
 }
-export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: () => backendConfigured ? charger() : Promise.resolve(vide), refetchInterval: backendConfigured ? 60000 : false });
+export const useDataQuery = () => useQuery({ queryKey: ["mutuelle"], queryFn: () => { if (!backendConfigured) throw new Error("Service de données indisponible"); return charger(); }, refetchInterval: 60000 });
 export const useData = () => useDataQuery().data ?? vide;
 export const useRafraichir = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["mutuelle"] }); };
 
@@ -55,7 +56,7 @@ export async function creerAdhesion(a: { nom: string; prenoms: string; telephone
   const cles = a.membres.map((m) => cleIdentite(m.nom, m.prenoms, m.dateNaissance));
   if (new Set(cles).size !== cles.length) throw new ErreurMetier("La même personne ne peut pas être inscrite deux fois.");
   const { membres, ...t } = a;
-  const { data, error } = await supabase.rpc("creer_adhesion", { _tuteur: t, _membres: membres.map((m, i) => ({ ...m, cleIdentite: cles[i] })) });
+  const { data, error } = await neon.rpc("creer_adhesion", { _tuteur: t, _membres: membres.map((m, i) => ({ ...m, cleIdentite: cles[i] })) });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Une des personnes est déjà inscrite à la mutuelle." : error.message);
   if (!data) throw new ErreurMetier("Adhésion non enregistrée.");
   return data;
@@ -90,26 +91,24 @@ export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: 
   const pieces: string[] = [];
   for (const f of p.fichiers) {
     if (f.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type)) throw new ErreurMetier("Pièce acceptée : PDF, JPG, PNG ou WebP, 10 Mo maximum.");
-    const chemin = `${p.adhesionId}/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
-    const { error } = await supabase.storage.from("pieces-deces").upload(chemin, f);
-    if (error) throw new ErreurMetier(error.message);
-    pieces.push(chemin);
+    const key = await televerserDocument(p.adhesionId, "pieces-deces", f);
+    pieces.push(key);
   }
-  ok(await supabase.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }));
+  ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }));
 }
-export async function ouvrirPiece(chemin: string) {
-  const { data } = await supabase.storage.from("pieces-deces").createSignedUrl(chemin, 300);
-  if (data) window.open(data.signedUrl, "_blank");
+export async function ouvrirPiece(chemin: string, adhesionId?: string) {
+  if (!adhesionId) throw new ErreurMetier("Dossier introuvable.");
+  await ouvrirDocument(adhesionId, "pieces-deces", chemin);
 }
 export async function avancerDossier(x: Dossier, etape: EtapeDossier, note = "") {
-  ok(await supabase.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id));
+  ok(await neon.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id));
 }
 /** Remplacement du défunt : pas de nouvelle adhésion, carences à zéro. */
 export async function remplacerMembre(adhesionId: string, ancienId: string, n: NouveauMembre) {
-  const { error } = await supabase.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
+  const { error } = await neon.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Cette personne est déjà inscrite à la mutuelle." : error.message);
 }
-export const lancerReconstitution = async (dossierId: string, montant: number) => { ok(await supabase.from("reconstitutions").insert({ dossier_id: dossierId, montant_par_adherent: montant })); };
-export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await supabase.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif })); };
-export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await supabase.from("prets").update({ statut }).eq("id", id)); };
-export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await supabase.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif })); };
+export const lancerReconstitution = async (dossierId: string, montant: number) => { ok(await neon.from("reconstitutions").insert({ dossier_id: dossierId, montant_par_adherent: montant })); };
+export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await neon.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif })); };
+export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await neon.from("prets").update({ statut }).eq("id", id)); };
+export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await neon.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif })); };

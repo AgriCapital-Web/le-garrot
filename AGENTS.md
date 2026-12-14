@@ -50,11 +50,19 @@
 - Ne jamais fabriquer un paiement ou un solde.
 - Les opérations sensibles doivent être atomiques et autorisées selon le rôle.
 
-## Mode interface
-- Tant que la base n’est pas raccordée, les écrans peuvent être parcourus en mode interface.
-- Les formulaires ne doivent pas prétendre transmettre ou enregistrer un dossier.
-- Aucun secret ou endpoint de plateforme intermédiaire ne doit être intégré au dépôt.
-- Les variables de raccordement sont listées dans `.env.example`.
+## Fonctionnement applicatif
+- Aucun écran métier ne doit fonctionner en simulation ou avec des données fictives.
+- Toutes les données métier proviennent de Neon.
+- Toute route protégée exige une session Neon Auth valide ; aucun contournement n’est autorisé lorsque le backend est indisponible.
+- Les formulaires doivent confirmer l’enregistrement uniquement après réponse positive du backend.
+- Les documents personnels sont conservés dans les buckets privés Neon Object Storage.
+- Aucun secret ou endpoint privé ne doit être intégré au dépôt. Les variables nécessaires sont documentées dans `.env.example`.
+
+## Architecture de production
+- Authentification et données : Neon Auth + Neon Data API via le SDK officiel `@neon/neon-js`.
+- Fonctions serveur : Neon Functions ; stockage : Neon Object Storage privé.
+- Paiements : Kkiapay, validation côté serveur obligatoire.
+- Le répertoire `IKOFFI_Dev/archive/` contient des migrations historiques non exécutables ; la source de migration courante est `drizzle/migrations/`.
 
 ## Méthode de travail
 - Branche de référence : `main`.

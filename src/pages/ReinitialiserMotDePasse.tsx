@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
 
 export default function ReinitialiserMotDePasse() {
@@ -28,7 +28,7 @@ export default function ReinitialiserMotDePasse() {
 
     setBusy(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: mdp });
+      const { error } = await neon.auth.updateUser({ password: mdp });
       if (error) throw error;
       navigate("/espace", { replace: true });
     } catch (error) {

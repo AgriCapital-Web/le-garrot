@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 import { useAuth } from "@/lib/auth";
-import { supabase, backendConfigured } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 
 const liens = [
   { to: "/", label: "Accueil" },
@@ -25,9 +25,9 @@ export function SiteHeader() {
           {liens.map((l) => <NavLink key={l.to} to={l.to} end className={cls}>{l.label}</NavLink>)}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
-          {(estBureau || !backendConfigured) && <Button asChild variant="ghost"><NavLink to="/gestion">Bureau</NavLink></Button>}
+          {estBureau && <Button asChild variant="ghost"><NavLink to="/gestion">Bureau</NavLink></Button>}
           <Button asChild variant="ghost"><NavLink to="/espace">Espace Membre</NavLink></Button>
-          {user && <Button variant="outline" onClick={() => supabase.auth.signOut()}>Déconnexion</Button>}
+          {user && <Button variant="outline" onClick={() => neon.auth.signOut()}>Déconnexion</Button>}
           <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90"><Link to="/adhesion">Adhérer</Link></Button>
         </div>
         <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
@@ -36,8 +36,8 @@ export function SiteHeader() {
         <div className="container flex flex-col gap-3 pb-5 lg:hidden">
           {liens.map((l) => <NavLink key={l.to} to={l.to} end onClick={() => setOpen(false)} className={(p) => `font-semibold ${cls(p)}`}>{l.label}</NavLink>)}
           <Button asChild variant="outline"><Link to="/espace">Espace Membre</Link></Button>
-          {(estBureau || !backendConfigured) && <Button asChild variant="outline"><Link to="/gestion">Bureau</Link></Button>}
-          {user && <Button variant="ghost" onClick={() => supabase.auth.signOut()}>Déconnexion</Button>}
+          {estBureau && <Button asChild variant="outline"><Link to="/gestion">Bureau</Link></Button>}
+          {user && <Button variant="ghost" onClick={() => neon.auth.signOut()}>Déconnexion</Button>}
           <Button asChild className="bg-accent text-accent-foreground"><Link to="/adhesion">Adhérer</Link></Button>
         </div>
       )}

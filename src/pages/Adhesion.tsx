@@ -5,10 +5,12 @@ import { Label } from "@/components/ui/label";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
+import { neon } from "@/integrations/neon/client";
+import { televerserDocumentPublic } from "@/lib/storage";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
 type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
-type PersonneCouverte = { id: number; nomComplet: string; identite: Identite };
+type PersonneCouverte = { id: number; nomComplet: string; dateNaissance: string; identite: Identite };
 type Tuteur = {
   nom: string; prenoms: string; adresse: string; email: string;
   whatsapp: string; secondaire: string; photo: File | null; identite: Identite;
@@ -121,10 +123,12 @@ export default function Adhesion() {
   const [formule, setFormule] = useState<Formule>("individuelle");
   const [etape, setEtape] = useState(1);
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
-  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", identite: identiteVide() }]);
+  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", dateNaissance: "", identite: identiteVide() }]);
   const [ayantDroit, setAyantDroit] = useState<AyantDroit>(ayantDroitVide);
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
+  const [reference, setReference] = useState("");
+  const [envoi, setEnvoi] = useState(false);
   const nombre = FORMULES[formule].personnes;
   const adhesion = FORMULES[formule].montant;
   const carences = FORMULES[formule].carences;
@@ -155,7 +159,7 @@ export default function Adhesion() {
         return false;
       }
     }
-    if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.identite.recto || !p.identite.numeroPiece.trim() || (p.identite.typePiece !== "passeport" && !p.identite.verso)))) {
+    if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.dateNaissance || new Date(p.dateNaissance) > new Date() || !p.identite.recto || !p.identite.numeroPiece.trim() || (p.identite.typePiece !== "passeport" && !p.identite.verso)))) {
       setMessage("Chaque personne couverte doit avoir son nom complet, sa pièce et son numéro.");
       return false;
     }
@@ -167,11 +171,47 @@ export default function Adhesion() {
     return true;
   };
   const suivant = () => { if (validerEtape()) setEtape((n) => Math.min(4, n + 1)); };
-  const preparerDossier = (e: FormEvent) => {
+  const preparerDossier = async (e: FormEvent) => {
     e.preventDefault();
     if (!validerEtape()) return;
-    setPrepare(true);
-    setMessage("Votre dossier est préparé dans cette interface. Il ne sera transmis au bureau qu'après le raccordement de la base de données.");
+    setEnvoi(true); setMessage("");
+    try {
+      const adhesionId = crypto.randomUUID();
+      const { photo, identite, ...tuteurInfos } = tuteur;
+      const payload = {
+        formule,
+        tuteur: { ...tuteurInfos, formule, identite: { typePiece: identite.typePiece, numeroPiece: identite.numeroPiece } },
+        personnes: personnes.map(({ identite: piece, ...personne }) => ({ ...personne, identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece } })),
+        ayantDroit,
+      };
+      const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
+      const ajouter = async (file: File | null, memberIndex: number | null, type: string) => {
+        if (!file) return;
+        const key = await televerserDocumentPublic(adhesionId, file);
+        documents.push({ memberIndex, type, key, fileName: file.name, contentType: file.type });
+      };
+      await ajouter(photo, null, "photo_tuteur");
+      await ajouter(identite.recto, null, "identite_tuteur_recto");
+      await ajouter(identite.verso, null, "identite_tuteur_verso");
+      for (let i = 0; i < personnes.length; i++) {
+        await ajouter(personnes[i].identite.recto, i, "identite_membre_recto");
+        await ajouter(personnes[i].identite.verso, i, "identite_membre_verso");
+      }
+      const { data, error } = await neon.rpc("creer_adhesion_publique", {
+        _id: adhesionId,
+        _tuteur: payload.tuteur,
+        _membres: payload.personnes,
+        _ayant_droit: payload.ayantDroit,
+        _documents: documents,
+      });
+      if (error) throw error;
+      const result = data as { numero?: string };
+      setReference(result.numero ?? "");
+      setPrepare(true);
+      setMessage("Votre demande a été enregistrée et transmise au bureau.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
+    } finally { setEnvoi(false); }
   };
 
   return (
@@ -220,10 +260,11 @@ export default function Adhesion() {
                 <details key={p.id} open={i === 0} className="space-y-3 rounded-xl border p-4">
                   <summary className="cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
                   <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: e.target.value })} placeholder="Nom et prénoms" /></div>
+                  <div className="space-y-1"><Label htmlFor={ "naissance-" + p.id }>Date de naissance *</Label><Input id={ "naissance-" + p.id } type="date" required max={new Date().toISOString().slice(0, 10)} value={p.dateNaissance} onChange={(e) => modifierPersonne(i, { dateNaissance: e.target.value })} /></div>
                   <PieceIdentite prefix={`personne-${p.id}`} value={p.identite} onChange={(identite) => modifierIdentitePersonne(i, identite)} />
                 </details>
               ))}
-              {personnes.length < nombre && <Button type="button" variant="outline" onClick={() => setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", identite: identiteVide() }])}>Ajouter une personne couverte</Button>}
+              {personnes.length < nombre && <Button type="button" variant="outline" onClick={() => setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", dateNaissance: "", identite: identiteVide() }])}>Ajouter une personne couverte</Button>}
               <p className="text-xs text-muted-foreground">{personnes.length} fiche(s) sur {nombre} autorisée(s) par la formule. La deuxième personne est intégrée à la même adhésion duo.</p>
             </Bloc>}
 
@@ -251,13 +292,13 @@ export default function Adhesion() {
 
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <b>Dossier préparé.</b> La transmission au bureau, la validation et le paiement seront activés après connexion de la base de données. Aucun document n'a été envoyé ni enregistré.
+              <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis au bureau pour examen.
             </div>}
             <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
               {etape < 4
                 ? <Button type="button" onClick={suivant} className="bg-accent text-accent-foreground">Continuer</Button>
-                : <Button type="submit" disabled={prepare} className="bg-accent text-accent-foreground">Préparer le dossier</Button>}
+                : <Button type="submit" disabled={prepare || envoi} className="bg-accent text-accent-foreground">{envoi ? "Transmission…" : "Transmettre la demande"}</Button>}
             </div>
           </form>
 

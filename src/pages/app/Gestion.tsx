@@ -4,9 +4,8 @@ import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, lancerReconstitution, majPret, noterRelance, ouvrirPiece, remplacerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
-import { backendConfigured } from "@/integrations/supabase/client";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
 
 export default function Gestion() {
@@ -14,47 +13,7 @@ export default function Gestion() {
   const [recon, setRecon] = useState(2000); const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const d = q.data;
-  if (!backendConfigured) return (
-    <SiteLayout>
-      <PageTitre titre="Espace bureau" sous="Pilotage des adhésions, contrôles, décisions, prestations et communications." />
-      <div className="container space-y-6 py-8">
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Mode interface : les écrans et les règles de traitement sont préparés. Aucun dossier, rôle ou message n'est enregistré tant que la base n'est pas raccordée.</div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            ["Demandes reçues","Dossiers à examiner"],
-            ["En vérification","Pièces et identités à contrôler"],
-            ["À compléter","Dossiers retournés au demandeur"],
-            ["Décisions rendues","Adhésions validées ou refusées"]
-          ].map(([titre,detail]) => <section key={titre} className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">{titre}</p><p className="mt-2 text-2xl font-extrabold">—</p><p className="text-xs text-muted-foreground">{detail}</p></section>)}
-        </div>
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="text-lg font-bold">Validation des demandes d'adhésion</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Chaque demande présente les coordonnées du tuteur, les pièces des personnes couvertes et les informations de l'ayant droit.</p>
-          <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Dossier</th><th className="p-2">Formule</th><th className="p-2">Pièces</th><th className="p-2">État</th><th className="p-2">Décision</th></tr></thead><tbody><tr><td colSpan={5} className="p-6 text-center text-muted-foreground">Les demandes déposées apparaîtront ici après connexion de la base.</td></tr></tbody></table></div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-4">{["Reçue","Vérification","À compléter","Validée / Refusée"].map((s,i)=><div key={s} className="rounded-lg bg-muted p-3 text-center text-xs font-semibold"><span className="block text-lg">{i+1}</span>{s}</div>)}</div>
-        </section>
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="text-lg font-bold">Rôles et périmètres d'accès</h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-xl border p-4"><h3 className="font-bold">Adhérent</h3><p className="mt-2 text-sm text-muted-foreground">Accès à son dossier, ses personnes couvertes, paiements, carences, demandes et notifications personnelles.</p></div>
-            <div className="rounded-xl border p-4"><h3 className="font-bold">Bureau</h3><p className="mt-2 text-sm text-muted-foreground">Examen des adhésions, contrôle des pièces, dossiers décès, prêts, reconstitutions et relances.</p></div>
-            <div className="rounded-xl border p-4"><h3 className="font-bold">Administrateur</h3><p className="mt-2 text-sm text-muted-foreground">Tous les droits du bureau, gestion des comptes, attribution des rôles et paramètres de la plateforme.</p></div>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">Les droits seront imposés par le serveur et les politiques de sécurité de la base, pas uniquement par l'affichage des menus.</p>
-        </section>
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="text-lg font-bold">Canaux de notification préparés</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {Object.values(FOURNISSEURS_NOTIFICATIONS).map((f) => <div key={f.nom} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-semibold">{f.nom}</p><p className="text-xs text-muted-foreground">{f.statut === "interface_prete" ? "Interface disponible" : "Configuration et clés à recevoir"}</p></div><span className="rounded-full bg-muted px-2 py-1 text-xs">En attente</span></div>)}
-          </div>
-          <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{REGLES_NOTIFICATION.map((r) => <li key={r}>{r}</li>)}</ul>
-        </section>
-        <section className="rounded-2xl border bg-card p-5"><h2 className="font-bold">Suivi des opérations</h2><p className="mt-2 text-sm text-muted-foreground">Les tableaux des paiements, dossiers décès, prêts, reconstitutions et relances seront alimentés dès le raccordement des données.</p></section>
-      </div>
-    </SiteLayout>
-  );
-
-  if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
+if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de chargement." : "Chargement…"}</p></SiteLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
@@ -93,7 +52,7 @@ export default function Gestion() {
         </section>
         <section className={carte}><h2 className="text-xl font-bold">Adhérents</h2>
           {d.adhesions.map((a) => <p key={a.id}>{a.numero} · {a.prenoms} {a.nom} · {a.telephone} · {a.statut}</p>)}
-          {estAdmin && <div className="flex gap-2 border-t pt-3"><Input placeholder="E-mail d'un membre du bureau" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => act(async () => { const { error } = await supabase.rpc("attribuer_role", { _email: email, _role: "bureau" }); if (error) throw error; })}>Donner l'accès bureau</Button></div>}
+          {estAdmin && <div className="flex gap-2 border-t pt-3"><Input placeholder="E-mail d'un membre du bureau" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => act(async () => { const { error } = await neon.rpc("attribuer_role", { _email: email, _role: "bureau" }); if (error) throw error; })}>Donner l'accès bureau</Button></div>}
         </section>
       </div></SiteLayout>);
 }

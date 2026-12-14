@@ -14,6 +14,6 @@ export async function activerNotificationsPush(): Promise<EtatPush> {
     pretServeur: Boolean(import.meta.env.VITE_VAPID_PUBLIC_KEY),
     message: import.meta.env.VITE_VAPID_PUBLIC_KEY
       ? "Le navigateur est autorisé. L'enregistrement de l'abonnement sera finalisé avec le serveur."
-      : "Le navigateur est autorisé. La clé publique push et le raccordement serveur restent à configurer.",
+      : "Les notifications push ne sont pas activées pour le moment.",
   };
 }
