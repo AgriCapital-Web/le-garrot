@@ -102,7 +102,7 @@ function PieceIdentite({ value, onChange, prefix }: {
       {value.recto && (
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-numero`}>Numéro de pièce *</Label>
-          <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro détecté ou à saisir" onChange={(e) => onChange({ ...value, numeroPiece: e.target.value })} />
+          <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro de pièce" onChange={(e) => onChange({ ...value, numeroPiece: e.target.value })} />
           
         </div>
       )}
