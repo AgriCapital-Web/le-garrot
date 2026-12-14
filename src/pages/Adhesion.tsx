@@ -253,7 +253,7 @@ export default function Adhesion() {
           ))}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
           <form onSubmit={preparerDossier} className="space-y-5">
             {etape === 1 && <>
               <Bloc titre="Coordonnées du tuteur" >
@@ -266,7 +266,7 @@ export default function Adhesion() {
                     <Button type="button" size="sm" variant={tuteur.residenceType === "ci" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "ci", paysResidence: "Côte d’Ivoire" })}>Côte d’Ivoire</Button>
                     <Button type="button" size="sm" variant={tuteur.residenceType === "diaspora" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "diaspora", departement: "", paysResidence: "" })}>Diaspora</Button>
                   </div></div>
-                  {tuteur.residenceType === "ci" ? <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-departement">Département *</Label><select id="tuteur-departement" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.departement} onChange={(e) => modifierTuteur({ departement: e.target.value })}><option value="">Sélectionner un département</option>{DEPARTEMENTS_CI.map((d) => <option key={d} value={d}>{d}</option>)}</select></div> : <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-pays">Pays de résidence *</Label><select id="tuteur-pays" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.paysResidence} onChange={(e) => modifierTuteur({ paysResidence: e.target.value })}><option value="">Sélectionner un pays</option>{PAYS_INDICATIFS.filter((p) => p.code !== "CI").map((p) => <option key={p.code} value={p.nom}>{p.nom}</option>)}</select></div>
+                  {tuteur.residenceType === "ci" ? <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-departement">Département *</Label><select id="tuteur-departement" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.departement} onChange={(e) => modifierTuteur({ departement: e.target.value })}><option value="">Sélectionner un département</option>{DEPARTEMENTS_CI.map((d) => <option key={d} value={d}>{d}</option>)}</select></div> : <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-pays">Pays de résidence *</Label><select id="tuteur-pays" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.paysResidence} onChange={(e) => modifierTuteur({ paysResidence: e.target.value })}><option value="">Sélectionner un pays</option>{PAYS_INDICATIFS.filter((p) => p.code !== "CI").map((p) => <option key={p.code} value={p.nom}>{p.nom}</option>)}</select></div>}
                   <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
                   <div className="sm:col-span-2"><Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => modifierTuteur({ secondaire })} /></div>
                 </div>
