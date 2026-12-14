@@ -62,7 +62,7 @@ export default function handler(req, res) {
   const pathname = requestedPath.startsWith("/") ? requestedPath.split("?")[0] : "/";
   const page = PAGES[pathname] || PAGES["/"];
   const isPrivate = PRIVATE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
-  const image = origin + "/og-image-20261214.jpg";
+  const image = origin + "/og-image-share-v3.jpg";
   const canonical = origin + pathname;
   const htmlPath = path.join(process.cwd(), "dist", "index.html");
 
