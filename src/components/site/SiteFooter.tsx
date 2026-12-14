@@ -41,6 +41,10 @@ export const SiteFooter = () => (
       </div>
       <div className="flex flex-col gap-2">
         <p className="font-display font-semibold text-accent">Accès</p>
+        <Link to="/notre-mutuelle">La mutuelle</Link>
+        <Link to="/piliers">Prestations</Link>
+        <Link to="/fonctionnement">Fonctionnement</Link>
+        <Link to="/faq">Questions fréquentes</Link>
         <Link to="/adhesion">Devenir membre</Link>
         <Link to="/espace">Espace Membre</Link>
         <Link to="/gestion">Espace Bureau</Link>

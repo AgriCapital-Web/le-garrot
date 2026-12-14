@@ -1,8 +1,10 @@
 User-agent: *
 Allow: /
 Disallow: /espace
+Disallow: /espace-membre
 Disallow: /gestion
+Disallow: /bureau
 Disallow: /connexion
 Disallow: /reinitialiser-mot-de-passe
 
-Sitemap: https://legarrot.ci/sitemap.xml
+Sitemap: https://legarrot.agricapital.ci/sitemap.xml
