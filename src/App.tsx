@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Adhesion from "./pages/Adhesion";
+import InscriptionMembre from "./pages/InscriptionMembre";
 import Espace from "./pages/app/Espace";
 import Gestion from "./pages/app/Gestion";
 import Piliers from "./pages/Piliers";
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/connexion" element={<Connexion />} />
             <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
             <Route path="/adhesion" element={<Adhesion />} />
+            <Route path="/inscription-membre" element={<InscriptionMembre />} />
             <Route path="/espace" element={<Protege><Espace /></Protege>} />
             <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="*" element={<NotFound />} />
