@@ -42,3 +42,10 @@ export async function televerserDocumentPublic(adhesionId: string, file: File) {
   if (!upload.ok) throw new Error("Le téléversement d’une pièce a échoué.");
   return result.key;
 }
+
+export async function telechargerDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", key: string): Promise<Blob> {
+  const signed = await signedRequest({ adhesionId, bucket, operation: "download", key });
+  const response = await fetch(signed.url!);
+  if (!response.ok) throw new Error("Impossible de récupérer la photo de l’adhérent.");
+  return response.blob();
+}

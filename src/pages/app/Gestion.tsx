@@ -5,8 +5,8 @@ import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, lancerReconstitution, majPret, noterRelance, ouvrirPiece, remplacerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 import { neon } from "@/integrations/neon/client";
-import { genererFicheAdhesionPdf } from "@/lib/adhesionPdf";
-import { televerserDocument } from "@/lib/storage";
+import { genererFicheAdhesionPdf, blobVersDataUrl } from "@/lib/adhesionPdf";
+import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
 
@@ -24,8 +24,13 @@ if (!d) return <SiteLayout><p className="p-10 text-center">{q.error ? "Erreur de
     let objectKey: string | null = null;
     let fileName: string | null = null;
     if (decision === "valide") {
+      const { data: photoDocument, error: photoError } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", a.id).eq("document_type", "photo_tuteur").maybeSingle();
+      if (photoError) throw photoError;
+      if (!photoDocument?.object_key) throw new Error("La photo de l’adhérent est introuvable dans le dossier.");
+      const photoBlob = await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key);
+      const photoDataUrl = await blobVersDataUrl(photoBlob);
       const pdf = await genererFicheAdhesionPdf({
-        numero: a.numero, formule: a.formule, statut: "valide",
+        numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl,
         dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
         tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece },
         membres: a.membres.map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), dateNaissance: m.dateNaissance, typePiece: m.typePiece, numeroPiece: m.numeroPiece })),

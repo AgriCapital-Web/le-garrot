@@ -7,7 +7,7 @@ import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
-import { genererFicheAdhesionPdf } from "@/lib/adhesionPdf";
+import { genererFicheAdhesionPdf, blobVersDataUrl } from "@/lib/adhesionPdf";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
 type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
@@ -210,7 +210,7 @@ export default function Adhesion() {
       const result = data as { numero?: string };
       const numero = result.numero ?? "";
       const fiche = await genererFicheAdhesionPdf({
-        numero, formule: FORMULES[formule].label, statut: "en_attente",
+        numero, formule: FORMULES[formule].label, statut: "en_attente", photoDataUrl: await blobVersDataUrl(photo),
         dateDemande: new Date().toLocaleDateString("fr-FR"),
         tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece },
         membres: payload.personnes.map((p) => ({ nomComplet: p.nomComplet, dateNaissance: p.dateNaissance, typePiece: p.identite.typePiece, numeroPiece: p.identite.numeroPiece })),
