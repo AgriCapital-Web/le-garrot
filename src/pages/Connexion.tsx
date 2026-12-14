@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
 import { neon, backendConfigured } from "@/integrations/neon/client";
+import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 
 const ROUTES_AUTORISEES = ["/espace", "/adhesion", "/gestion"];
@@ -12,12 +13,13 @@ const EMAIL_SUPER_ADMIN = "innocentkoffi1@gmail.com";
 export default function Connexion() {
   const { user } = useAuth();
   const [sp] = useSearchParams();
+  const navigate = useNavigate();
   const demandeSuite = sp.get("suite") ?? "/espace";
   const suite = ROUTES_AUTORISEES.includes(demandeSuite) ? demandeSuite : "/espace";
   const [mode, setMode] = useState<"in" | "reset">("in");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(sp.get("reset") === "success" ? "Votre mot de passe a été modifié. Vous pouvez vous connecter." : "");
   const [busy, setBusy] = useState(false);
 
   if (user) return <Navigate to={suite} replace />;
@@ -36,11 +38,10 @@ export default function Connexion() {
         if (!adresseCompte.includes("@")) {
           throw new Error("Saisissez l’adresse e-mail du compte ou l’identifiant super administrateur.");
         }
-        const { error } = await neon.auth.resetPasswordForEmail(adresseCompte, {
-          redirectTo: window.location.origin + "/reinitialiser-mot-de-passe",
-        });
+        if (!resetAuth) throw new Error("Service de récupération indisponible.");
+        const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresseCompte });
         if (error) throw error;
-        setMsg("Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé.");
+        navigate("/reinitialiser-mot-de-passe?email=" + encodeURIComponent(adresseCompte));
       } else {
         const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
         if (error) throw error;
@@ -84,7 +85,7 @@ export default function Connexion() {
         )}
         {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
         <Button type="submit" className="w-full" disabled={busy || !backendConfigured}>
-          {busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le lien" : "Se connecter"}
+          {busy ? "Veuillez patienter…" : mode === "reset" ? "Envoyer le code" : "Se connecter"}
         </Button>
         <div className="flex items-center justify-between text-sm">
           <button
