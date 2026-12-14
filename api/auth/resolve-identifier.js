@@ -68,7 +68,7 @@ export default async function handler(req, res) {
     }
 
     const query = "SELECT u.email FROM public.user_profiles p " +
-      "JOIN neon_auth.\\"user\\" u ON u.id = p.user_id " +
+      'JOIN neon_auth."user" u ON u.id = p.user_id ' +
       "WHERE lower(p.username) = $1 LIMIT 1";
     const [account] = await sql.unsafe(query, [identifier]);
     if (!account?.email) {
