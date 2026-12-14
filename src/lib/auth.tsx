@@ -45,6 +45,6 @@ export function Protege({ children, bureau = false }: { children: ReactNode; bur
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
   if (!user) return <Navigate to={"/connexion?suite=" + encodeURIComponent(loc.pathname)} replace />;
   if (forcePasswordChange && loc.pathname !== "/reinitialiser-mot-de-passe") return <Navigate to="/reinitialiser-mot-de-passe" replace />;
-  if (bureau && !estBureau) return <Navigate to="/espace" replace />;
+  if (bureau && !estBureau) return <Navigate to="/me" replace />;
   return <>{children}</>;
 }
