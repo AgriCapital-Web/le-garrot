@@ -20,6 +20,27 @@ export default function ReinitialiserMotDePasse() {
   const [busy, setBusy] = useState(false);
   const modeOtp = Boolean(params.get("email"));
 
+  const demanderCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg("");
+    const adresse = email.trim().toLowerCase();
+    if (!adresse.includes("@")) {
+      setMsg("Saisissez une adresse e-mail valide.");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (!backendConfigured || !resetAuth) throw new Error("Service d’authentification indisponible.");
+      const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresse });
+      if (error) throw error;
+      navigate("/reinitialiser-mot-de-passe?email=" + encodeURIComponent(adresse), { replace: true });
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "L’envoi du code a échoué. Réessayez.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const enregistrer = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg("");
@@ -36,7 +57,7 @@ export default function ReinitialiserMotDePasse() {
       setMsg("Saisissez votre mot de passe actuel.");
       return;
     }
-    if (modeOtp && !/^\d{6}$/.test(otp.trim())) {
+    if (modeOtp && !/^\\d{6}$/.test(otp.trim())) {
       setMsg("Saisissez le code à 6 chiffres reçu par e-mail.");
       return;
     }
@@ -106,68 +127,36 @@ export default function ReinitialiserMotDePasse() {
             <>
               <div className="space-y-1">
                 <label htmlFor="reset-email" className="text-sm font-medium">Adresse e-mail</label>
-                <Input
-                  id="reset-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+                <Input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-1">
                 <label htmlFor="reset-otp" className="text-sm font-medium">Code de vérification</label>
-                <Input
-                  id="reset-otp"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  required
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="Code à 6 chiffres"
-                />
+                <Input id="reset-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\\D/g, "").slice(0, 6))} placeholder="Code à 6 chiffres" />
               </div>
             </>
           ) : (
-            <Input
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="Mot de passe actuel"
-              value={ancienMdp}
-              onChange={(e) => setAncienMdp(e.target.value)}
-            />
+            <Input type="password" required autoComplete="current-password" placeholder="Mot de passe actuel" value={ancienMdp} onChange={(e) => setAncienMdp(e.target.value)} />
           )}
-          <Input
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            placeholder="Nouveau mot de passe"
-            value={mdp}
-            onChange={(e) => setMdp(e.target.value)}
-          />
-          <Input
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            placeholder="Confirmer le mot de passe"
-            value={confirmation}
-            onChange={(e) => setConfirmation(e.target.value)}
-          />
+          <Input type="password" required minLength={8} autoComplete="new-password" placeholder="Nouveau mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} />
+          <Input type="password" required minLength={8} autoComplete="new-password" placeholder="Confirmer le mot de passe" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
           {msg && <p role="alert" className="text-sm font-semibold text-destructive">{msg}</p>}
           <Button type="submit" disabled={busy || !backendConfigured} className="w-full bg-accent text-accent-foreground">
             {busy ? "Enregistrement…" : "Enregistrer le nouveau mot de passe"}
           </Button>
         </form>
       ) : (
-        <div className="container max-w-md space-y-4 py-12 text-center">
-          <p>Le code de récupération est absent. Retournez à la connexion pour demander un nouveau code.</p>
-          <Button asChild className="w-full"><Link to="/connexion">Retour à la connexion</Link></Button>
-        </div>
+        <form onSubmit={demanderCode} className="container max-w-md space-y-4 py-12">
+          <p className="text-sm text-muted-foreground">Saisissez l’adresse e-mail du compte pour recevoir un nouveau code de récupération.</p>
+          <div className="space-y-1">
+            <label htmlFor="recovery-email" className="text-sm font-medium">Adresse e-mail</label>
+            <Input id="recovery-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          {msg && <p role="alert" className="text-sm font-semibold text-destructive">{msg}</p>}
+          <Button type="submit" disabled={busy || !backendConfigured} className="w-full">
+            {busy ? "Envoi en cours…" : "Recevoir un code de récupération"}
+          </Button>
+          <div className="text-center text-sm"><Link to="/connexion" className="text-primary underline">Retour à la connexion</Link></div>
+        </form>
       )}
     </SiteLayout>
   );
