@@ -50,3 +50,22 @@ $function$
 ;
 REVOKE ALL ON FUNCTION public.verifier_membre_public(uuid) FROM public;
 GRANT EXECUTE ON FUNCTION public.verifier_membre_public(uuid) TO anonymous, authenticated;
+
+CREATE OR REPLACE FUNCTION public.verifier_membre_public(_membre_id uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT jsonb_build_object('id',m.id,'nom',concat_ws(' ',m.prenoms,m.nom),'numero',a.numero,'telephone',coalesce(nullif(a.whatsapp,''),a.telephone),'adresse',coalesce(nullif(a.adresse,''),a.commune),'photo_key',photo.object_key)
+  FROM public.membres m JOIN public.adhesions a ON a.id=m.adhesion_id
+  LEFT JOIN LATERAL (
+    SELECT object_key FROM public.adhesion_documents
+    WHERE adhesion_id=a.id AND (
+      (membre_id=m.id AND document_type='photo_membre')
+      OR (membre_id IS NULL AND document_type='photo_tuteur')
+    )
+    ORDER BY CASE WHEN membre_id=m.id AND document_type='photo_membre' THEN 0 ELSE 1 END, created_at DESC
+    LIMIT 1
+  ) photo ON true
+  WHERE m.id=_membre_id AND m.statut='actif' AND a.validation_statut='valide'
+  LIMIT 1
+$fn$;
+REVOKE ALL ON FUNCTION public.verifier_membre_public(uuid) FROM public;
+GRANT EXECUTE ON FUNCTION public.verifier_membre_public(uuid) TO anonymous, authenticated;
