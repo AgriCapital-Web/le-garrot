@@ -3,6 +3,9 @@ import { Navigate, useLocation } from "react-router-dom";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
+type PermissionRpcClient = {
+  rpc<T>(name: string, args: Record<string, never>): Promise<{ data: T | null; error: { message: string } | null }>;
+};
 type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean };
 const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
 
