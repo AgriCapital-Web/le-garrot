@@ -10,11 +10,9 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDo
 
 import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
-import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
 import { neon } from "@/integrations/neon/client";
 
-type CompteAdmin = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean };
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
 
 export default function Gestion() {
@@ -31,7 +29,6 @@ export default function Gestion() {
   const [scanOpen, setScanOpen] = useState(false);
   const [rechercheMembre, setRechercheMembre] = useState("");
   const [membreSelectionne, setMembreSelectionne] = useState("");
-  const [comptes, setComptes] = useState<CompteAdmin[]>([]);
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
   const d = q.data;
   useEffect(() => {
@@ -47,7 +44,7 @@ export default function Gestion() {
     };
     void chargerModules();
     return () => { actif = false; };
-  }, [estBureau, estSuperAdmin, q.dataUpdatedAt]);
+  }, [estBureau, q.dataUpdatedAt]);
 if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargement…</p></BureauAppLayout>;
   if (q.error || !d) return <BureauAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace Bureau</h1><p className="mt-3 text-sm text-destructive">Impossible de charger les données du bureau. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></BureauAppLayout>;
   if (modulePermission[activeModule] && !can(modulePermission[activeModule])) return <BureauAppLayout><div className="mx-auto max-w-2xl p-8"><h1 className="text-xl font-bold">Accès non autorisé</h1><p className="mt-2 text-sm text-slate-600">Votre rôle ne permet pas d’accéder à ce module.</p></div></BureauAppLayout>;
