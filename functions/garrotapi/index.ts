@@ -81,6 +81,27 @@ const handler = {
       try{return reply(request,{url:presign("pieces-adhesion",member.photo_key,"GET",180)});}
       catch{return reply(request,{error:"Photo indisponible."},503);}
     }
+    if(request.method==="POST"&&path==="/cron/carence-notifications") {
+      const authUrl=process.env.NEON_AUTH_URL;
+      const dataUrl=process.env.NEON_DATA_API_URL;
+      if(!authUrl||!dataUrl)return reply(request,{error:"Service de notification indisponible."},503);
+      try {
+        const tokenResponse=await fetch(authUrl.replace(/\/$/,"")+"/token/anonymous",{headers:{Accept:"application/json"}});
+        if(!tokenResponse.ok)return reply(request,{error:"Jeton de service indisponible."},503);
+        const tokenData=await tokenResponse.json() as {token?:string};
+        if(!tokenData.token)return reply(request,{error:"Jeton de service invalide."},503);
+        const result=await fetch(dataUrl.replace(/\/$/,"")+"/rpc/preparer_notifications_carence",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+tokenData.token,"Content-Type":"application/json",Accept:"application/json"},
+          body:"{}",
+        });
+        if(!result.ok)return reply(request,{error:"La préparation des notifications a échoué."},503);
+        const count=await result.json();
+        return reply(request,{ok:true,notificationsCreated:count});
+      } catch {
+        return reply(request,{error:"La préparation des notifications a échoué."},503);
+      }
+    }
     if(request.method==="POST"&&path==="/kkiapay/verify")return reply(request,{error:"Le service de paiement n'est pas encore configuré."},503);
     return reply(request,{error:"Route introuvable."},404);
   },
