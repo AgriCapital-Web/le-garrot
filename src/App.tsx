@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Index from "./pages/Index";
 import Adhesion from "./pages/Adhesion";
 import InscriptionMembre from "./pages/InscriptionMembre";
@@ -21,6 +21,11 @@ import Verify from "./pages/Verify";
 import VerifyScan from "./pages/VerifyScan";
 
 const queryClient = new QueryClient();
+
+function LegacyRedirect({ to }: { to: string }) {
+  const location = useLocation();
+  return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -46,26 +51,26 @@ const App = () => (
 
             <Route path="/me" element={<Protege membre><Espace /></Protege>} />
             <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
-            <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />
+            <Route path="/admin" element={<LegacyRedirect to="/team" />} />
 
             <Route path="/verify" element={<VerifyScan />} />
             <Route path="/verify/:memberId" element={<Verify />} />
             <Route path="/verification/:memberId" element={<Verify />} />
 
-            <Route path="/piliers" element={<Navigate to="/services" replace />} />
-            <Route path="/prestations" element={<Navigate to="/services" replace />} />
-            <Route path="/notre-mutuelle" element={<Navigate to="/about" replace />} />
-            <Route path="/fonctionnement" element={<Navigate to="/how" replace />} />
-            <Route path="/simulateur" element={<Navigate to="/sim" replace />} />
-            <Route path="/adhesion" element={<Navigate to="/join" replace />} />
-            <Route path="/inscription-membre" element={<Navigate to="/signup" replace />} />
-            <Route path="/connexion" element={<Navigate to="/login" replace />} />
-            <Route path="/bureau/connexion" element={<Navigate to="/team/login" replace />} />
-            <Route path="/reinitialiser-mot-de-passe" element={<Navigate to="/reset" replace />} />
-            <Route path="/espace" element={<Navigate to="/me" replace />} />
-            <Route path="/espace-membre" element={<Navigate to="/me" replace />} />
-            <Route path="/gestion" element={<Navigate to="/team" replace />} />
-            <Route path="/bureau" element={<Navigate to="/team" replace />} />
+            <Route path="/piliers" element={<LegacyRedirect to="/services" />} />
+            <Route path="/prestations" element={<LegacyRedirect to="/services" />} />
+            <Route path="/notre-mutuelle" element={<LegacyRedirect to="/about" />} />
+            <Route path="/fonctionnement" element={<LegacyRedirect to="/how" />} />
+            <Route path="/simulateur" element={<LegacyRedirect to="/sim" />} />
+            <Route path="/adhesion" element={<LegacyRedirect to="/join" />} />
+            <Route path="/inscription-membre" element={<LegacyRedirect to="/signup" />} />
+            <Route path="/connexion" element={<LegacyRedirect to="/login" />} />
+            <Route path="/bureau/connexion" element={<LegacyRedirect to="/team/login" />} />
+            <Route path="/reinitialiser-mot-de-passe" element={<LegacyRedirect to="/reset" />} />
+            <Route path="/espace" element={<LegacyRedirect to="/me" />} />
+            <Route path="/espace-membre" element={<LegacyRedirect to="/me" />} />
+            <Route path="/gestion" element={<LegacyRedirect to="/team" />} />
+            <Route path="/bureau" element={<LegacyRedirect to="/team" />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
