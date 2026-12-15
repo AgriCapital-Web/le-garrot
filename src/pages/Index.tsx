@@ -5,9 +5,9 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { FORMULES, formatFCFA } from "@/lib/mutuelle";
 
 const prestations = [
-  { icon: HeartHandshake, titre: "Assistance décès", texte: "Un dispositif d’assistance financière encadré par les règles de la mutuelle et lié à l’ancienneté du membre.", image: "/1797287526727.png", alt: "Des proches réunis pour soutenir une famille", lien: "/piliers" },
-  { icon: GraduationCap, titre: "Prêt", texte: "Une possibilité de prêt destinée à accompagner les besoins des membres, selon les conditions et la validation du Bureau.", image: "/1797287501145.png", alt: "Un parent accompagne son enfant dans ses devoirs", lien: "/piliers" },
-  { icon: Users, titre: "Vie communautaire", texte: "Des rencontres et des activités qui entretiennent les liens entre les membres et leurs familles.", image: "/1797287532997.png", alt: "Une réunion de membres de la mutuelle", lien: "/notre-mutuelle" },
+  { icon: HeartHandshake, titre: "Assistance décès", texte: "Un dispositif d’assistance financière encadré par les règles de la mutuelle et lié à l’ancienneté du membre.", image: "/1797287526727.png", alt: "Des proches réunis pour soutenir une famille", lien: "/services" },
+  { icon: GraduationCap, titre: "Prêt", texte: "Une possibilité de prêt destinée à accompagner les besoins des membres, selon les conditions et la validation du Bureau.", image: "/1797287501145.png", alt: "Un parent accompagne son enfant dans ses devoirs", lien: "/services" },
+  { icon: Users, titre: "Vie communautaire", texte: "Des rencontres et des activités qui entretiennent les liens entre les membres et leurs familles.", image: "/1797287532997.png", alt: "Une réunion de membres de la mutuelle", lien: "/about" },
 ];
 
 const tempsForts = [
@@ -35,10 +35,10 @@ export default function Index() {
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="h-12 bg-orange-500 px-6 font-bold text-white hover:bg-orange-600">
-                <Link to="/adhesion">Demander une adhésion <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
+                <Link to="/join">Demander une adhésion <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 border-white/60 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white">
-                <Link to="/notre-mutuelle">Découvrir la mutuelle</Link>
+                <Link to="/about">Découvrir la mutuelle</Link>
               </Button>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-white/85">
@@ -91,7 +91,7 @@ export default function Index() {
         <div className="container">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Nos prestations</p><h2 className="mt-3 text-3xl font-extrabold text-[#10275a] sm:text-4xl">Un cadre d’accompagnement pour les membres.</h2><p className="mt-4 leading-7 text-slate-600">Découvrez les principaux dispositifs prévus par la mutuelle et leurs conditions d’application.</p></div>
-            <Link to="/piliers" className="inline-flex items-center gap-2 font-bold text-[#10275a] hover:text-orange-600">Toutes les prestations <ArrowRight className="h-4 w-4" /></Link>
+            <Link to="/services" className="inline-flex items-center gap-2 font-bold text-[#10275a] hover:text-orange-600">Toutes les prestations <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
             {prestations.map((p) => <article key={p.titre} className="group overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"><div className="overflow-hidden"><img src={p.image} alt={p.alt} className="h-56 w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" /></div><div className="p-6"><span className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-600"><p.icon className="h-5 w-5" /></span><h3 className="mt-4 text-xl font-bold text-[#10275a]">{p.titre}</h3><p className="mt-3 min-h-[84px] text-sm leading-7 text-slate-600">{p.texte}</p><Link to={p.lien} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-orange-600">En savoir plus <ArrowRight className="h-4 w-4" /></Link></div></article>)}
@@ -110,13 +110,13 @@ export default function Index() {
           <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#10275a] sm:text-4xl">Au-delà des prestations, cultiver les liens qui nous unissent.</h2>
           <p className="mt-5 leading-8 text-slate-600">La mutuelle encourage les moments de rencontre et de partage entre les membres et leurs proches. Ces temps de vie collective contribuent à faire grandir l’esprit de solidarité.</p>
           <div className="mt-7 space-y-4">{tempsForts.map((t) => <div key={t.titre} className="flex gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600"><t.icon className="h-5 w-5" /></span><div><p className="font-bold text-[#10275a]">{t.titre}</p><p className="mt-1 text-sm text-slate-600">{t.texte}</p></div></div>)}</div>
-          <Button asChild className="mt-8 bg-[#10275a] hover:bg-[#193b7e]"><Link to="/notre-mutuelle">En savoir plus <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+          <Button asChild className="mt-8 bg-[#10275a] hover:bg-[#193b7e]"><Link to="/about">En savoir plus <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
         </div>
       </section>
 
       <section className="bg-[#10275a] py-20 text-white">
         <div className="container grid items-center gap-10 lg:grid-cols-[1fr_420px]">
-          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. Le Bureau examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/adhesion">Faire une demande <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/contact">Contacter le Bureau</Link></Button></div></div>
+          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. Le Bureau examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/join">Faire une demande <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/contact">Contacter le Bureau</Link></Button></div></div>
           <img src="/1797287460073.png" alt="Une personne prépare son dossier d’adhésion" className="h-72 w-full rounded-2xl object-cover shadow-2xl" loading="lazy" />
         </div>
       </section>
