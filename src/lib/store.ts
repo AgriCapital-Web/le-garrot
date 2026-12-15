@@ -25,7 +25,7 @@ export interface Dossier {
   pieces: string[]; commentaire: string; etape: EtapeDossier; historique: { date: string; etape: EtapeDossier; note: string }[]; createdAt: string;
 }
 export interface Pret { id: string; adhesionId: string; montant: number; mois: number; motif: string; statut: "demande" | "approuve" | "refuse" | "solde"; createdAt: string }
-export interface Reconstitution { id: string; dossierId: string; montantParAdherent: number; createdAt: string }
+export interface Reconstitution { id: string; dossierId: string; adhesionId?: string; montantParAdherent: number; createdAt: string }
 export interface Relance { id: string; adhesionId: string; canal: string; motif: string; date: string; statut: string }
 export interface Data { adhesions: Adhesion[]; paiements: Paiement[]; dossiers: Dossier[]; prets: Pret[]; reconstitutions: Reconstitution[]; relances: Relance[] }
 const vide: Data = { adhesions: [], paiements: [], dossiers: [], prets: [], reconstitutions: [], relances: [] };
@@ -80,7 +80,7 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
     paiements: ok(p, "Lecture des paiements").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
     dossiers: ok(d, "Lecture des dossiers").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
     prets: ok(pr, "Lecture des prêts").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
-    reconstitutions: ok(rc, "Lecture des reconstitutions").map((x) => ({ id: x.id, dossierId: x.dossier_id, montantParAdherent: Number(x.montant_par_adherent), createdAt: x.created_at })),
+    reconstitutions: ok(rc, "Lecture des reconstitutions").map((x) => ({ id: x.id, dossierId: x.dossier_id, adhesionId: x.adhesion_id ?? undefined, montantParAdherent: Number(x.montant_par_adherent), createdAt: x.created_at })),
     relances: ok(rl, "Lecture des relances").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, canal: x.canal, motif: x.motif, date: x.created_at, statut: x.statut })),
   };
 }
@@ -105,14 +105,17 @@ export async function creerAdhesion(a: { nom: string; prenoms: string; telephone
 
 /** Situation d'un membre : carences et reconstitutions dues. */
 export function situationMembre(a: Adhesion, m: Membre) {
-  const effectif = a.effectifTotal ?? FORMULES[a.formule].personnes;
-  const totalCarences = a.montantCarences ?? tarifsPourEffectif(effectif).carences;
-  const ratio = totalCarences / effectif / FORMULES.individuelle.carences;
-  const s = situationCarences("individuelle", new Date(m.carenceDebut), m.carencesPayees / ratio);
-  return { ...s, montantRetard: s.montantRetard * ratio };
+  return situationCarences("individuelle", new Date(m.carenceDebut), m.carencesPayees);
 }
 export function reconstitutionsDues(a: Adhesion, d: Data) {
-  return d.reconstitutions.filter((r) => new Date(r.createdAt) > new Date(a.createdAt) && !d.paiements.some((p) => p.adhesionId === a.id && p.lieA === r.id) && d.dossiers.find((x) => x.id === r.dossierId)?.adhesionId !== a.id);
+  return d.reconstitutions.filter((r) => {
+    const concerneCetteAdhesion = r.adhesionId
+      ? r.adhesionId === a.id
+      : new Date(r.createdAt) > new Date(a.createdAt)
+        && d.dossiers.find((x) => x.id === r.dossierId)?.adhesionId !== a.id;
+    return concerneCetteAdhesion
+      && !d.paiements.some((p) => p.adhesionId === a.id && p.lieA === r.id);
+  });
 }
 export function situationAdhesion(a: Adhesion, d: Data) {
   const sits = a.membres.filter((m) => m.statut === "actif").map((m) => situationMembre(a, m));
