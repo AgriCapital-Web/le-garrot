@@ -66,6 +66,7 @@ export default function GestionRoles() {
   };
 
   const saveRole = async () => {
+    const editing = Boolean(selected);
     setBusy(true); setError(""); setNotice("");
     try {
       const normalized = key.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
@@ -75,9 +76,7 @@ export default function GestionRoles() {
       if (e) throw e;
       await load();
       setNotice("Rôle enregistré. Les permissions sont immédiatement prises en compte.");
-      const found = roles.find(r => r.role_key === normalized);
-      if (found) chooseRole(found.id);
-      else { setSelected(""); setName(""); setKey(""); setDescription(""); setSelectedPermissions([]); }
+      if (!editing) { setSelected(""); setName(""); setKey(""); setDescription(""); setSelectedPermissions([]); }
     } catch (e) { setError(e instanceof Error ? e.message : "Enregistrement impossible."); }
     finally { setBusy(false); }
   };
