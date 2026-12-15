@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,21 @@ const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
   const { user } = useAuth(); const [params] = useSearchParams(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
+  const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
+  const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
+  useEffect(() => {
+    if (!adhesionId) { setNotifications([]); return; }
+    let actif = true;
+    void neon.from("notifications")
+      .select("id,titre,message,type,created_at,lu")
+      .eq("adhesion_id", adhesionId)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data, error }) => {
+        if (actif && !error) setNotifications(data ?? []);
+      });
+    return () => { actif = false; };
+  }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
 if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargement…</p></MemberAppLayout>;
@@ -26,15 +41,36 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}</p></div>
+    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
       <div className="container space-y-3 py-6">{params.get("welcome") === "1" && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div><p className="mt-3 text-xs leading-relaxed text-slate-600">Pour vos prochaines connexions, utilisez votre identifiant membre et l’un de ces deux numéros. Aucun mot de passe ni code n’est nécessaire.</p></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
-      <div className="container pb-4"><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button></div>
+      <div className="container space-y-3 pb-4">
+        <Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button>
+        {notifications.length > 0 && <section className="rounded-2xl border bg-white p-4">
+          <h2 className="font-bold">Notifications de la mutuelle</h2>
+          <div className="mt-2 divide-y">{notifications.map((n) => <article key={n.id} className="py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><b>{n.titre}</b><span className="text-xs text-slate-500">{new Date(n.created_at).toLocaleDateString("fr-FR")}</span></div>
+            <p className="mt-1 text-sm text-slate-600">{n.message}</p>
+          </article>)}</div>
+        </section>}
+      </div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
         {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button></section>}
         <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
+          <p className={s.retardCarences > 0 ? "rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700" : "text-sm text-slate-600"}>
+            {s.retardCarences > 0 ? "Carence en retard : " + formatFCFA(s.retardCarences) + ". Régularisez les échéances pour conserver vos droits." : s.sits.every((x) => x.terminees) ? "Les huit échéances de carence sont réglées." : "Une échéance de 2 000 FCFA par personne est prévue tous les 30 jours, pendant huit échéances."}
+          </p>
           {a.membres.filter((m) => m.statut === "actif").map((m, i) => <p key={m.id}>{m.prenoms} {m.nom} : {s.sits[i].moisPayes}/8 mois {s.sits[i].retardMois > 0 && <b className="text-destructive">· retard {formatFCFA(s.sits[i].montantRetard)}</b>}</p>)}
-          <Button disabled={a.statut !== "active"} onClick={() => regler(carenceMensuelle(a.formule, a.effectifTotal), "carence")}>Payer 1 mois ({formatFCFA(carenceMensuelle(a.formule, a.effectifTotal))})</Button>
-          {s.recons.map((r) => <p key={r.id} className="flex items-center gap-2">Reconstitution due : {formatFCFA(r.montantParAdherent)} <Button size="sm" variant="outline" onClick={() => regler(r.montantParAdherent, "reconstitution", r.id)}>Payer</Button></p>)}
+          <Button disabled={a.statut !== "active" || s.sits.every((x) => x.moisPayes >= 8)} onClick={() => regler(carenceMensuelle(a.formule, a.effectifTotal), "carence")}>Payer une échéance ({formatFCFA(carenceMensuelle(a.formule, a.effectifTotal))})</Button>
+          <div className="border-t pt-3">
+            <h3 className="font-semibold">Reconstitutions à régler</h3>
+            <p className={s.retardRecons > 0 ? "text-sm font-bold text-destructive" : "text-sm text-muted-foreground"}>
+              {s.retardRecons > 0 ? "Montant total en attente : " + formatFCFA(s.retardRecons) + ". L’assistance reste suspendue jusqu’au règlement complet." : "Aucune reconstitution impayée."}
+            </p>
+            {s.recons.map((r) => <p key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm">
+              <span>Appel de reconstitution : {formatFCFA(r.montantParAdherent)}</span>
+              <Button size="sm" variant="outline" onClick={() => regler(r.montantParAdherent, "reconstitution", r.id)}>Payer</Button>
+            </p>)}
+          </div>
         </section>
         <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
           <p className="text-sm text-muted-foreground">Plafond actuel : {formatFCFA(plafond)}</p>
