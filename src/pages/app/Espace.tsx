@@ -14,7 +14,7 @@ import { neon } from "@/integrations/neon/client";
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
   const { user } = useAuth(); const location = useLocation(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
-  const page = location.pathname.split("/").filter(Boolean).at(-1) || "me";
+  const page = location.pathname.split("/").filter(Boolean).pop() || "me";
   const activePage = page === "me" ? "overview" : page;
   const showPage = (name: string) => activePage === name;
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
