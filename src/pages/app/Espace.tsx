@@ -19,7 +19,7 @@ export default function Espace() {
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
   useEffect(() => {
-    if (!adhesionId) { setNotifications([]); return; }
+    if (!adhesionId) { setNotifications([]); setDecesValides([]); return; }
     let actif = true;
     void neon.from("notifications")
       .select("id,titre,message,type,created_at,lu")
@@ -29,10 +29,10 @@ export default function Espace() {
       .then(({ data, error }) => {
         if (actif && !error) setNotifications(data ?? []);
       });
-    return () => { actif = false; };
     void neon.rpc("lister_deces_valides_publics", {}).then(({ data, error }) => {
       if (actif && !error) setDecesValides(data ?? []);
     });
+    return () => { actif = false; };
   }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
