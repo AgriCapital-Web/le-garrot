@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 const ORIGINS = new Set([
   "https://legarrot.ci",
@@ -74,7 +74,13 @@ export default async function handler(req, res) {
     if (!match) {
       return res.status(401).json({ ok: false, error: "Identifiant membre ou numéro de téléphone incorrect." });
     }
-    return res.status(200).json({ ok: true });
+    const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
+    if (!authSecret) throw new Error("MEMBER_AUTH_SECRET_MISSING");
+    const email = "m-" + hash("garrot-member-email:" + numero).slice(0, 28) + "@members.legarrot.ci";
+    const password = createHmac("sha256", authSecret)
+      .update("garrot-member-account:" + numero)
+      .digest("base64url") + "G9!";
+    return res.status(200).json({ ok: true, email, password });
   } catch (error) {
     console.error("Member access verification failed", error instanceof Error ? error.message : "unknown");
     return res.status(503).json({ ok: false, error: "La vérification est momentanément indisponible. Réessayez." });
