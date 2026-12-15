@@ -309,7 +309,7 @@ export default function Adhesion() {
       const numero = result.numero ?? "";
       setReference(numero);
       setPrepare(true);
-      setMessage("Votre demande est enregistrée. Le bureau va examiner votre dossier.");
+      setMessage("Votre demande est enregistrée. La mutuelle va examiner votre dossier.");
       try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
       setTuteur(tuteurVide);
       setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
@@ -466,7 +466,7 @@ export default function Adhesion() {
             </>}
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis au bureau pour examen.
+              <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis à la mutuelle pour examen.
               {fichePdfUrl && <a className="mt-3 inline-flex rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href={fichePdfUrl} download={"LE-GARROT-" + reference + ".pdf"}>Télécharger ma fiche PDF</a>}
               <a className="mt-3 ml-3 inline-flex rounded-md border px-4 py-2 font-semibold" href="/signup">Créer mon accès adhérent</a>
               {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setMessage(""); setFichePdfUrl(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
@@ -485,7 +485,7 @@ export default function Adhesion() {
             <div><p className="text-xs text-muted-foreground">Droits de carence sur 8 mois</p><p className="text-base font-extrabold">{formatFCFA(carences)}</p></div>
             <div><p className="text-xs text-muted-foreground">Mensualité de carence</p><p className="text-base font-extrabold">{formatFCFA(mensuel)} / mois</p></div>
             <div className="border-t pt-3"><p className="text-xs text-muted-foreground">Total des droits sur le cycle</p><p className="text-xl font-extrabold">{formatFCFA(total)}</p></div>
-            <p className="text-xs leading-relaxed text-muted-foreground">Les droits d'adhésion et de carence ne sont pas remboursables. Le paiement et l'ouverture des carences interviendront selon la procédure validée par le bureau.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">Les droits d'adhésion et de carence ne sont pas remboursables. Le paiement et l'ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
           </aside>
         </div>
       </div>
