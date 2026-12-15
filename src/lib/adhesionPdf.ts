@@ -1,8 +1,3 @@
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
-import { QRCodeSVG } from "qrcode.react";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 
 export type FicheAdhesion = {
   numero: string;
@@ -28,6 +23,9 @@ export function blobVersDataUrl(blob: Blob): Promise<string> {
 }
 
 export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = false): Promise<Blob> {
+  const [{ default: html2canvas }, { jsPDF }, { QRCodeSVG }, { createElement }, { renderToStaticMarkup }] = await Promise.all([
+    import("html2canvas"), import("jspdf"), import("qrcode.react"), import("react"), import("react-dom/server"),
+  ]);
   const root = document.createElement("div");
   root.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1;";
   const members = data.membres.map((m, i) => { const qr = m.verifyUrl ? renderToStaticMarkup(createElement(QRCodeSVG, { value: m.verifyUrl, size: 320, level: "H", includeMargin: true })) : ""; const memberPhoto = m.photoDataUrl ? '<img class="member-photo" src="' + m.photoDataUrl + '" alt="Photo du membre"/>' : ""; return '<article class="member"><div class="member-head"><h3>Personne couverte ' + (i + 1) + '</h3><div class="member-media">' + memberPhoto + '<div class="member-qr">' + qr + '</div></div></div><div class="grid">' + field("Nom et prénoms", m.nomComplet) + field("Pièce d’identité", m.typePiece) + field("Numéro de pièce", m.numeroPiece) + '</div></article>'; }).join("");
