@@ -51,7 +51,7 @@ const handler = {
       const current=attempts.get(ip)??{start:Date.now(),count:0};
       if (Date.now()-current.start>3600000){current.start=Date.now();current.count=0;}
       current.count++;attempts.set(ip,current);
-      if(current.count>20)return reply(request,{error:"Trop de téléversements. Réessayez plus tard."},429);
+      if(current.count>100)return reply(request,{error:"Trop de téléversements. Réessayez plus tard."},429);
       const body=await request.json() as {adhesionId?:string;fileName?:string;contentType?:string};
       if(!body.adhesionId||!/^[0-9a-f-]{36}$/i.test(body.adhesionId)||!["application/pdf","image/jpeg","image/png","image/webp"].includes(body.contentType??""))return reply(request,{error:"Fichier invalide."},400);
       const key=body.adhesionId+"/"+crypto.randomUUID()+"-"+(body.fileName??"document").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,100);
