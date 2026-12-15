@@ -127,21 +127,25 @@ function PieceIdentite({ value, onChange, prefix }: {
   const valeurCourante = useRef(value);
   const tentativeLecture = useRef(0);
   useEffect(() => { valeurCourante.current = value; }, [value]);
+  const mettreAJour = (suivant: Identite) => {
+    valeurCourante.current = suivant;
+    onChange(suivant);
+  };
   const choisirRecto = async (file: File | null) => {
     const tentative = ++tentativeLecture.current;
     if (!file) {
-      onChange({ ...valeurCourante.current, recto: null, numeroPiece: "", lecture: "" });
+      mettreAJour({ ...valeurCourante.current, recto: null, numeroPiece: "", lecture: "" });
       return;
     }
     const valeurAvantLecture = valeurCourante.current;
-    onChange({ ...valeurAvantLecture, recto: file, lecture: "Lecture du document en cours…" });
+    mettreAJour({ ...valeurAvantLecture, recto: file, lecture: "Lecture du document en cours…" });
     let numero = "";
     try { numero = await extraireNumeroPiece(file); }
     catch (error) { console.warn("Lecture OCR indisponible:", error); }
     // Une ancienne lecture ne doit jamais écraser un nouveau fichier ou une saisie manuelle.
     if (tentative !== tentativeLecture.current || valeurCourante.current.recto !== file) return;
     const valeurAjour = valeurCourante.current;
-    onChange({
+    mettreAJour({
       ...valeurAjour,
       recto: file,
       numeroPiece: valeurAjour.numeroPiece.trim() || numero,
@@ -155,7 +159,7 @@ function PieceIdentite({ value, onChange, prefix }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-type`}>Type de pièce *</Label>
-          <select id={`${prefix}-type`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value.typePiece} onChange={(e) => onChange({ ...value, typePiece: e.target.value as TypePiece, verso: null, numeroPiece: "", lecture: "" })}>
+          <select id={`${prefix}-type`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value.typePiece} onChange={(e) => mettreAJour({ ...valeurCourante.current, typePiece: e.target.value as TypePiece, verso: null, numeroPiece: "", lecture: "" })}>
             <option value="cni">Carte nationale d’identité</option>
             <option value="passeport">Passeport</option>
             <option value="sejour">Carte de séjour</option>
@@ -165,11 +169,11 @@ function PieceIdentite({ value, onChange, prefix }: {
         </div>
         <ChampFichier label={passeport ? "Page d'identité du passeport" : "Pièce — recto"} file={value.recto} onChange={(file) => void choisirRecto(file)} required />
       </div>
-      {value.typePiece !== "passeport" && value.typePiece !== "autre" && <ChampFichier label="Pièce — verso" file={value.verso} onChange={(verso) => onChange({ ...value, verso })} required />}
+      {value.typePiece !== "passeport" && value.typePiece !== "autre" && <ChampFichier label="Pièce — verso" file={value.verso} onChange={(verso) => mettreAJour({ ...valeurCourante.current, verso })} required />}
       {value.recto && (
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-numero`}>Numéro de pièce *</Label>
-          <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro de pièce" onChange={(e) => onChange({ ...value, numeroPiece: e.target.value })} />
+          <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro de pièce" onChange={(e) => mettreAJour({ ...valeurCourante.current, numeroPiece: e.target.value })} />
           {value.lecture && <p className="text-xs text-muted-foreground" role="status">{value.lecture}</p>}
           
         </div>
