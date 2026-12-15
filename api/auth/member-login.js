@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     }
 
     const [match] = await sql.unsafe(
-      "SELECT id FROM public.adhesions WHERE upper(numero)=$1 AND archive_at IS NULL " +
+      "SELECT id,auth_reference FROM public.adhesions WHERE upper(numero)=$1 AND archive_at IS NULL " +
       "AND statut <> 'archivee' AND (" +
       "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$2 OR " +
       "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$2 OR " +
@@ -76,7 +76,8 @@ export default async function handler(req, res) {
     }
     const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
     if (!authSecret) throw new Error("MEMBER_AUTH_SECRET_MISSING");
-    const email = "m-" + hash("garrot-member-email:" + numero).slice(0, 28) + "@members.legarrot.ci";
+    const authReference = String(match.auth_reference || numero).trim().toUpperCase();
+    const email = "m-" + hash("garrot-member-email:" + authReference).slice(0, 28) + "@members.legarrot.ci";
     // Le couple identifiant + téléphone constitue la vérification forte du membre.
     // Les comptes techniques n'ont pas de boîte mail personnelle : on confirme
     // donc leur adresse interne après validation des deux données enregistrées.
@@ -85,7 +86,7 @@ export default async function handler(req, res) {
       [email],
     );
     const password = createHmac("sha256", authSecret)
-      .update("garrot-member-account:" + numero)
+      .update("garrot-member-account:" + authReference)
       .digest("base64url") + "G9!";
     return res.status(200).json({ ok: true, email, password });
   } catch (error) {
