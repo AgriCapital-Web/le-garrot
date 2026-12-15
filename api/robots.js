@@ -3,5 +3,11 @@ export default function handler(req, res) {
   const protocol = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
   res.setHeader("Cache-Control", "no-store, max-age=0");
-  res.status(200).send("User-agent: *\nAllow: /\nDisallow: /espace\nDisallow: /espace-membre\nDisallow: /me\nDisallow: /gestion\nDisallow: /bureau\nDisallow: /admin\nDisallow: /connexion\nDisallow: /reinitialiser-mot-de-passe\nDisallow: /verify\nDisallow: /verification\n\nSitemap: " + protocol + "://" + host + "/sitemap.xml\n");
+  res.status(200).send(
+    "User-agent: *\nAllow: /\n" +
+    "Disallow: /me\nDisallow: /team\nDisallow: /admin\n" +
+    "Disallow: /login\nDisallow: /team/login\nDisallow: /signup\nDisallow: /reset\n" +
+    "Disallow: /verify\n" +
+    "Sitemap: " + protocol + "://" + host + "/sitemap.xml\n"
+  );
 }
