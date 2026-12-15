@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
 import { isPwaInstallAvailable, promptPwaInstall, subscribePwaInstall } from "@/lib/pwa-install";
+import { SiteLayout } from "@/components/site/SiteLayout";
 
 type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home };
@@ -106,6 +107,6 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 export function MemberAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="member">{children}</AppLayout>; }
 export function BureauAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="bureau">{children}</AppLayout>; }
 export function AuthAwareLayout({ area, children }: { area: Area | "public"; children: ReactNode }) {
-  if (area === "public") return <div className="min-h-screen"><>{children}</></div>;
+  if (area === "public") return <SiteLayout>{children}</SiteLayout>;
   return <AppLayout area={area}>{children}</AppLayout>;
 }
