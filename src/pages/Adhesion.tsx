@@ -489,7 +489,7 @@ export default function Adhesion() {
             <h2 className="font-bold text-sm">Résumé des droits</h2><p className="text-xs text-muted-foreground">{effectifTotal} personne(s), tuteur compris</p>
             <div><p className="text-xs text-muted-foreground">Droit d'adhésion</p><p className="text-base font-extrabold">{formatFCFA(adhesion)}</p></div>
             <div><p className="text-xs text-muted-foreground">Droits de carence sur 8 mois</p><p className="text-base font-extrabold">{formatFCFA(carences)}</p></div>
-            <div><p className="text-xs text-muted-foreground">Mensualité de carence</p><p className="text-base font-extrabold">{formatFCFA(mensuel)} / mois</p></div>
+            <div><p className="text-xs text-muted-foreground">Échéance de carence</p><p className="text-base font-extrabold">{formatFCFA(mensuel)} / 30 jours</p></div>
             <div className="border-t pt-3"><p className="text-xs text-muted-foreground">Total des droits sur le cycle</p><p className="text-xl font-extrabold">{formatFCFA(total)}</p></div>
             <p className="text-xs leading-relaxed text-muted-foreground">Les droits d'adhésion et de carence ne sont pas remboursables. Le paiement et l'ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
           </aside>
