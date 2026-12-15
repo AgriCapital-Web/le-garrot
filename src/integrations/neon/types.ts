@@ -608,6 +608,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           id: string
+          nom: string
+          prenoms: string
           date_deces: string
           date_validation: string
           nombre_reconstitutions: number
