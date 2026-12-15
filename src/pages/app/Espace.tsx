@@ -9,6 +9,7 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerD
 import { payer } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
+import { neon } from "@/integrations/neon/client";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
@@ -16,6 +17,7 @@ export default function Espace() {
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
+  const [decesValides, setDecesValides] = useState<Array<{ id: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
   useEffect(() => {
     if (!adhesionId) { setNotifications([]); return; }
     let actif = true;
@@ -28,6 +30,9 @@ export default function Espace() {
         if (actif && !error) setNotifications(data ?? []);
       });
     return () => { actif = false; };
+    void neon.rpc("lister_deces_valides_publics", {}).then(({ data, error }) => {
+      if (actif && !error) setDecesValides(data ?? []);
+    });
   }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
@@ -45,6 +50,14 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       <div className="container space-y-3 py-6">{params.get("welcome") === "1" && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div><p className="mt-3 text-xs leading-relaxed text-slate-600">Pour vos prochaines connexions, utilisez votre identifiant membre et l’un de ces deux numéros. Aucun mot de passe ni code n’est nécessaire.</p></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
       <div className="container space-y-3 pb-4">
         <Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button>
+        {decesValides.length > 0 && <section className="rounded-2xl border bg-white p-4">
+          <h2 className="font-bold">Décès validés dans la mutuelle</h2>
+          <p className="mt-1 text-xs text-slate-500">Chaque décès validé déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
+          <div className="mt-2 divide-y">{decesValides.map((deces) => <article key={deces.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+            <span>Décès validé le {new Date(deces.date_validation).toLocaleDateString("fr-FR")}</span>
+            <span className="font-semibold">{deces.nombre_reconstitutions} appel(s) de reconstitution</span>
+          </article>)}</div>
+        </section>}
         {notifications.length > 0 && <section className="rounded-2xl border bg-white p-4">
           <h2 className="font-bold">Notifications de la mutuelle</h2>
           <div className="mt-2 divide-y">{notifications.map((n) => <article key={n.id} className="py-3">
