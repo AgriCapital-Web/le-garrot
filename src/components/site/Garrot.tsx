@@ -5,17 +5,17 @@ import { CONTACTS, formatFCFA } from "@/lib/mutuelle";
 
 type Msg = { de: "garrot" | "moi"; texte: string; lien?: { to: string; label: string } };
 const REPONSES: { mots: string[]; texte: string; lien?: Msg["lien"] }[] = [
-  { mots: ["adhe", "inscri", "rejoind", "prix", "combien"], texte: `L'adhésion coûte ${formatFCFA(10000)} pour 1 personne ou ${formatFCFA(15000)} pour 2 personnes. La 2e personne est inscrite une semaine après la 1re.`, lien: { to: "/adhesion", label: "Adhérer maintenant" } },
-  { mots: ["carence", "cotis", "mensu", "8 mois"], texte: `Les carences : ${formatFCFA(8000)} pour 2 personnes sur 8 mois, soit ${formatFCFA(1000)} par mois. Après les 8 mois, les droits à l’assistance dépendent aussi de votre régularité et des règles de la mutuelle.`, lien: { to: "/simulateur", label: "Simuler mes carences" } },
-  { mots: ["deces", "décès", "assistance", "mort", "funé"], texte: `Assistance décès pour un membre à jour : 750 000 FCFA (9 mois–5 ans), 850 000 FCFA (6–9 ans), 1 000 000 FCFA (10 ans et plus). L'adhésion et les carences du remplaçant sont retenues.`, lien: { to: "/espace", label: "Déclarer un décès" } },
+  { mots: ["adhe", "inscri", "rejoind", "prix", "combien"], texte: `L'adhésion coûte ${formatFCFA(10000)} pour 1 personne ou ${formatFCFA(15000)} pour 2 personnes. La 2e personne est inscrite une semaine après la 1re.`, lien: { to: "/join", label: "Adhérer maintenant" } },
+  { mots: ["carence", "cotis", "mensu", "8 mois"], texte: `Les carences : ${formatFCFA(8000)} pour 2 personnes sur 8 mois, soit ${formatFCFA(1000)} par mois. Après les 8 mois, les droits à l’assistance dépendent aussi de votre régularité et des règles de la mutuelle.`, lien: { to: "/sim", label: "Simuler mes carences" } },
+  { mots: ["deces", "décès", "assistance", "mort", "funé"], texte: `Assistance décès pour un membre à jour : 750 000 FCFA (9 mois–5 ans), 850 000 FCFA (6–9 ans), 1 000 000 FCFA (10 ans et plus). L'adhésion et les carences du remplaçant sont retenues.`, lien: { to: "/me", label: "Déclarer un décès" } },
   { mots: ["recons"], texte: "Après les huit mois de carences, les adhérents tuteurs concernés et à jour reçoivent un message précisant le montant à reconstituer. Chaque adhérent consulte uniquement ses propres appels dans son Espace Membre ; le Bureau dispose de la vue complète." },
   { mots: ["rempla"], texte: "Si un décès survient pendant les carences, le membre est remplacé par une autre personne : pas de nouvelle adhésion, mais les carences reprennent à zéro." },
-  { mots: ["pret", "prêt", "école", "scolaire", "emprunt"], texte: "Le montant du prêt évolue selon votre ancienneté et les conditions fixées par la mutuelle. Contactez le Bureau pour connaître les conditions d’accès en vigueur.", lien: { to: "/simulateur", label: "Simuler un prêt" } },
+  { mots: ["pret", "prêt", "école", "scolaire", "emprunt"], texte: "Le montant du prêt évolue selon votre ancienneté et les conditions fixées par la mutuelle. Contactez le Bureau pour connaître les conditions d’accès en vigueur.", lien: { to: "/sim", label: "Simuler un prêt" } },
   { mots: ["noel", "noël", "jouet", "gala", "sortie", "dîner", "activ"], texte: "La mutuelle organise un Arbre de Noël tournant avec des jouets pour les enfants des adhérents tuteurs, ainsi qu’une sortie détente ou un dîner gala." },
   { mots: ["rembours"], texte: "Aucun droit n'est remboursable : ni l'adhésion, ni les carences, ni la reconstitution." },
   { mots: ["double", "deux fois"], texte: "Une même personne ne peut pas être inscrite deux fois à la mutuelle." },
   { mots: ["contact", "appel", "telephone", "téléphone", "joindre", "whatsapp"], texte: `Appelez-nous au ${CONTACTS.join(" ou ")}, ou écrivez-nous sur WhatsApp.`, lien: { to: "/contact", label: "Nous contacter" } },
-  { mots: ["espace", "suivi", "compte", "connect"], texte: "Dans votre Espace Membre, suivez vos carences, vos prêts, vos remboursements et vos dossiers avec votre numéro d'adhérent et votre téléphone.", lien: { to: "/espace", label: "Ouvrir mon espace" } },
+  { mots: ["espace", "suivi", "compte", "connect"], texte: "Dans votre Espace Membre, suivez vos carences, vos prêts, vos remboursements et vos dossiers avec votre numéro d'adhérent et votre téléphone.", lien: { to: "/me", label: "Ouvrir mon espace" } },
 ];
 const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt", "Contact"];
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
