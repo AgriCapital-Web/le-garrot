@@ -60,7 +60,7 @@ export async function televerserDocumentPublic(adhesionId: string, file: File) {
   if (!response.ok || !result.url || !result.key) throw new Error(result.error ?? "Impossible de préparer « " + file.name + " ».");
   const upload = await fetchAvecReessais(result.url, { method: "PUT", headers: { "Content-Type": contentType }, body: file }, file.name);
   if (!upload.ok) throw new Error("Le téléversement de « " + file.name + " » a échoué.");
-  return result.key;
+  return { key: result.key, contentType };
 }
 
 export async function telechargerDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", key: string): Promise<Blob> {
