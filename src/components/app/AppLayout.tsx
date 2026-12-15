@@ -52,7 +52,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     const [pathAndQuery, hash] = href.split("#");
     const [path, query] = pathAndQuery.split("?");
     return location.pathname === path
-      && (query ? location.search === "?" + query : !location.search)
+      && (query ? location.search === "?" + query || (query === "module=overview" && !location.search) : !location.search)
       && (hash ? location.hash === "#" + hash : !location.hash);
   };
   const quickItems = visibleItems.slice(0, 4);
