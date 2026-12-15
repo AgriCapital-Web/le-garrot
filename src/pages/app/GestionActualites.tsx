@@ -11,7 +11,7 @@ import { neon } from "@/integrations/neon/client";
 type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image"; text?: string; items?: string[]; src?: string; alt?: string };
 type Article = { id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string; image_alt: string; auteur: string; statut: string; a_la_une: boolean; publie_le: string | null; temps_lecture: number };
 const categories = ["Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
-const table = () => (neon as any).from("actualites");
+const table = () => neon.from("actualites");
 const slugifier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const lecture = (blocks: Bloc[]) => Math.max(1, Math.ceil(blocks.reduce((n, b) => n + (b.text?.length ?? b.items?.join(" ").length ?? 0), 0) / 900));
 const vide = (): Article => ({ id: "", titre: "", slug: "", chapeau: "", categorie: categories[0], contenu: [{ type: "paragraph", text: "" }], image_couverture: "", image_alt: "", auteur: "LE GARROT", statut: "brouillon", a_la_une: false, publie_le: null, temps_lecture: 1 });
@@ -25,7 +25,7 @@ export default function GestionActualites() {
   const [mode, setMode] = useState<"edition" | "liste">("liste");
   const [preview, setPreview] = useState(false);
   const [recherche, setRecherche] = useState("");
-  const charger = async () => { const { data, error } = await table().select("*").order("updated_at", { ascending: false }); if (error) throw error; setItems((data ?? []) as Article[]); };
+  const charger = async () => { const { data, error } = await table().select("*").order("updated_at", { ascending: false }); if (error) throw error; setItems((data ?? []) as unknown as Article[]); };
   useEffect(() => { void charger().catch((e) => setMessage(e.message)); }, []);
   const filtres = useMemo(() => items.filter((x) => (x.titre + x.categorie + x.statut).toLowerCase().includes(recherche.toLowerCase())), [items, recherche]);
   const patch = (p: Partial<Article>) => setArticle((a) => ({ ...a, ...p }));
@@ -43,7 +43,7 @@ export default function GestionActualites() {
       const payload = { titre: article.titre.trim(), slug: slugifier(article.slug || article.titre), chapeau: article.chapeau.trim(), categorie: article.categorie, contenu: article.contenu, image_couverture: article.image_couverture.trim() || null, image_alt: article.image_alt.trim(), auteur: article.auteur.trim() || "LE GARROT", statut: publier ? "publie" : article.statut === "archive" ? "archive" : "brouillon", a_la_une: article.a_la_une, temps_lecture: lecture(article.contenu), publie_le: publier ? (article.publie_le || now) : article.publie_le, modifie_par: user?.id };
       const result = article.id ? await table().update(payload).eq("id", article.id).select().single() : await table().insert({ ...payload, cree_par: user?.id }).select().single();
       if (result.error) throw result.error;
-      setArticle(result.data as Article); await charger(); setMessage(publier ? "Publication mise en ligne." : "Brouillon enregistré."); setMode("liste");
+      setArticle(result.data as unknown as Article); await charger(); setMessage(publier ? "Publication mise en ligne." : "Brouillon enregistré."); setMode("liste");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Enregistrement impossible."); }
     finally { setBusy(false); }
   };
