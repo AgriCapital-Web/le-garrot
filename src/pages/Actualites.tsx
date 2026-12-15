@@ -48,7 +48,7 @@ function Newsletter() {
     try {
       const normalized = email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error("Saisissez une adresse e-mail valide.");
-      const { error } = await neon.from("newsletter_abonnes").upsert({ email: normalized, source: "actualites", statut: "actif" }, { onConflict: "email" });
+      const { error } = await neon.rpc("inscrire_newsletter", { _email: normalized });
       if (error) throw error;
       setDone(true); setEmail(""); setMessage("Votre adresse est enregistrée. Vous recevrez les prochaines actualités de LE GARROT.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Inscription impossible pour le moment."); }
