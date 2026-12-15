@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const [result, permissionResult] = user ? await Promise.all([
           neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
-          (neon as any).rpc("mes_permissions", {}),
+          (neon as unknown as PermissionRpcClient).rpc<string[]>("mes_permissions", {}),
         ]) : [{ data: [], error: null }, { data: [], error: null }];
         if (!active) return;
         setS({
