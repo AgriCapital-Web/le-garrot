@@ -16,15 +16,15 @@
     --secondary-foreground: 222 67% 21%;
     --muted: 216 25% 95%;
     --muted-foreground: 215 16% 45%;
-    --accent: 216 58% 42%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 28 89% 55%;
+    --accent-foreground: 222 67% 16%;
     --destructive: 0 75% 50%;
     --destructive-foreground: 0 0% 100%;
     --success: 152 60% 36%;
     --success-foreground: 0 0% 100%;
     --border: 214 25% 88%;
     --input: 214 25% 86%;
-    --ring: 216 58% 42%;
+    --ring: 28 89% 55%;
     --radius: 0.8rem;
     --gradient-hero: linear-gradient(135deg, hsl(222 70% 18%) 0%, hsl(222 67% 27%) 100%);
     --shadow-soft: 0 18px 40px -20px hsl(222 67% 21% / 0.22);
@@ -47,18 +47,8 @@
   .text-balance { text-wrap: balance; }
 }
 
-/* Les accents chauds historiques sont ramenés à la gamme bleue de la marque. */
-@layer utilities {
-  .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600, .text-orange-700 { color: #315b91 !important; }
-  .bg-orange-50, .bg-orange-100 { background-color: #edf3fa !important; }
-  .bg-orange-300, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700 { background-color: #244b7d !important; }
-  .border-orange-100, .border-orange-200, .border-orange-300, .border-orange-400 { border-color: #d6e1ef !important; }
-  .hover\:bg-orange-600:hover, .hover\:bg-orange-700:hover { background-color: #193b68 !important; }
-  .hover\:text-orange-600:hover, .hover\:text-orange-700:hover { color: #193b68 !important; }
-}
-
 .garrot-hero { background: #10275a; }
-::selection { background: #244b7d; color: #fff; }
+::selection { background: #f28c28; color: #10275a; }
 @media (max-width: 639px) {
   .container { padding-left: 1rem; padding-right: 1rem; }
 }

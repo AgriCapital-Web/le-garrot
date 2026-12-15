@@ -13,6 +13,7 @@ import { televerserDocumentPublic } from "@/lib/storage";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 import { majuscules, premiereLettreMajuscule } from "@/lib/form-format";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { chargerBrouillonAdhesion, enregistrerBrouillonAdhesion, supprimerBrouillonAdhesion } from "@/lib/adhesion-draft";
 
 import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
@@ -85,17 +86,31 @@ function ChampFichier({ label, file, accept = "image/*,.pdf", onChange, required
   return (
     <div className="space-y-1">
       <Label>{label}{required ? " *" : ""}</Label>
-      <Input type="file" accept={accept} required={required} onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      <Input type="file" accept={accept} required={required && !file} onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
       {file && <p className="text-xs text-muted-foreground">{file.name}</p>}
     </div>
   );
 }
 
-function Telephone({ label, onChange, required = false }: { label: string; onChange: (value: string) => void; required?: boolean }) {
-  const [pays, setPays] = useState("CI");
-  const [numero, setNumero] = useState("");
+function decouperTelephone(telephone: string) {
+  const indicatifs = [...PAYS_INDICATIFS].sort((a, b) => b.indicatif.length - a.indicatif.length);
+  const paysTrouve = indicatifs.find((p) => telephone.trim().startsWith(p.indicatif));
+  return paysTrouve
+    ? { pays: paysTrouve.code, numero: telephone.trim().slice(paysTrouve.indicatif.length).trim() }
+    : { pays: "CI", numero: telephone.trim().replace(/^\\+?225\\s*/, "") };
+}
+
+function Telephone({ label, value, onChange, required = false }: { label: string; value: string; onChange: (value: string) => void; required?: boolean }) {
+  const initial = decouperTelephone(value);
+  const [pays, setPays] = useState(initial.pays);
+  const [numero, setNumero] = useState(initial.numero);
   const [open, setOpen] = useState(false);
   const [recherche, setRecherche] = useState("");
+  useEffect(() => {
+    const prochain = decouperTelephone(value);
+    setPays(prochain.pays);
+    setNumero(prochain.numero);
+  }, [value]);
   const indicatif = PAYS_INDICATIFS.find((p) => p.code === pays)?.indicatif ?? "+225";
   const filtres = PAYS_INDICATIFS.filter((p) => p.nom.toLocaleLowerCase("fr").includes(recherche.toLocaleLowerCase("fr")) || p.indicatif.includes(recherche));
   return <div className="space-y-1"><Label>{label}{required ? " *" : ""}</Label><div className="relative flex min-w-0 gap-2">
@@ -166,6 +181,9 @@ export default function Adhesion() {
   const [reference, setReference] = useState("");
   const [fichePdfUrl, setFichePdfUrl] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [adhesionId, setAdhesionId] = useState(() => crypto.randomUUID());
+  const [brouillonCharge, setBrouillonCharge] = useState(false);
+  const [brouillonSauve, setBrouillonSauve] = useState(false);
   const effectifTotal = personnes.length + 1;
   const formule = formulePourEffectif(effectifTotal);
   const tarifs = tarifsPourEffectif(effectifTotal);
@@ -177,6 +195,39 @@ export default function Adhesion() {
     formule: FORMULES[formule].label,
     personnes: personnes.map((p) => p.nomComplet).filter(Boolean),
   }), [formule, personnes]);
+  useEffect(() => {
+    let actif = true;
+    void chargerBrouillonAdhesion<Tuteur, PersonneCouverte, AyantDroit>()
+      .then((brouillon) => {
+        if (!actif) return;
+        if (brouillon) {
+          setAdhesionId(brouillon.adhesionId);
+          setTuteur(brouillon.tuteur);
+          setPersonnes(brouillon.personnes);
+          setAyantDroit(brouillon.ayantDroit);
+          setEtape(Math.min(4, Math.max(1, brouillon.etape)));
+          setSectionsOuvertes(brouillon.sectionsOuvertes?.length ? brouillon.sectionsOuvertes : [1]);
+          setMessage("Votre brouillon précédent a été restauré.");
+        }
+      })
+      .catch((error) => console.warn("Lecture du brouillon d’adhésion impossible :", error))
+      .finally(() => { if (actif) setBrouillonCharge(true); });
+    return () => { actif = false; };
+  }, []);
+
+  useEffect(() => {
+    const contientDonnees = Boolean(tuteur.nom || tuteur.prenoms || tuteur.adresse || tuteur.email || tuteur.whatsapp || tuteur.secondaire || tuteur.photo || tuteur.identite.numeroPiece || tuteur.identite.recto || personnes.some((p) => p.nomComplet || p.identite.numeroPiece || p.identite.recto) || ayantDroit.nomComplet || ayantDroit.adresse || ayantDroit.whatsapp || ayantDroit.secondaire);
+    if (!brouillonCharge || prepare || !contientDonnees) return;
+    setBrouillonSauve(false);
+    const timer = window.setTimeout(() => {
+      void enregistrerBrouillonAdhesion({
+        adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes,
+      }).then(() => setBrouillonSauve(true))
+        .catch((error) => console.warn("Enregistrement automatique du brouillon impossible :", error));
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [brouillonCharge, prepare, adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes]);
+
   const modifierPersonne = (index: number, patch: Partial<PersonneCouverte>) => {
     setPersonnes((current) => current.map((p, i) => i === index ? { ...p, ...patch } : p));
   };
@@ -207,9 +258,8 @@ export default function Adhesion() {
     e.preventDefault();
     if (envoi || !validerEtape()) return;
     setEnvoi(true); setMessage("");
-    let sessionAnonyme = false;
     try {
-      const adhesionId = crypto.randomUUID();
+      const idDossier = adhesionId;
       const { photo, identite, ...tuteurInfos } = tuteur;
       const payload = {
         formule,
@@ -243,36 +293,30 @@ export default function Adhesion() {
       ];
       const documents = await Promise.all(fichiers.filter((item) => item.file).map(async ({ file, memberIndex, type }) => {
         const uploaded = file as File;
-        const key = await televerserDocumentPublic(adhesionId, uploaded);
+        const key = await televerserDocumentPublic(idDossier, uploaded);
         return { memberIndex, type, key, fileName: uploaded.name, contentType: uploaded.type };
       }));
-      // La Data API Neon exige une session (même anonyme) pour appliquer le rôle SQL public.
-      // La session anonyme est retirée immédiatement après la création avant l’ouverture du compte membre.
-      const sessionExistante = await neon.auth.getSession();
-      if (!sessionExistante.data.session) {
-        const connexionAnonyme = await neon.auth.signInAnonymously();
-        if (connexionAnonyme.error || !connexionAnonyme.data.session) {
-          throw new Error(connexionAnonyme.error?.message || "La connexion sécurisée au service d’adhésion a échoué. Réessayez.");
-        }
-        sessionAnonyme = true;
-      }
+      // L’API Neon utilise directement le rôle anonyme prévu pour les demandes publiques.
       const { data, error } = await neon.rpc("creer_adhesion_publique", {
-        _id: adhesionId,
+        _id: idDossier,
         _tuteur: payload.tuteur,
         _membres: payload.personnes,
         _ayant_droit: payload.ayantDroit,
         _documents: documents,
       });
       if (error) throw error;
-      if (sessionAnonyme) {
-        await neon.auth.signOut();
-        sessionAnonyme = false;
-      }
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
       setReference(numero);
       setPrepare(true);
       setMessage("Votre demande est enregistrée. Le bureau va examiner votre dossier.");
+      try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
+      setTuteur(tuteurVide);
+      setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
+      setAyantDroit(ayantDroitVide);
+      setEtape(1);
+      setSectionsOuvertes([1]);
+      setBrouillonSauve(false);
       void (async () => {
         try {
           const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
@@ -290,8 +334,8 @@ export default function Adhesion() {
             ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, filiation: payload.ayantDroit.filiation, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire },
           });
           const nomFiche = "Fiche-adhesion-" + numero + ".pdf";
-          const cleFiche = await televerserDocumentPublic(adhesionId, new File([fiche], nomFiche, { type: "application/pdf" }));
-          const { error: ficheError } = await neon.rpc("enregistrer_fiche_adhesion_publique", { _adhesion_id: adhesionId, _object_key: cleFiche, _file_name: nomFiche });
+          const cleFiche = await televerserDocumentPublic(idDossier, new File([fiche], nomFiche, { type: "application/pdf" }));
+          const { error: ficheError } = await neon.rpc("enregistrer_fiche_adhesion_publique", { _adhesion_id: idDossier, _object_key: cleFiche, _file_name: nomFiche });
           if (ficheError) throw ficheError;
           if (fichePdfUrl) URL.revokeObjectURL(fichePdfUrl);
           setFichePdfUrl(URL.createObjectURL(fiche));
@@ -310,18 +354,13 @@ export default function Adhesion() {
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
-    } finally {
-      if (sessionAnonyme) {
-        try { await neon.auth.signOut(); } catch (signOutError) { console.warn("Fermeture de la session temporaire :", signOutError); }
-      }
-      setEnvoi(false);
-    }
+    } finally { setEnvoi(false); }
   };
-
   return (
     <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
       <PageTitre titre="Demande d’adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
       <div className="container max-w-5xl py-8 sm:py-12">
+        {!prepare && <p className="mb-3 text-right text-xs text-muted-foreground" role="status">{brouillonSauve ? "Brouillon enregistré automatiquement sur cet appareil." : "Enregistrement automatique du brouillon…"}</p>}
         <div className="mb-6 grid grid-cols-4 gap-2" aria-label="Étapes du formulaire">
           {["Tuteur", "Personnes", "Ayant droit", "Récapitulatif"].map((label, i) => (
             <div key={label} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold sm:text-sm ${etape === i + 1 ? "bg-primary text-primary-foreground" : etape > i + 1 ? "bg-accent/15 text-foreground" : "bg-muted text-muted-foreground"}`}>
@@ -332,6 +371,7 @@ export default function Adhesion() {
 
         <div id="adhesion-workflow" className="grid scroll-mt-24 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
           <form onSubmit={preparerDossier} className="space-y-5">
+            {!prepare && <>
             {etape === 1 && <>
               <Bloc titre="Coordonnées du tuteur" >
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -344,8 +384,8 @@ export default function Adhesion() {
                     <Button type="button" size="sm" variant={tuteur.residenceType === "diaspora" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "diaspora", departement: "", paysResidence: "" })}>Diaspora</Button>
                   </div></div>
                   {tuteur.residenceType === "ci" ? <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-departement">Département *</Label><select id="tuteur-departement" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.departement} onChange={(e) => modifierTuteur({ departement: e.target.value })}><option value="">Sélectionner un département</option>{DEPARTEMENTS_CI.map((d) => <option key={d} value={d}>{d}</option>)}</select></div> : <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-pays">Pays de résidence *</Label><select id="tuteur-pays" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.paysResidence} onChange={(e) => modifierTuteur({ paysResidence: e.target.value })}><option value="">Sélectionner un pays</option>{PAYS_INDICATIFS.filter((p) => p.code !== "CI").map((p) => <option key={p.code} value={p.nom}>{p.nom}</option>)}</select></div>}
-                  <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
-                  <div className="sm:col-span-2"><Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => modifierTuteur({ secondaire })} /></div>
+                  <Telephone label="Téléphone WhatsApp *" required value={tuteur.whatsapp} onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
+                  <div className="sm:col-span-2"><Telephone label="Téléphone secondaire (facultatif)" value={tuteur.secondaire} onChange={(secondaire) => modifierTuteur({ secondaire })} /></div>
                 </div>
               </Bloc>
               <Bloc titre="Photo et pièce d'identité du tuteur" >
@@ -406,8 +446,8 @@ export default function Adhesion() {
                 <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-nom">Nom complet *</Label><Input id="ayant-nom" required value={ayantDroit.nomComplet} onChange={(e) => setAyantDroit((current) => ({ ...current, nomComplet: majuscules(e.target.value) }))} /></div>
                 <div className="space-y-1"><Label htmlFor="ayant-filiation">Filiation / lien de parenté *</Label><Select value={ayantDroit.filiation} onValueChange={(filiation) => setAyantDroit((current) => ({ ...current, filiation }))}><SelectTrigger id="ayant-filiation" aria-label="Filiation / lien de parenté"><SelectValue placeholder="Sélectionner le lien de parenté" /></SelectTrigger><SelectContent><SelectItem value="Conjoint(e)">Conjoint(e)</SelectItem><SelectItem value="Enfant">Enfant</SelectItem><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Frère">Frère</SelectItem><SelectItem value="Sœur">Sœur</SelectItem><SelectItem value="Grand-parent">Grand-parent</SelectItem><SelectItem value="Petit-enfant">Petit-enfant</SelectItem><SelectItem value="Autre membre de la famille">Autre membre de la famille</SelectItem><SelectItem value="Autre">Autre</SelectItem></SelectContent></Select></div>
                 <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-adresse">Adresse complète *</Label><Input id="ayant-adresse" required value={ayantDroit.adresse} onChange={(e) => setAyantDroit((current) => ({ ...current, adresse: premiereLettreMajuscule(e.target.value) }))} /></div>
-                <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => setAyantDroit((current) => ({ ...current, whatsapp }))} />
-                <Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => setAyantDroit((current) => ({ ...current, secondaire }))} />
+                <Telephone label="Téléphone WhatsApp *" required value={ayantDroit.whatsapp} onChange={(whatsapp) => setAyantDroit((current) => ({ ...current, whatsapp }))} />
+                <Telephone label="Téléphone secondaire (facultatif)" value={ayantDroit.secondaire} onChange={(secondaire) => setAyantDroit((current) => ({ ...current, secondaire }))} />
               </div>
             </Bloc>}
 
@@ -423,18 +463,20 @@ export default function Adhesion() {
               </div>
             </Bloc>}
 
+            </>}
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
               <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis au bureau pour examen.
               {fichePdfUrl && <a className="mt-3 inline-flex rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href={fichePdfUrl} download={"LE-GARROT-" + reference + ".pdf"}>Télécharger ma fiche PDF</a>}
               <a className="mt-3 ml-3 inline-flex rounded-md border px-4 py-2 font-semibold" href="/signup">Créer mon accès adhérent</a>
+              {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setMessage(""); setFichePdfUrl(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
             </div>}
-            <div className="flex flex-wrap justify-between gap-3">
+            {!prepare && <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
               {etape < 4
                 ? <Button type="button" onClick={suivant} className="bg-accent text-accent-foreground">Continuer</Button>
-                : <Button type="submit" disabled={prepare || envoi} className="bg-accent text-accent-foreground">{envoi ? "Transmission…" : "Transmettre la demande"}</Button>}
-            </div>
+                : <Button type="submit" disabled={envoi} className="bg-accent text-accent-foreground">{envoi ? "Transmission…" : "Transmettre la demande"}</Button>}
+            </div>}
           </form>
 
           <aside className="order-first h-fit space-y-2 rounded-xl border bg-card p-3 shadow-sm lg:order-last lg:sticky lg:top-24">
