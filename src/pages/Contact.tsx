@@ -11,7 +11,7 @@ export default function Contact() {
   const lien = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Bonjour LE GARROT, je suis ${f.nom.trim().slice(0, 100)}. ${f.message.trim().slice(0, 1000)}`)}`;
   return (
     <SiteLayout>
-      <PageTitre titre="Restons en contact" sous="Le Bureau est à votre écoute pour répondre à vos questions sur l’adhésion, les prestations et le suivi de votre dossier." />
+      <PageTitre titre="Restons en contact" sous="La Mutuelle est à votre écoute pour répondre à vos questions sur l’adhésion, les prestations et le suivi de votre dossier." />
       <section className="container grid gap-8 py-12 md:py-16 lg:grid-cols-[.9fr_1.1fr]">
         <div className="space-y-6">
           <img src="/1797287425961.png" alt="Locaux de la Mutuelle d’Assistance LE GARROT" className="h-64 w-full rounded-2xl object-cover" loading="lazy" />
@@ -19,7 +19,7 @@ export default function Contact() {
             <p className="text-xs font-extrabold uppercase tracking-[.18em] text-orange-300">Permanence</p>
             <h2 className="mt-3 text-2xl font-bold">Nous sommes disponibles pour vous renseigner.</h2>
             <div className="mt-6 space-y-4">{CONTACTS.map((c) => <a key={c} href={`tel:${c.replace(/\s/g, "")}`} className="flex items-center gap-3 font-semibold"><Phone className="h-5 w-5 text-orange-300" />{c}</a>)}</div>
-            <div className="mt-5 flex items-center gap-3 text-sm text-white/70"><Clock3 className="h-4 w-4 text-orange-300" />Contactez la permanence pour connaître les horaires d’accueil.</div>
+            <div className="mt-5 flex items-center gap-3 text-sm text-white/70"><Clock3 className="h-4 w-4 text-orange-300" />Contactez la mutuelle pour connaître les horaires d’accueil.</div>
             <Button asChild className="mt-7 bg-[#25D366] font-bold text-white hover:bg-[#1eb85a]"><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Écrire sur WhatsApp</a></Button>
           </div>
         </div>
