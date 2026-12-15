@@ -544,7 +544,6 @@ export type Database = {
         }
         Relationships: []
       }
-    }
       actualites: {
         Row: {
           id: string
@@ -612,6 +611,7 @@ export type Database = {
         }
         Relationships: []
       }
+    }
     Views: {
       [_ in never]: never
     }
