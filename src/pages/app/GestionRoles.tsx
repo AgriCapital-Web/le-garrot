@@ -34,7 +34,7 @@ export default function GestionRoles() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const grouped = useMemo(() => permissions.reduce<Record<string,Permission[]>>((acc,p) => {
+  const selectedRole = roles.find(r => r.id === selected);\n  const grouped = useMemo(() => permissions.reduce<Record<string,Permission[]>>((acc,p) => {
     (acc[p.module] ??= []).push(p); return acc;
   },{}),[permissions]);
 
@@ -124,11 +124,11 @@ export default function GestionRoles() {
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-2"><div><h2 className="font-bold text-[#10275a]">{selected?"Configurer le rôle":"Créer un rôle"}</h2><p className="mt-1 text-xs text-slate-500">Sélectionnez uniquement les actions nécessaires à cette fonction.</p></div></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label className="mb-1 block text-xs font-semibold text-slate-600">Nom du rôle</label><Input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex. Responsable accueil" disabled={!!selected&&roles.find(r=>r.id===selected)?.system_role}/></div>
-            <div><label className="mb-1 block text-xs font-semibold text-slate-600">Identifiant technique</label><Input value={key} onChange={e=>setKey(e.target.value)} placeholder="responsable_accueil" disabled={!!selected}/></div>
+            <div><label className="mb-1 block text-xs font-semibold text-slate-600">Nom du rôle</label><Input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex. Responsable accueil" disabled={!!selectedRole?.system_role}/></div>
+            <div><label className="mb-1 block text-xs font-semibold text-slate-600">Identifiant technique</label><Input value={key} onChange={e=>setKey(e.target.value)} placeholder="responsable_accueil" disabled={!!selectedRole?.system_role}/></div>
             <div className="sm:col-span-2"><label className="mb-1 block text-xs font-semibold text-slate-600">Description</label><Input value={description} onChange={e=>setDescription(e.target.value)} placeholder="Responsabilités de ce rôle"/></div>
           </div>
-          <div className="mt-5 space-y-4">{Object.entries(grouped).map(([module,items])=><div key={module} className="rounded-xl border border-slate-100 p-3"><h3 className="mb-2 text-sm font-bold text-[#10275a]">{MODULES[module]??module}</h3><div className="grid gap-2 sm:grid-cols-2">{items.map(p=><label key={p.permission_key} className="flex cursor-pointer items-start gap-2 rounded-lg p-2 hover:bg-slate-50"><input type="checkbox" className="mt-0.5 accent-[#10275a]" checked={selectedPermissions.includes(p.permission_key)} onChange={e=>setSelectedPermissions(v=>e.target.checked?[...v,p.permission_key]:v.filter(x=>x!==p.permission_key))} disabled={!!selected&&roles.find(r=>r.id===selected)?.role_key==="super_admin"}/><span><span className="block text-xs font-semibold text-slate-700">{p.label}</span><span className="block text-[11px] text-slate-400">{p.description}</span></span></label>)}</div></div>)}</div>
+          <div className="mt-5 space-y-4">{Object.entries(grouped).map(([module,items])=><div key={module} className="rounded-xl border border-slate-100 p-3"><h3 className="mb-2 text-sm font-bold text-[#10275a]">{MODULES[module]??module}</h3><div className="grid gap-2 sm:grid-cols-2">{items.map(p=><label key={p.permission_key} className="flex cursor-pointer items-start gap-2 rounded-lg p-2 hover:bg-slate-50"><input type="checkbox" className="mt-0.5 accent-[#10275a]" checked={selectedPermissions.includes(p.permission_key)} onChange={e=>setSelectedPermissions(v=>e.target.checked?[...v,p.permission_key]:v.filter(x=>x!==p.permission_key))} disabled={!!selectedRole?.system_role}/><span><span className="block text-xs font-semibold text-slate-700">{p.label}</span><span className="block text-[11px] text-slate-400">{p.description}</span></span></label>)}</div></div>)}</div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4"><span className="text-xs text-slate-500">{selectedPermissions.length} permission(s) sélectionnée(s)</span><Button onClick={()=>void saveRole()} disabled={busy||!name.trim()||!key.trim()} className="bg-[#10275a] hover:bg-[#183a79]"><Save className="mr-2 h-4 w-4"/>{busy?"Enregistrement…":"Enregistrer le rôle"}</Button></div>
         </section>
       </div>
