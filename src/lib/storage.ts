@@ -28,14 +28,11 @@ export async function ouvrirDocument(adhesionId: string, bucket: "pieces-deces" 
 }
 
 async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: string) {
-  let derniereErreur: unknown;
   for (let tentative = 0; tentative < 3; tentative++) {
     try {
       const response = await fetch(url, init);
       if (response.ok || (response.status !== 429 && response.status < 500)) return response;
-      derniereErreur = new Error("Service temporairement indisponible (" + response.status + ").");
-    } catch (error) {
-      derniereErreur = error;
+    } catch {
     }
     if (tentative < 2) await new Promise((resolve) => setTimeout(resolve, 350 * (tentative + 1)));
   }
