@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
-import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, lancerReconstitution, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
+import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 import { neon } from "@/integrations/neon/client";
 
 import { televerserDocument, telechargerDocument } from "@/lib/storage";
@@ -18,7 +18,7 @@ type NotificationAdmin = { id: string; titre: string; message: string; type: str
 export default function Gestion() {
   const { user, estBureau, roles } = useAuth(); const q = useDataQuery(user?.id, estBureau); const raf = useRafraichir();
   const estSuperAdmin = roles.includes("super_admin");
-  const [recon, setRecon] = useState(2000); const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
   const [rechercheMembre, setRechercheMembre] = useState("");
@@ -181,14 +181,14 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
               <Button asChild size="sm" variant="outline" onClick={() => act(() => noterRelance({ adhesionId: a.id, canal: "sms", motif: msg }))}><a href={lienSMS(a.telephone, msg)}>SMS</a></Button></div>); })}
         </section>
         <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossiers décès</h2>
-          <label className="text-sm">Reconstitution par adhérent : <input type="number" className="w-24 rounded border px-2" value={recon} onChange={(e) => setRecon(+e.target.value)} /></label>
+          <p className="text-sm text-muted-foreground">La validation d’un décès déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
           {d.dossiers.map((x) => { const a = d.adhesions.find((y) => y.id === x.adhesionId); const m = a?.membres.find((y) => y.id === x.membreId); const i = issueDossier(x, d); const r = rempl[x.id] ?? { nom: "", prenoms: "", dateNaissance: "" }; return (
             <div key={x.id} className="space-y-1 border-t pt-2"><p>{a?.numero} · {m?.prenoms} {m?.nom} · <b>{x.etape}</b> · {i.type === "assistance" ? `net ${formatFCFA(i.net)}` : i.raison}</p>
               {x.pieces.map((p) => <button key={p} className="mr-2 text-sm underline" onClick={() => ouvrirPiece(p, x.adhesionId)}>Pièce</button>)}
               <div className="flex flex-wrap gap-2">
                 {x.etape === "soumis" && <Button size="sm" onClick={() => av(x, "verification")}>Vérifier</Button>}
                 {x.etape === "verification" && <><Button size="sm" onClick={() => av(x, "valide")}>Valider</Button><Button size="sm" variant="outline" onClick={() => av(x, "refuse")}>Refuser</Button></>}
-                {x.etape === "valide" && i.type === "assistance" && <><Button size="sm" onClick={() => av(x, "paye")}>Marquer payé</Button><Button size="sm" variant="outline" onClick={() => act(() => lancerReconstitution(x.id, recon))}>Lancer la reconstitution</Button></>}
+                {x.etape === "valide" && i.type === "assistance" && <><Button size="sm" onClick={() => av(x, "paye")}>Marquer payé</Button></>}
               </div>
               {(x.etape === "valide" || x.etape === "paye") && i.type === "remplacement" && m && m.statut !== "remplace" && a && <div className="grid gap-1 sm:grid-cols-4">
                 <Input placeholder="Nom remplaçant" value={r.nom} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, nom: e.target.value } })} />
