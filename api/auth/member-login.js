@@ -47,7 +47,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
 
   const numero = String(req.body?.numero || "").trim().toUpperCase();
-  const telephone = String(req.body?.telephone || "").replace(/\D/g, "");
+  let telephone = String(req.body?.telephone || "").replace(/\D/g, "");
+  if (telephone.length === 10 && telephone.startsWith("0")) telephone = "225" + telephone;
   if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(numero) || telephone.length < 8 || telephone.length > 15) {
     return res.status(400).json({ ok: false, error: "Renseignez un identifiant membre et un numéro de téléphone valides." });
   }

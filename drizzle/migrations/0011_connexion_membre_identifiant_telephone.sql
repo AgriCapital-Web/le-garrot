@@ -16,6 +16,7 @@ BEGIN
     RAISE EXCEPTION 'Un compte du bureau ne peut pas ouvrir un espace membre.';
   END IF;
   v_phone := regexp_replace(coalesce(_telephone,''),'[^0-9]','','g');
+  IF length(v_phone)=10 AND left(v_phone,1)='0' THEN v_phone := '225'||v_phone; END IF;
   IF length(v_phone) < 8 OR length(v_phone) > 15 THEN RAISE EXCEPTION 'Identifiant membre ou numéro de téléphone incorrect.'; END IF;
   v_key := md5('garrot-member-login:'||upper(trim(_numero))||':'||v_phone);
   INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at)
