@@ -18,13 +18,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const [result, permissionResult] = user ? await Promise.all([
           neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
-          neon.rpc("mes_permissions", {}),
+          (neon as any).rpc("mes_permissions", {}),
         ]) : [{ data: [], error: null }, { data: [], error: null }];
         if (!active) return;
         setS({
           user,
           roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
-          permissions: permissionResult.error ? [] : (permissionResult.data ?? []).map((p: string) => String(p)),
+          permissions: permissionResult.error || !Array.isArray(permissionResult.data) ? [] : permissionResult.data.map((p: string) => String(p)),
           forcePasswordChange: !result.error && !(result.data ?? []).some((r) => String(r.role) === "super_admin") && (result.data ?? []).some((r) => Boolean(r.force_password_change)),
           pret: true,
         });
