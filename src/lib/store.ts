@@ -25,7 +25,7 @@ export interface Dossier {
   pieces: string[]; commentaire: string; etape: EtapeDossier; historique: { date: string; etape: EtapeDossier; note: string }[]; createdAt: string;
 }
 export interface Pret { id: string; adhesionId: string; montant: number; mois: number; motif: string; statut: "demande" | "approuve" | "refuse" | "solde"; createdAt: string }
-export interface Reconstitution { id: string; dossierId: string; adhesionId?: string; montantParAdherent: number; createdAt: string }
+export interface Reconstitution { id: string; dossierId: string; adhesionId?: string; montantParAdherent: number; montantRestant?: number; createdAt: string }
 export interface Relance { id: string; adhesionId: string; canal: string; motif: string; date: string; statut: string }
 export interface Data { adhesions: Adhesion[]; paiements: Paiement[]; dossiers: Dossier[]; prets: Pret[]; reconstitutions: Reconstitution[]; relances: Relance[] }
 const vide: Data = { adhesions: [], paiements: [], dossiers: [], prets: [], reconstitutions: [], relances: [] };
@@ -108,20 +108,24 @@ export function situationMembre(a: Adhesion, m: Membre) {
   return situationCarences("individuelle", new Date(m.carenceDebut), m.carencesPayees);
 }
 export function reconstitutionsDues(a: Adhesion, d: Data) {
-  return d.reconstitutions.filter((r) => {
+  return d.reconstitutions.flatMap((r) => {
     const concerneCetteAdhesion = r.adhesionId
       ? r.adhesionId === a.id
       : new Date(r.createdAt) > new Date(a.createdAt)
         && d.dossiers.find((x) => x.id === r.dossierId)?.adhesionId !== a.id;
-    return concerneCetteAdhesion
-      && !d.paiements.some((p) => p.adhesionId === a.id && p.lieA === r.id);
+    if (!concerneCetteAdhesion) return [];
+    const montantPaye = d.paiements
+      .filter((p) => p.adhesionId === a.id && p.lieA === r.id && p.type === "reconstitution")
+      .reduce((total, p) => total + p.montant, 0);
+    const montantRestant = Math.max(0, r.montantParAdherent - montantPaye);
+    return montantRestant > 0 ? [{ ...r, montantRestant }] : [];
   });
 }
 export function situationAdhesion(a: Adhesion, d: Data) {
   const sits = a.membres.filter((m) => m.statut === "actif").map((m) => situationMembre(a, m));
   const recons = reconstitutionsDues(a, d);
   const retardCarences = sits.reduce((s, x) => s + x.montantRetard, 0);
-  const retardRecons = recons.reduce((s, r) => s + r.montantParAdherent, 0);
+  const retardRecons = recons.reduce((s, r) => s + (r.montantRestant ?? r.montantParAdherent), 0);
   return { sits, recons, retardCarences, retardRecons, aJour: a.statut === "active" && retardCarences === 0 && retardRecons === 0, ancienneteMois: Math.max(0, ...sits.filter((s) => s.terminees).map((s) => s.ancienneteMois)) };
 }
 /** Issue calculée à partir des données réelles (jamais saisie par l'adhérent). */
