@@ -32,8 +32,6 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Index />} />
-
-            {/* Public routes courtes */}
             <Route path="/services" element={<Piliers />} />
             <Route path="/about" element={<PublicInfo page="about" />} />
             <Route path="/how" element={<PublicInfo page="how" />} />
@@ -46,16 +44,14 @@ const App = () => (
             <Route path="/team/login" element={<Connexion bureau />} />
             <Route path="/reset" element={<ReinitialiserMotDePasse />} />
 
-            {/* Espaces sécurisés : /team et /admin ouvrent le même tableau de bord. */}
             <Route path="/me" element={<Protege membre><Espace /></Protege>} />
             <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
             <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />
 
-            {/* Vérification publique des cartes */}
             <Route path="/verify" element={<VerifyScan />} />
             <Route path="/verify/:memberId" element={<Verify />} />
+            <Route path="/verification/:memberId" element={<Verify />} />
 
-            {/* Compatibilité des anciennes adresses */}
             <Route path="/piliers" element={<Navigate to="/services" replace />} />
             <Route path="/prestations" element={<Navigate to="/services" replace />} />
             <Route path="/notre-mutuelle" element={<Navigate to="/about" replace />} />
@@ -70,7 +66,6 @@ const App = () => (
             <Route path="/espace-membre" element={<Navigate to="/me" replace />} />
             <Route path="/gestion" element={<Navigate to="/team" replace />} />
             <Route path="/bureau" element={<Navigate to="/team" replace />} />
-            <Route path="/verification/:memberId" element={<Navigate to="/verify/:memberId" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
