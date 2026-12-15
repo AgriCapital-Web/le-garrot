@@ -60,10 +60,7 @@ export function Protege({ children, bureau = false, membre = false, permission }
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
   if (!user) return <Navigate to={(bureau ? "/team/login" : "/login") + "?suite=" + encodeURIComponent(loc.pathname)} replace />;
   if (forcePasswordChange && loc.pathname !== "/reset") return <Navigate to="/reset" replace />;
-  if (bureau && !estBureau) {
-    void neon.auth.signOut();
-    return <Navigate to="/team/login" replace />;
-  }
+  if (bureau && !estBureau) return <Navigate to="/team/login" replace />;
   if (membre && estBureau) return <Navigate to="/team" replace />;
   if (permission && !hasPermission(permission)) return <p className="p-10 text-center text-destructive">Accès non autorisé pour votre rôle.</p>;
   return <>{children}</>;

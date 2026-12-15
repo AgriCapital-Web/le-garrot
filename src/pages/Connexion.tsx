@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,10 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   const [mdp, setMdp] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (bureau && user && !estBureau) void neon.auth.signOut();
+  }, [bureau, user, estBureau]);
+  if (user && bureau && !estBureau) return <SiteLayout><div className="container py-16 text-center text-sm text-slate-500">Ouverture de la connexion Bureau…</div></SiteLayout>;
   if (user) return <Navigate to={estBureau ? "/team" : "/me"} replace />;
 
   const envoyer = async (e: React.FormEvent) => {
