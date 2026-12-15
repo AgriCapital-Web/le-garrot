@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Index from "./pages/Index";
 import Adhesion from "./pages/Adhesion";
 import InscriptionMembre from "./pages/InscriptionMembre";
@@ -32,27 +32,45 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/piliers" element={<Piliers />} />
-            <Route path="/prestations" element={<Piliers />} />
-            <Route path="/notre-mutuelle" element={<PublicInfo page="about" />} />
-            <Route path="/fonctionnement" element={<PublicInfo page="how" />} />
+
+            {/* Public routes courtes */}
+            <Route path="/services" element={<Piliers />} />
+            <Route path="/about" element={<PublicInfo page="about" />} />
+            <Route path="/how" element={<PublicInfo page="how" />} />
             <Route path="/faq" element={<PublicInfo page="faq" />} />
+            <Route path="/sim" element={<Simulateur />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/join" element={<Adhesion />} />
+            <Route path="/signup" element={<InscriptionMembre />} />
+            <Route path="/login" element={<Connexion />} />
+            <Route path="/team/login" element={<Connexion bureau />} />
+            <Route path="/reset" element={<ReinitialiserMotDePasse />} />
+
+            {/* Espaces sécurisés : /team et /admin ouvrent le même tableau de bord. */}
+            <Route path="/me" element={<Protege membre><Espace /></Protege>} />
+            <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
+            <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />
+
+            {/* Vérification publique des cartes */}
             <Route path="/verify" element={<VerifyScan />} />
             <Route path="/verify/:memberId" element={<Verify />} />
-            <Route path="/verification/:memberId" element={<Verify />} />
-            <Route path="/simulateur" element={<Simulateur />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/connexion" element={<Connexion />} />
-            <Route path="/bureau/connexion" element={<Connexion bureau />} />
-            <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
-            <Route path="/adhesion" element={<Adhesion />} />
-            <Route path="/inscription-membre" element={<InscriptionMembre />} />
-            <Route path="/me" element={<Protege membre><Espace /></Protege>} />
-            <Route path="/espace" element={<Protege membre><Espace /></Protege>} />
-            <Route path="/espace-membre" element={<Protege membre><Espace /></Protege>} />
-            <Route path="/admin" element={<Protege bureau><Gestion /></Protege>} />
-            <Route path="/gestion" element={<Protege bureau><Gestion /></Protege>} />
-            <Route path="/bureau" element={<Protege bureau><Gestion /></Protege>} />
+
+            {/* Compatibilité des anciennes adresses */}
+            <Route path="/piliers" element={<Navigate to="/services" replace />} />
+            <Route path="/prestations" element={<Navigate to="/services" replace />} />
+            <Route path="/notre-mutuelle" element={<Navigate to="/about" replace />} />
+            <Route path="/fonctionnement" element={<Navigate to="/how" replace />} />
+            <Route path="/simulateur" element={<Navigate to="/sim" replace />} />
+            <Route path="/adhesion" element={<Navigate to="/join" replace />} />
+            <Route path="/inscription-membre" element={<Navigate to="/signup" replace />} />
+            <Route path="/connexion" element={<Navigate to="/login" replace />} />
+            <Route path="/bureau/connexion" element={<Navigate to="/team/login" replace />} />
+            <Route path="/reinitialiser-mot-de-passe" element={<Navigate to="/reset" replace />} />
+            <Route path="/espace" element={<Navigate to="/me" replace />} />
+            <Route path="/espace-membre" element={<Navigate to="/me" replace />} />
+            <Route path="/gestion" element={<Navigate to="/team" replace />} />
+            <Route path="/bureau" element={<Navigate to="/team" replace />} />
+            <Route path="/verification/:memberId" element={<Navigate to="/verify/:memberId" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
