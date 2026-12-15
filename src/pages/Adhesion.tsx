@@ -148,18 +148,18 @@ function PieceIdentite({ value, onChange, prefix }: {
     onChange(suivant);
   };
   const choisirRecto = async (file: File | null) => {
-    const tentative = ++tentativeLecture.current;
+    const tentative = ++tentativeOCR.current;
     if (!file) {
       mettreAJour({ ...valeurCourante.current, recto: null, numeroPiece: "" });
       return;
     }
     const valeurAvantOCR = valeurCourante.current;
-    mettreAJour({ ...valeurAvantLecture, recto: file });
+    mettreAJour({ ...valeurAvantOCR, recto: file });
     let numero = "";
     try { numero = await extraireNumeroPiece(file); }
     catch (error) { console.warn("Lecture OCR indisponible:", error); }
     // Une ancienne lecture ne doit jamais écraser un nouveau fichier ou une saisie manuelle.
-    if (tentative !== tentativeLecture.current || valeurCourante.current.recto !== file) return;
+    if (tentative !== tentativeOCR.current || valeurCourante.current.recto !== file) return;
     const valeurAjour = valeurCourante.current;
     mettreAJour({
       ...valeurAjour,
@@ -172,7 +172,7 @@ function PieceIdentite({ value, onChange, prefix }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-type`}>Type de pièce *</Label>
-          <select id={`${prefix}-type`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value.typePiece} onChange={(e) => mettreAJour({ ...valeurCourante.current, typePiece: e.target.value as TypePiece, verso: null, numeroPiece: "", lecture: "" })}>
+          <select id={`${prefix}-type`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value.typePiece} onChange={(e) => mettreAJour({ ...valeurCourante.current, typePiece: e.target.value as TypePiece, verso: null, numeroPiece: "" })}>
             <option value="cni">Carte nationale d’identité</option>
             <option value="passeport">Passeport</option>
             <option value="sejour">Carte de séjour</option>
