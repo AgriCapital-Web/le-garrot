@@ -81,6 +81,12 @@ const App = () => (
               <Route path="/reset" element={<ReinitialiserMotDePasse />} />
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
+              <Route path="/me/adhesion" element={<Protege membre><Espace /></Protege>} />
+              <Route path="/me/carences" element={<Protege membre><Espace /></Protege>} />
+              <Route path="/me/prets" element={<Protege membre><Espace /></Protege>} />
+              <Route path="/me/deces" element={<Protege membre><Espace /></Protege>} />
+              <Route path="/me/paiements" element={<Protege membre><Espace /></Protege>} />
+              <Route path="/me/notifications" element={<Protege membre><Espace /></Protege>} />
               <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/team/adhesions" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/team/adherents" element={<Protege bureau><Gestion /></Protege>} />
