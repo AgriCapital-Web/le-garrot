@@ -3,24 +3,24 @@ import { Navigate, useLocation } from "react-router-dom";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
-type Ctx = { user: User | null; roles: string[]; pret: boolean; forcePasswordChange: boolean };
-const C = createContext<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
+type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean };
+const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
   useEffect(() => {
     let active = true;
     if (!backendConfigured) {
-      setS({ user: null, roles: [], pret: true, forcePasswordChange: false });
+      setS({ user: null, roles: [], permissions: [], permissions: [], pret: true, forcePasswordChange: false });
       return () => { active = false; };
     }
     const maj = async (user: User | null) => {
       try {
-        const result = user ? await neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id) : { data: [], error: null };
+        const [result, permissionResult] = user ? await Promise.all([\n          neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),\n          neon.rpc("mes_permissions", {}),\n        ]) : [{ data: [], error: null }, { data: [], error: null }];
         if (!active) return;
         setS({
           user,
-          roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
+          roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),\n          permissions: permissionResult.error ? [] : (permissionResult.data ?? []).map((p: string) => String(p)),
           forcePasswordChange: !result.error && !(result.data ?? []).some((r) => String(r.role) === "super_admin") && (result.data ?? []).some((r) => Boolean(r.force_password_change)),
           pret: true,
         });
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export const useAuth = () => {
   const c = useContext(C);
   const estAdmin = c.roles.includes("super_admin") || c.roles.includes("admin");
-  return { ...c, estBureau: estAdmin || c.roles.includes("bureau"), estAdmin };
+  return { ...c, estBureau: estAdmin || c.roles.includes("bureau"), estAdmin, hasPermission: (permission: string) => c.roles.includes("super_admin") || c.permissions.includes(permission) };
 };
 
 export function Protege({ children, bureau = false, membre = false }: { children: ReactNode; bureau?: boolean; membre?: boolean }) {
