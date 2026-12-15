@@ -25,7 +25,7 @@ export const SiteFooter = () => (
         </div>
       </div>
     </div>
-    <div className="border-t border-white/10"><div className="container flex flex-col gap-2 py-4 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between">
+    <div className="border-t border-white/10"><div className="container flex flex-col items-center gap-2 py-4 text-center text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between sm:text-left">
       <span>© {new Date().getFullYear()} LE GARROT. Tous droits réservés.</span>
       <span>Développé par <strong className="font-semibold text-orange-400">IKOFFI_Dev</strong> — Inocent KOFFI · +225 07 59 56 60 87</span>
     </div></div>
