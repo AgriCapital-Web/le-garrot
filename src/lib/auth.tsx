@@ -45,8 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export const useAuth = () => {
   const c = useContext(C);
-  const estAdmin = c.roles.includes("super_admin") || c.roles.includes("admin");
-  return { ...c, estBureau: estAdmin || c.roles.includes("bureau"), estAdmin, hasPermission: (permission: string) => c.roles.includes("super_admin") || c.permissions.includes(permission) };
+  const estAdmin = c.roles.includes("super_admin") || (c.roles.includes("admin") && c.permissions.length > 0);
+  const estBureau = (estAdmin || c.roles.includes("bureau")) && (c.roles.includes("super_admin") || c.permissions.length > 0);
+  return { ...c, estBureau, estAdmin, hasPermission: (permission: string) => c.roles.includes("super_admin") || c.permissions.includes(permission) };
 };
 
 export function Protege({ children, bureau = false, membre = false, permission }: { children: ReactNode; bureau?: boolean; membre?: boolean; permission?: string }) {
