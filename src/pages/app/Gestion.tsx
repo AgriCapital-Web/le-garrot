@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
-import { neon } from "@/integrations/neon/client";
 
 import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
@@ -26,7 +25,7 @@ export default function Gestion() {
   const can = (permission: string) => estSuperAdmin || permissions.includes(permission);
   const modulePermission: Record<string,string> = { overview:"dashboard.view", adhesions:"adhesions.view", members:"members.view", payments:"payments.view", notifications:"communication.view", users:"users.view", contributions:"contributions.manage", deaths:"deaths.view", loans:"loans.view" };
   const moduleTitle: Record<string,string> = { overview:"Tableau de bord", adhesions:"Gestion des adhésions", members:"Registre des adhérents", payments:"Suivi des paiements", notifications:"Notifications", users:"Utilisateurs et accès", contributions:"Relances et cotisations", deaths:"Dossiers décès", loans:"Gestion des prêts" };
-  const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
   const [rechercheMembre, setRechercheMembre] = useState("");
@@ -44,11 +43,6 @@ export default function Gestion() {
         .limit(20);
       if (!actif) return;
       if (!notificationsResult.error) setNotifications(notificationsResult.data ?? []);
-      if (estSuperAdmin) {
-        const comptesResult = await neon.rpc("lister_comptes_bureau", {});
-        if (!actif) return;
-        if (!comptesResult.error) setComptes(comptesResult.data ?? []);
-      }
     };
     void chargerModules();
     return () => { actif = false; };
@@ -167,35 +161,11 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       )}
         {can("users.view") && showModule("users") && (
         <section id="acces" className="scroll-mt-24 rounded-2xl border bg-card p-6">
-          <h2 className="text-xl font-bold">Comptes et accès au bureau</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Gestion des accès réservée au super administrateur.</p>
-          {estSuperAdmin ? (
-            <>
-              <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void act(async () => {
-                if (!email.trim()) throw new Error("Saisissez l’adresse e-mail du compte.");
-                const { error } = await neon.rpc("attribuer_role", { _email: email.trim(), _role: "bureau" });
-                if (error) throw error;
-                setEmail("");
-              }); }}>
-                <Input className="min-w-0 flex-1" type="email" required placeholder="Adresse e-mail du compte" value={email} onChange={(e) => setEmail(e.target.value)} />
-                <Button type="submit" disabled={!email.trim()}>Donner l’accès bureau</Button>
-              </form>
-              <div className="mt-4 divide-y rounded-lg border">
-                {comptes.length === 0 ? <p className="p-3 text-sm text-muted-foreground">Chargement des comptes ou aucun compte répertorié.</p> : comptes.map((compte) => <div key={compte.user_id} className="flex flex-wrap items-center gap-3 p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{compte.username || "Sans nom d’utilisateur"}</p>
-                    <p className="break-all text-sm text-muted-foreground">{compte.email}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{compte.roles.length ? compte.roles.join(" · ") : "Aucun rôle attribué"}{compte.force_password_change ? " · Changement de mot de passe requis" : ""}</p>
-                  </div>
-                  {compte.roles.includes("bureau") && !compte.roles.includes("super_admin") && <Button size="sm" variant="outline" onClick={() => void act(async () => {
-                    const { data, error } = await neon.rpc("retirer_acces_bureau", { _email: compte.email });
-                    if (error) throw error;
-                    if (!data) throw new Error("Aucun accès bureau n’a été retiré.");
-                  })}>Retirer l’accès bureau</Button>}
-                </div>)}
-              </div>
-            </>
-          ) : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
+          <h2 className="text-xl font-bold">Utilisateurs et accès</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Les rôles déterminent les modules visibles et les opérations autorisées pour chaque compte.</p>
+          {estSuperAdmin
+            ? <a href="/team/roles" className="mt-4 inline-flex items-center rounded-lg bg-[#10275a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183a79]">Ouvrir la gestion des rôles et des accès</a>
+            : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
         </section>
       )}
       </div>
