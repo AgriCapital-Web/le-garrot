@@ -1,5 +1,5 @@
-const CACHE_NAME = "le-garrot-shell-v2";
-const APP_SHELL = ["/", "/connexion", "/manifest.webmanifest", "/logo-le-garrot.png", "/pwa-icon.svg", "/pwa-icon-maskable.svg"];
+const CACHE_NAME = "le-garrot-shell-v3";
+const APP_SHELL = ["/", "/connexion", "/manifest.webmanifest", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL).catch(() => undefined)).then(() => self.skipWaiting()));
 });
@@ -17,7 +17,7 @@ self.addEventListener("fetch", (event) => {
     }).catch(() => caches.match(request).then((cached) => cached || caches.match("/"))));
     return;
   }
-  if (["/manifest.webmanifest", "/logo-le-garrot.png", "/pwa-icon.svg", "/pwa-icon-maskable.svg"].includes(url.pathname)) {
+  if (["/manifest.webmanifest", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"].includes(url.pathname)) {
     event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
       return response;
@@ -28,7 +28,7 @@ self.addEventListener("push", (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text() || "" }; }
   const title = payload.title || "LE GARROT";
-  const options = { body: payload.body || "Vous avez une nouvelle notification.", icon: "/pwa-icon.svg", badge: "/pwa-icon-maskable.svg", data: { url: payload.url || "/espace" }, tag: payload.tag || "le-garrot-notification", renotify: false };
+  const options = { body: payload.body || "Vous avez une nouvelle notification.", icon: "/pwa-icon-192.png", badge: "/pwa-icon-maskable-512.png", data: { url: payload.url || "/espace" }, tag: payload.tag || "le-garrot-notification", renotify: false };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener("notificationclick", (event) => {
