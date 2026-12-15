@@ -297,8 +297,8 @@ export default function Adhesion() {
         const lot = piecesAEnvoyer.slice(index, index + 3);
         const resultats = await Promise.all(lot.map(async ({ file, memberIndex, type }) => {
           const uploaded = file as File;
-          const key = await televerserDocumentPublic(idDossier, uploaded);
-          return { memberIndex, type, key, fileName: uploaded.name, contentType: uploaded.type };
+          const piece = await televerserDocumentPublic(idDossier, uploaded);
+          return { memberIndex, type, key: piece.key, fileName: uploaded.name, contentType: piece.contentType };
         }));
         documents.push(...resultats);
       }
