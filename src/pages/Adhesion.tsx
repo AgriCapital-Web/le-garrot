@@ -340,7 +340,7 @@ export default function Adhesion() {
             ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, filiation: payload.ayantDroit.filiation, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire },
           });
           const nomFiche = "Fiche-adhesion-" + numero + ".pdf";
-          const cleFiche = await televerserDocumentPublic(idDossier, new File([fiche], nomFiche, { type: "application/pdf" }));
+          const cleFiche = (await televerserDocumentPublic(idDossier, new File([fiche], nomFiche, { type: "application/pdf" }))).key;
           const { error: ficheError } = await neon.rpc("enregistrer_fiche_adhesion_publique", { _adhesion_id: idDossier, _object_key: cleFiche, _file_name: nomFiche });
           if (ficheError) throw ficheError;
           if (fichePdfUrl) URL.revokeObjectURL(fichePdfUrl);
