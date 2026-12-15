@@ -1,77 +1,89 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { MessageCircle, Send, X } from "lucide-react";
-import { CONTACTS, formatFCFA } from "@/lib/mutuelle";
+import { MessageCircle, Send, X, LoaderCircle } from "lucide-react";
+import { CONTACTS } from "@/lib/mutuelle";
 
 type Msg = { de: "garrot" | "moi"; texte: string; lien?: { to: string; label: string } };
-const REPONSES: { mots: string[]; texte: string; lien?: Msg["lien"] }[] = [
-  { mots: ["adhe", "inscri", "rejoind", "prix", "combien"], texte: `L'adhésion coûte ${formatFCFA(10000)} pour 1 personne ou ${formatFCFA(15000)} pour 2 personnes. La 2e personne est inscrite une semaine après la 1re.`, lien: { to: "/join", label: "Adhérer maintenant" } },
-  { mots: ["carence", "cotis", "mensu", "8 mois"], texte: `Les carences : ${formatFCFA(8000)} pour 2 personnes sur 8 mois, soit ${formatFCFA(1000)} par mois. Après les 8 mois, les droits à l’assistance dépendent aussi de votre régularité et des règles de la mutuelle.`, lien: { to: "/sim", label: "Simuler mes carences" } },
-  { mots: ["deces", "décès", "assistance", "mort", "funé"], texte: `Assistance décès pour un membre à jour : 750 000 FCFA (9 mois–5 ans), 850 000 FCFA (6–9 ans), 1 000 000 FCFA (10 ans et plus). L'adhésion et les carences du remplaçant sont retenues.`, lien: { to: "/me", label: "Déclarer un décès" } },
-  { mots: ["recons"], texte: "Après les huit mois de carences, les adhérents tuteurs concernés et à jour reçoivent un message précisant le montant à reconstituer. Chaque adhérent consulte uniquement ses propres appels dans son Espace Membre ; le Bureau dispose de la vue complète." },
-  { mots: ["rempla"], texte: "Si un décès survient pendant les carences, le membre est remplacé par une autre personne : pas de nouvelle adhésion, mais les carences reprennent à zéro." },
-  { mots: ["pret", "prêt", "école", "scolaire", "emprunt"], texte: "Le montant du prêt évolue selon votre ancienneté et les conditions fixées par la mutuelle. Contactez le Bureau pour connaître les conditions d’accès en vigueur.", lien: { to: "/sim", label: "Simuler un prêt" } },
-  { mots: ["noel", "noël", "jouet", "gala", "sortie", "dîner", "activ"], texte: "La mutuelle organise un Arbre de Noël tournant avec des jouets pour les enfants des adhérents tuteurs, ainsi qu’une sortie détente ou un dîner gala." },
-  { mots: ["rembours"], texte: "Aucun droit n'est remboursable : ni l'adhésion, ni les carences, ni la reconstitution." },
-  { mots: ["double", "deux fois"], texte: "Une même personne ne peut pas être inscrite deux fois à la mutuelle." },
-  { mots: ["contact", "appel", "telephone", "téléphone", "joindre", "whatsapp"], texte: `Appelez-nous au ${CONTACTS.join(" ou ")}, ou écrivez-nous sur WhatsApp.`, lien: { to: "/contact", label: "Nous contacter" } },
-  { mots: ["espace", "suivi", "compte", "connect"], texte: "Dans votre Espace Membre, suivez vos carences, vos prêts, vos remboursements et vos dossiers avec votre numéro d'adhérent et votre téléphone.", lien: { to: "/me", label: "Ouvrir mon espace" } },
-];
-const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt", "Contact"];
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
-
-function repondre(q: string): Msg {
-  const n = norm(q);
-  const r = REPONSES.find((x) => x.mots.some((m) => n.includes(norm(m))));
-  if (/^(bonjour|salut|bonsoir|hello)/.test(n)) return { de: "garrot", texte: "Bonjour ! Je suis Garrot. Posez-moi vos questions sur l'adhésion, les carences, l'assistance décès ou le prêt." };
-  return r ? { de: "garrot", texte: r.texte, lien: r.lien } : { de: "garrot", texte: `Je n'ai pas bien compris. Essayez « adhésion », « carences », « décès » ou « prêt », ou appelez le ${CONTACTS[0]}.` };
-}
+const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt scolaire", "Contact"];
 
 export function Garrot() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [msgs, setMsgs] = useState<Msg[]>([{ de: "garrot", texte: "Bonjour, je suis Garrot, votre assistant. Comment puis-je vous aider ?" }]);
+  const [sending, setSending] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>([{ de: "garrot", texte: "Bonjour, je suis Garrot, l’assistant de la mutuelle LE GARROT. Posez-moi vos questions sur l’adhésion, les carences ou les prestations." }]);
   const messages = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const zone = messages.current;
     if (zone) zone.scrollTop = zone.scrollHeight;
-  }, [msgs, open]);
-  const envoyer = (t: string) => {
-    const question = t.trim();
-    if (!question) return;
-    setMsgs((m) => [...m, { de: "moi", texte: question }, repondre(question)]);
+  }, [msgs, open, sending]);
+
+  const envoyer = async (value: string) => {
+    const question = value.trim();
+    if (!question || sending) return;
+    const next = [...msgs, { de: "moi" as const, texte: question }];
+    setMsgs(next);
     setQ("");
+    setSending(true);
+    try {
+      const response = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: next.filter((message) => message.de !== "garrot" || msgs.indexOf(message) > 0)
+            .slice(-10).map((message) => ({ role: message.de === "moi" ? "user" : "assistant", content: message.texte })),
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || typeof payload.reply !== "string") {
+        throw new Error(typeof payload.error === "string" ? payload.error : "Je ne peux pas répondre pour le moment.");
+      }
+      setMsgs((current) => [...current, { de: "garrot", texte: payload.reply }]);
+    } catch (error) {
+      setMsgs((current) => [...current, {
+        de: "garrot",
+        texte: error instanceof Error ? error.message : "Je ne peux pas répondre pour le moment.",
+        lien: { to: "/contact", label: "Contacter le Bureau" },
+      }]);
+    } finally {
+      setSending(false);
+    }
   };
+
   return (
     <>
       <button type="button" onClick={() => setOpen(!open)} aria-label={open ? "Fermer Garrot" : "Parler à Garrot"}
         aria-expanded={open}
-        className="fixed bottom-5 right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-accent px-5 font-display font-bold text-accent-foreground shadow-soft hover:bg-accent/90">
-        {open ? <X /> : <MessageCircle />}<span className="hidden sm:inline">Garrot</span>
+        className="fixed bottom-5 right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-[#173b69] px-5 font-semibold text-white shadow-lg transition hover:bg-[#102b50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6b91bd] focus-visible:ring-offset-2">
+        {open ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}<span className="hidden sm:inline">Garrot</span>
       </button>
       {open && (
         <section role="dialog" aria-label="Assistant Garrot" aria-modal="false"
-          className="fixed inset-x-3 bottom-24 z-50 flex h-[min(70dvh,36rem)] min-h-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-soft sm:inset-x-auto sm:right-5 sm:w-96">
-          <header className="shrink-0 bg-hero p-4 text-primary-foreground">
-            <p className="font-display text-lg font-bold">Garrot</p>
-            <p className="text-sm text-primary-foreground/75">Assistant virtuel de la mutuelle</p>
+          className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex h-[min(72dvh,38rem)] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[min(24rem,calc(100vw-2rem))]">
+          <header className="shrink-0 bg-[#102b50] p-4 text-white">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="font-semibold text-lg">Garrot</p><p className="text-xs text-white/75">Assistant de la mutuelle LE GARROT</p></div>
+              <span className="rounded-full border border-white/25 px-2 py-1 text-[10px] font-semibold">En ligne</span>
+            </div>
           </header>
-          <div ref={messages} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
-            {msgs.map((m, i) => (
-              <div key={i} className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${m.de === "moi" ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary"}`}>
-                {m.texte}
-                {m.lien && <Link to={m.lien.to} onClick={() => setOpen(false)} className="mt-2 block font-semibold text-accent">{m.lien.label} →</Link>}
+          <div ref={messages} aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+            {msgs.map((message, index) => (
+              <div key={index} className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.de === "moi" ? "ml-auto bg-[#173b69] text-white" : "bg-slate-100 text-slate-800"}`}>
+                <p className="whitespace-pre-wrap break-words">{message.texte}</p>
+                {message.lien && <Link to={message.lien.to} onClick={() => setOpen(false)} className="mt-2 inline-flex font-semibold text-[#1e5a98] underline underline-offset-2">{message.lien.label}</Link>}
               </div>
             ))}
+            {sending && <div className="flex items-center gap-2 text-sm text-slate-500" role="status"><LoaderCircle className="h-4 w-4 animate-spin" />Garrot prépare une réponse…</div>}
           </div>
-          <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-2">
-            {SUGG.map((s) => <button type="button" key={s} onClick={() => envoyer(s)} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-accent">{s}</button>)}
+          <div className="flex shrink-0 gap-2 overflow-x-auto px-3 pb-2">
+            {SUGG.map((suggestion) => <button type="button" key={suggestion} disabled={sending} onClick={() => void envoyer(suggestion)} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#7896b9] disabled:opacity-50">{suggestion}</button>)}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); envoyer(q); }} className="flex shrink-0 gap-2 border-t p-3">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Votre question…" aria-label="Votre question"
-              autoComplete="off" enterKeyHint="send" className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-sm outline-none focus:border-accent" />
-            <button type="submit" aria-label="Envoyer" disabled={!q.trim()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"><Send className="h-4 w-4" /></button>
+          <form onSubmit={(event) => { event.preventDefault(); void envoyer(q); }} className="flex shrink-0 gap-2 border-t border-slate-200 p-3">
+            <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Votre question…" aria-label="Votre question"
+              autoComplete="off" enterKeyHint="send" disabled={sending} className="min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#557da8] focus:ring-2 focus:ring-[#dce8f4] disabled:bg-slate-50" />
+            <button type="submit" aria-label="Envoyer" disabled={!q.trim() || sending} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#173b69] text-white transition hover:bg-[#102b50] disabled:opacity-50"><Send className="h-4 w-4" /></button>
           </form>
+          <p className="shrink-0 px-4 pb-2 text-[10px] text-slate-400">Pour une décision sur votre dossier, contactez le Bureau : {CONTACTS[0]}.</p>
         </section>
       )}
     </>
