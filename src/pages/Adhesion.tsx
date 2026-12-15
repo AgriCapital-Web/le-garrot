@@ -291,11 +291,17 @@ export default function Adhesion() {
           { file: p.identite.verso, memberIndex: index, type: "identite_membre_verso" },
         ]),
       ];
-      const documents = await Promise.all(fichiers.filter((item) => item.file).map(async ({ file, memberIndex, type }) => {
-        const uploaded = file as File;
-        const key = await televerserDocumentPublic(idDossier, uploaded);
-        return { memberIndex, type, key, fileName: uploaded.name, contentType: uploaded.type };
-      }));
+      const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
+      const piecesAEnvoyer = fichiers.filter((item) => item.file);
+      for (let index = 0; index < piecesAEnvoyer.length; index += 3) {
+        const lot = piecesAEnvoyer.slice(index, index + 3);
+        const resultats = await Promise.all(lot.map(async ({ file, memberIndex, type }) => {
+          const uploaded = file as File;
+          const key = await televerserDocumentPublic(idDossier, uploaded);
+          return { memberIndex, type, key, fileName: uploaded.name, contentType: uploaded.type };
+        }));
+        documents.push(...resultats);
+      }
       // L’API Neon utilise directement le rôle anonyme prévu pour les demandes publiques.
       const { data, error } = await neon.rpc("creer_adhesion_publique", {
         _id: idDossier,
