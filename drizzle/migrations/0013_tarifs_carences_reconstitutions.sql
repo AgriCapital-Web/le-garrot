@@ -311,4 +311,5 @@ END
 $function$
 ;
 
-REVOKE ALL ON FUNCTION public.preparer_notifications_carence() FROM PUBLIC,anonymous,authenticated;
+REVOKE ALL ON FUNCTION public.preparer_notifications_carence() FROM PUBLIC,authenticated;
+GRANT EXECUTE ON FUNCTION public.preparer_notifications_carence() TO anonymous;
