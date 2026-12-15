@@ -9,6 +9,8 @@ import NotFound from "./pages/NotFound";
 import ScrollToTop from "./components/ScrollToTop";
 
 const Index = lazy(() => import("./pages/Index"));
+const Actualites = lazy(() => import("./pages/Actualites"));
+const GestionActualites = lazy(() => import("./pages/app/GestionActualites"));
 const Adhesion = lazy(() => import("./pages/Adhesion"));
 const InscriptionMembre = lazy(() => import("./pages/InscriptionMembre"));
 const Espace = lazy(() => import("./pages/app/Espace"));
@@ -54,6 +56,8 @@ const App = () => (
           <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Index />} />
+              <Route path="/actualites" element={<Actualites />} />
+              <Route path="/actualites/:slug" element={<Actualites />} />
               <Route path="/services" element={<Piliers />} />
               <Route path="/about" element={<PublicInfo page="about" />} />
               <Route path="/how" element={<PublicInfo page="how" />} />
@@ -68,6 +72,7 @@ const App = () => (
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
               <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/actualites" element={<Protege bureau><GestionActualites /></Protege>} />
               <Route path="/admin" element={<LegacyRedirect to="/team" />} />
 
               <Route path="/verify" element={<VerifyScan />} />
