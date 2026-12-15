@@ -51,7 +51,31 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
   ]);
   const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance ?? null, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], retireAt: x.retire_at ?? undefined, motifRetrait: x.motif_retrait ?? undefined, carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
-    adhesions: a.map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitFiliation: x.ayant_droit_filiation ?? "", ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, residenceType: (x.residence_type ?? "ci") as Adhesion["residenceType"], departement: x.departement ?? "", paysResidence: x.pays_residence ?? "Côte d’Ivoire", validationStatut: (["en_attente", "valide", "refuse"].includes(x.validation_statut) ? x.validation_statut : "en_attente") as Adhesion["validationStatut"], validationNote: x.validation_note ?? "", archiveAt: x.archive_at ?? undefined, archiveReason: x.motif_archive ?? undefined, effectifTotal: x.effectif_total == null ? undefined : Number(x.effectif_total), montantAdhesion: x.montant_adhesion == null ? undefined : Number(x.montant_adhesion), montantCarences: x.montant_carences == null ? undefined : Number(x.montant_carences), formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
+    adhesions: a.map((x) => {
+      const membresAdhesion = membres.filter((y) => y.adhesionId === x.id);
+      const effectif = x.effectif_total == null
+        ? Math.max(1, membresAdhesion.length + (membresAdhesion.some((m) => m.lien === "Tuteur") ? 0 : 1))
+        : Number(x.effectif_total);
+      const tarifs = tarifsPourEffectif(effectif);
+      return {
+        id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms,
+        telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined,
+        commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire,
+        ayantDroitNom: x.ayant_droit_nom, ayantDroitFiliation: x.ayant_droit_filiation ?? "",
+        ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp,
+        ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email,
+        tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece,
+        residenceType: (x.residence_type ?? "ci") as Adhesion["residenceType"],
+        departement: x.departement ?? "", paysResidence: x.pays_residence ?? "Côte d’Ivoire",
+        validationStatut: (["en_attente", "valide", "refuse"].includes(x.validation_statut) ? x.validation_statut : "en_attente") as Adhesion["validationStatut"],
+        validationNote: x.validation_note ?? "", archiveAt: x.archive_at ?? undefined,
+        archiveReason: x.motif_archive ?? undefined, effectifTotal: effectif,
+        montantAdhesion: x.montant_adhesion == null ? tarifs.montant : Number(x.montant_adhesion),
+        montantCarences: x.montant_carences == null ? tarifs.carences : Number(x.montant_carences),
+        formule: x.formule as Formule, statut: x.statut as StatutAdhesion,
+        createdAt: x.created_at, membres: membresAdhesion,
+      };
+    }),
     paiements: ok(p, "Lecture des paiements").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
     dossiers: ok(d, "Lecture des dossiers").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
     prets: ok(pr, "Lecture des prêts").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
