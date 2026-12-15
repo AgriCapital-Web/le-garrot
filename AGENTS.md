@@ -9,8 +9,9 @@
 
 ## Règles métier
 - Source des calculs : `src/lib/mutuelle.ts`, avec tests associés.
-- Adhésion : 10 000 FCFA pour une personne ; 15 000 FCFA pour deux.
-- Carences : 4 000 FCFA pour une personne ; 8 000 FCFA pour deux, sur huit mois.
+- Le tuteur est compté dans l’effectif total tarifé et possède une fiche membre.
+- Adhésion : 10 000 FCFA pour 1 personne ; 15 000 FCFA pour 2 personnes ; à partir de 3 personnes, ajouter 5 000 FCFA par personne au-delà de 2.
+- Carences : 4 000 FCFA par personne sur huit mois (8 000 FCFA pour 2 personnes ; 12 000 FCFA pour 3, etc.).
 - Mensualités : 500 FCFA par personne et par mois.
 - Une personne ne peut être inscrite qu’une seule fois.
 - Décès pendant les carences : remplacement sans nouvelle adhésion ; le cycle du remplaçant repart à zéro.
@@ -23,12 +24,13 @@
 - Formulaire public, sans création de compte préalable.
 - Coordonnées du tuteur : nom, prénoms, adresse, e-mail facultatif, téléphone WhatsApp et téléphone secondaire.
 - Tous les indicatifs téléphoniques internationaux doivent être disponibles ; +225 est le choix initial.
-- Chaque personne couverte possède sa fiche, son type de pièce, son numéro, son recto et son verso lorsque le document en comporte.
+- Une section de personne couverte est affichée par défaut ; le tuteur est compté en plus dans l’effectif total. Des sections supplémentaires peuvent être ajoutées après complétion des champs obligatoires précédents.
+- Pour chaque personne couverte : nom complet, type de pièce, numéro de pièce, recto et verso lorsque le document en comporte. Aucune photo portrait ni date de naissance n’est demandée.
 - Le passeport utilise une seule page d’identité.
-- Le tuteur fournit aussi sa photo et ses documents.
-- Le numéro de pièce peut être prérempli par lecture automatique lorsqu’elle est disponible, mais reste modifiable.
-- L’ayant droit renseigne nom complet, adresse, téléphone WhatsApp, téléphone secondaire et e-mail facultatif.
-- Les montants d’adhésion et de carences doivent être recalculés automatiquement selon la formule.
+- Le tuteur fournit sa photo et ses documents d’identité.
+- Le numéro de pièce est prérempli par lecture automatique lorsque le navigateur le permet, avec correction manuelle possible.
+- L’ayant droit renseigne uniquement nom complet, filiation/lien de parenté, adresse, téléphone WhatsApp et téléphone secondaire. Aucun document, portrait ou e-mail n’est demandé.
+- Les montants sont recalculés automatiquement à partir de l’effectif total, tuteur compris, et enregistrés en instantané dans le dossier.
 
 ## Accès et confidentialité
 - Rôles applicatifs : adhérent, bureau et administrateur.

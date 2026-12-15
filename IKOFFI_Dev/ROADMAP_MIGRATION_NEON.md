@@ -387,3 +387,41 @@ Les modifications applicatives sont préparées dans le sandbox Vercel persistan
 
 ### Statut de recette — non clôturé
 Le code est déployé, mais les tests de parcours authentifiés ne sont pas déclarés réussis : aucun compte membre avec adhésion liée n’est présent dans la base observée, et le test de connexion réel avec les identifiants du Bureau n’a pas été effectué. Les tests de jetons Neon Auth/RLS et l’invite d’installation PWA doivent encore être réalisés dans un navigateur connecté. Ne pas cocher les phases Auth, RLS, Espace adhérent, Bureau ou PWA comme terminées avant ces preuves.
+
+
+## 14. Exécution — refonte du parcours d’adhésion familiale (15 décembre 2026)
+
+### Migration Neon appliquée en production
+- Migration versionnée : `drizzle/migrations/0008_adhesion_famille_identite.sql`.
+- Ajout des colonnes `ayant_droit_filiation`, `effectif_total`, `montant_adhesion` et `montant_carences`. Les instantanés tarifaires sont stockés pour préserver le montant appliqué à chaque demande.
+- `membres.date_naissance` est désormais nullable ; aucune donnée historique n’a été supprimée.
+- La contrainte de formule accepte désormais `famille`.
+- Index de recherche sur les pièces, index unique sur le numéro de pièce normalisé et index de consultation des documents ajoutés.
+- RPC `creer_adhesion_publique` mise à jour : le tuteur est créé comme membre, l’effectif comprend le tuteur, les personnes couvertes ne requièrent plus de date de naissance ni de portrait, les pièces attendues sont contrôlées côté SQL et les appels répétés avec le même UUID sont idempotents.
+- RPC `lier_compte_adhesion` accepte le téléphone WhatsApp ou le téléphone secondaire pour rattacher le compte.
+- `verifier_membre_public` conserve la compatibilité avec les anciennes pièces tuteur non liées à un membre.
+
+### Vérifications réalisées
+- La migration a été appliquée sur la branche Neon de production `br-empty-morning-beb417e5`, base `garrot`.
+- Lecture de contrôle après migration : les 4 nouvelles colonnes sont présentes ; `date_naissance` accepte NULL ; les 3 index attendus sont présents.
+- Compteurs après migration : 1 adhésion, 1 membre et 4 documents. Les données préexistantes sont conservées.
+- Test isolé de la RPC avec 1 tuteur + 3 personnes couvertes : 4 fiches membres, 9 documents, 25 000 FCFA de droits d’adhésion et 16 000 FCFA de carences. Un second appel avec le même UUID ne crée pas de second dossier.
+- Le dossier préexistant GAR-00003 n’a pas été transformé automatiquement : les numéros de pièce tuteur et membre s’y recoupent, ce qui empêche un rattachement rétroactif fiable sans vérification humaine.
+
+### Changements applicatifs préparés dans ce cycle
+- Calcul tarifaire par effectif total, tuteur compris ; ajout du tarif familial progressif et de tests unitaires.
+- Une section de personne couverte par défaut ; ajout d’une section supplémentaire seulement après complétion des champs requis.
+- Suppression du portrait et de la date de naissance des personnes couvertes.
+- Ayant droit limité au nom, à la filiation, aux deux téléphones et à l’adresse ; aucun document ni e-mail.
+- Téléversement des pièces en parallèle ; enregistrement Neon confirmé avant le lancement asynchrone du PDF.
+- Après enregistrement, un membre déjà connecté est envoyé vers `/me`. Un nouveau membre est envoyé vers `/signup`, puis vers `/me` après création et rattachement de son compte. Le tableau de bord affiche un message de bienvenue avec la référence et les deux numéros déclarés.
+- La génération du PDF ne conditionne plus le succès de l’enregistrement.
+
+### Limites à ne pas masquer
+- La connexion Neon Auth reste basée sur e-mail et mot de passe. Les deux numéros sont acceptés pour le rattachement de l’adhésion, mais pas comme mot de passe de connexion.
+- Le plugin OTP téléphonique Neon Auth est désactivé et aucun webhook SMS n’est configuré. Ne pas présenter une connexion ID + téléphone comme opérationnelle tant qu’un mode d’authentification sécurisé n’a pas été choisi et raccordé.
+- La lecture OCR repose actuellement sur l’API native `TextDetector` lorsqu’elle est disponible ; la saisie manuelle reste possible. Une solution OCR multiplateforme n’est pas encore intégrée.
+- Le périmètre complet CRUD/export, l’audit global des performances, la vérification TypeScript/lint/build et la recette navigateur restent à terminer avant de déclarer la livraison complète.
+
+### Prochaine étape obligatoire
+- Finaliser le commit unique sur `main`, vérifier le build Vercel et tester en production le parcours complet d’adhésion, d’activation du compte, de connexion et de consultation du tableau de bord.

@@ -12,12 +12,12 @@
 
 ## Parcours d'adhésion
 
-1. Choix de la formule individuelle ou duo.
+1. Le tarif est déterminé automatiquement à partir de l’effectif total, tuteur compris ; une section de personne couverte est affichée par défaut.
 2. Coordonnées du tuteur : nom, prénoms, adresse, e-mail facultatif, téléphone WhatsApp et téléphone secondaire.
 3. Sélection du pays et de son indicatif téléphonique ; indicatif par défaut : +225.
-4. Fiche complète de chaque personne couverte : identité, type de pièce, numéro de pièce, recto et verso si le document en comporte.
+4. Une section par personne couverte : nom complet, type de pièce, numéro de pièce, recto et verso lorsque le document en comporte. Aucune photo portrait ni date de naissance n’est demandée. Une section supplémentaire ne peut être ajoutée que si la précédente est complète.
 5. Fiche du tuteur : photo, pièce d'identité et numéro extrait automatiquement lorsque la technologie de lecture est disponible, avec correction manuelle possible.
-6. Fiche de l'ayant droit : nom complet, adresse, téléphone WhatsApp, téléphone secondaire et e-mail facultatif.
+6. Fiche de l'ayant droit : nom complet, filiation/lien de parenté, adresse, téléphone WhatsApp et téléphone secondaire. Aucun document, portrait ni e-mail n’est demandé.
 7. Récapitulatif automatique des droits d'adhésion et des carences : 10 000 FCFA / 4 000 FCFA pour une personne ; 15 000 FCFA / 8 000 FCFA pour deux personnes. Les carences sont réparties sur huit mois.
 8. Transmission au bureau, contrôle du dossier, demande de correction éventuelle, validation ou refus motivé.
 9. Après validation, information du membre et activation du parcours de paiement, selon la configuration définitive.
@@ -33,4 +33,4 @@
 
 ## État du raccordement
 
-L'interface doit pouvoir être construite et contrôlée indépendamment de la base de données. Tant que la base n'est pas connectée, les formulaires fonctionnent en mode de préparation visuelle et ne doivent pas prétendre avoir transmis ou enregistré une demande réelle.
+Le formulaire public enregistre le dossier dans Neon avant de lancer la génération du PDF. Après création du compte et rattachement par référence + l’un des numéros enregistrés, le membre est redirigé vers son tableau de bord. La connexion courante reste fondée sur e-mail et mot de passe ; l’authentification par téléphone/OTP nécessite un fournisseur SMS raccordé et n’est pas activée.

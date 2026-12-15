@@ -19,6 +19,10 @@ export type Database = {
           commune: string
           created_at: string
           email: string | null
+          ayant_droit_filiation: string
+          effectif_total: number | null
+          montant_adhesion: number | null
+          montant_carences: number | null
           formule: string
           id: string
           nom: string
@@ -26,7 +30,7 @@ export type Database = {
           prenoms: string
           statut: string
           telephone: string
-          user_id: string
+          user_id: string | null
           whatsapp: string
         }
         ComputedFields: never
@@ -34,6 +38,10 @@ export type Database = {
           commune?: string
           created_at?: string
           email?: string | null
+          ayant_droit_filiation?: string
+          effectif_total?: number | null
+          montant_adhesion?: number | null
+          montant_carences?: number | null
           formule: string
           id?: string
           nom: string
@@ -41,13 +49,17 @@ export type Database = {
           prenoms: string
           statut?: string
           telephone: string
-          user_id?: string
+          user_id?: string | null
           whatsapp?: string
         }
         Update: {
           commune?: string
           created_at?: string
           email?: string | null
+          ayant_droit_filiation?: string
+          effectif_total?: number | null
+          montant_adhesion?: number | null
+          montant_carences?: number | null
           formule?: string
           id?: string
           nom?: string
@@ -55,7 +67,7 @@ export type Database = {
           prenoms?: string
           statut?: string
           telephone?: string
-          user_id?: string
+          user_id?: string | null
           whatsapp?: string
         }
         Relationships: []
@@ -125,7 +137,9 @@ export type Database = {
           carences_payees: number
           cle_identite: string
           created_at: string
-          date_naissance: string
+          date_naissance: string | null
+          type_piece: string
+          numero_piece: string
           id: string
           inscrit_le: string
           lien: string
@@ -141,7 +155,9 @@ export type Database = {
           carences_payees?: number
           cle_identite: string
           created_at?: string
-          date_naissance: string
+          date_naissance?: string | null
+          type_piece?: string
+          numero_piece?: string
           id?: string
           inscrit_le?: string
           lien?: string
@@ -156,7 +172,9 @@ export type Database = {
           carences_payees?: number
           cle_identite?: string
           created_at?: string
-          date_naissance?: string
+          date_naissance?: string | null
+          type_piece?: string
+          numero_piece?: string
           id?: string
           inscrit_le?: string
           lien?: string

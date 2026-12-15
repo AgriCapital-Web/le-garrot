@@ -1,10 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite } from "./mutuelle";
+import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite, tarifsPourEffectif, carenceMensuelle } from "./mutuelle";
 
 describe("règles de la mutuelle", () => {
   it("adhésion : 10 000 pour 1 personne, 15 000 pour 2", () => {
     expect(FORMULES.individuelle.montant).toBe(10000);
     expect(FORMULES.duo.montant).toBe(15000);
+  });
+  it("tarification familiale : le tuteur est compté dans l’effectif", () => {
+    expect(tarifsPourEffectif(2)).toMatchObject({ montant: 15000, carences: 8000, mensuel: 1000 });
+    expect(tarifsPourEffectif(3)).toMatchObject({ montant: 20000, carences: 12000, mensuel: 1500 });
+    expect(tarifsPourEffectif(4)).toMatchObject({ montant: 25000, carences: 16000, mensuel: 2000 });
+    expect(carenceMensuelle("famille", 4)).toBe(2000);
   });
   it("carences : 8 000 pour 2 personnes sur 8 mois", () => {
     expect(FORMULES.duo.carences).toBe(8000);

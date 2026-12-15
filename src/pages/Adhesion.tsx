@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthAwareLayout } from "@/components/app/AppLayout";
 import { PageTitre } from "@/components/site/SiteLayout";
 import { useAuth } from "@/lib/auth";
-import { FORMULES, formatFCFA, type Formule } from "@/lib/mutuelle";
+import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
@@ -14,18 +15,18 @@ import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
 type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
-type PersonneCouverte = { id: number; nomComplet: string; dateNaissance: string; photo: File | null; identite: Identite };
+type PersonneCouverte = { id: number; nomComplet: string; identite: Identite };
 type Tuteur = {
   nom: string; prenoms: string; adresse: string; email: string;
   whatsapp: string; secondaire: string; photo: File | null; identite: Identite;
   residenceType: "ci" | "diaspora"; departement: string; paysResidence: string;
 };
-type AyantDroit = { nomComplet: string; adresse: string; whatsapp: string; secondaire: string; email: string };
+type AyantDroit = { nomComplet: string; filiation: string; adresse: string; whatsapp: string; secondaire: string };
 
 const telephoneValide = (value: string) => value.replace(/\D/g, "").length >= 8;
 const identiteVide = (): Identite => ({ typePiece: "cni", numeroPiece: "", recto: null, verso: null, lecture: "" });
 const tuteurVide: Tuteur = { nom: "", prenoms: "", adresse: "", email: "", whatsapp: "", secondaire: "", photo: null, identite: identiteVide(), residenceType: "ci", departement: "", paysResidence: "Côte d’Ivoire" };
-const ayantDroitVide: AyantDroit = { nomComplet: "", adresse: "", whatsapp: "", secondaire: "", email: "" };
+const ayantDroitVide: AyantDroit = { nomComplet: "", filiation: "", adresse: "", whatsapp: "", secondaire: "" };
 
 async function extraireNumeroPiece(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) return "";
@@ -39,9 +40,20 @@ async function extraireNumeroPiece(file: File): Promise<string> {
     image.src = url;
     await image.decode();
     const blocs = await new TextDetectorCtor().detect(image);
-    const texte = blocs.map((bloc) => bloc.rawValue ?? "").join(" ");
-    const candidats = texte.match(/[A-Z0-9][A-Z0-9-]{5,19}/gi) ?? [];
-    return candidats.sort((a, b) => b.length - a.length)[0] ?? "";
+    const texte = blocs.map((bloc) => bloc.rawValue ?? "").join("\n");
+    const normalise = texte.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const etiquettes = [
+      /(?:N[°O]|NUM(?:E|É)RO)\s*(?:DE\s*)?(?:PIECE|CARTE|IDENTITE|DOCUMENT)\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
+      /(?:IDENTITY|DOCUMENT|CARD)\s*(?:NO|NUMBER|N[°O])\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
+      /\b(?:CNI|NIN|ID)\s*[:#-]\s*([A-Z0-9-]{6,24})/,
+    ];
+    for (const pattern of etiquettes) {
+      const match = normalise.match(pattern);
+      if (match?.[1]) return match[1].replace(/[^A-Z0-9-]/g, "");
+    }
+    const candidats = normalise.match(/\b[A-Z0-9][A-Z0-9-]{7,19}\b/g) ?? [];
+    const filtres = candidats.filter((value) => /\d/.test(value) && !/^(?:COTE|IVOIRE|REPUBLIQUE|IDENTITE|NATIONALE|PASSEPORT)$/.test(value));
+    return filtres.sort((a, b) => b.length - a.length)[0] ?? "";
   } catch {
     return "";
   } finally {
@@ -83,7 +95,7 @@ function PieceIdentite({ value, onChange, prefix }: {
     if (!file) { onChange({ ...value, recto: null, numeroPiece: "", lecture: "" }); return; }
     onChange({ ...value, recto: file, lecture: "Lecture du document…" });
     const numero = await extraireNumeroPiece(file);
-    onChange({ ...value, recto: file, numeroPiece: numero || value.numeroPiece, lecture: numero ? "Numéro détecté" : "" });
+    onChange({ ...value, recto: file, numeroPiece: numero || value.numeroPiece, lecture: numero ? "Numéro détecté automatiquement" : "Lecture automatique indisponible. Saisissez le numéro." });
   };
   return (
     <div className="space-y-3 rounded-xl border bg-background p-4">
@@ -105,6 +117,7 @@ function PieceIdentite({ value, onChange, prefix }: {
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-numero`}>Numéro de pièce *</Label>
           <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro de pièce" onChange={(e) => onChange({ ...value, numeroPiece: e.target.value })} />
+          {value.lecture && <p className="text-xs text-muted-foreground" role="status">{value.lecture}</p>}
           
         </div>
       )}
@@ -121,36 +134,29 @@ function Bloc({ titre, description, children }: { titre: string; description?: s
 
 export default function Adhesion() {
   const { user, estBureau } = useAuth();
-  const [formule, setFormule] = useState<Formule>("individuelle");
+  const navigate = useNavigate();
   const [etape, setEtape] = useState(1);
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
   const [rechercheDepartement, setRechercheDepartement] = useState("");
   useEffect(() => { document.getElementById("adhesion-workflow")?.scrollIntoView({ block: "start", behavior: "instant" }); }, [etape]);
-  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", dateNaissance: "", photo: null, identite: identiteVide() }]);
+  const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", identite: identiteVide() }]);
   const [ayantDroit, setAyantDroit] = useState<AyantDroit>(ayantDroitVide);
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
   const [reference, setReference] = useState("");
   const [fichePdfUrl, setFichePdfUrl] = useState("");
   const [envoi, setEnvoi] = useState(false);
-  const nombre = FORMULES[formule].personnes;
-  const nombreResume = etape <= 1 ? 1 : Math.max(1, personnes.length);
-  const formuleResume: Formule = nombreResume >= 2 ? "duo" : "individuelle";
-  const adhesion = FORMULES[formuleResume].montant;
-  const carences = FORMULES[formuleResume].carences;
-  const mensuel = carences / 8;
+  const effectifTotal = personnes.length + 1;
+  const formule = formulePourEffectif(effectifTotal);
+  const tarifs = tarifsPourEffectif(effectifTotal);
+  const adhesion = tarifs.montant;
+  const carences = tarifs.carences;
+  const mensuel = tarifs.mensuel;
   const total = adhesion + carences;
-
   const resume = useMemo(() => ({
     formule: FORMULES[formule].label,
-    personnes: personnes.slice(0, nombre).map((p) => p.nomComplet).filter(Boolean),
-  }), [formule, nombre, personnes]);
-
-  const changerFormule = (next: Formule) => {
-    setFormule(next);
-    setPersonnes((current) => current.slice(0, FORMULES[next].personnes));
-    setPrepare(false);
-  };
+    personnes: personnes.map((p) => p.nomComplet).filter(Boolean),
+  }), [formule, personnes]);
   const modifierPersonne = (index: number, patch: Partial<PersonneCouverte>) => {
     setPersonnes((current) => current.map((p, i) => i === index ? { ...p, ...patch } : p));
   };
@@ -165,11 +171,11 @@ export default function Adhesion() {
         return false;
       }
     }
-    if (etape === 2 && (personnes.length !== nombre || personnes.some((p) => !p.nomComplet.trim() || !p.dateNaissance || new Date(p.dateNaissance) > new Date() || !p.photo || !p.identite.recto || !p.identite.numeroPiece.trim() || (!["passeport", "autre"].includes(p.identite.typePiece) && !p.identite.verso)))) {
-      setMessage("Chaque personne couverte doit avoir son nom, sa photo et sa pièce officielle.");
+    if (etape === 2 && (personnes.length < 1 || personnes.some((p) => !p.nomComplet.trim() || !p.identite.recto || !p.identite.numeroPiece.trim() || (!["passeport", "autre"].includes(p.identite.typePiece) && !p.identite.verso)))) {
+      setMessage("Complétez le nom et les informations de pièce de chaque personne couverte.");
       return false;
     }
-    if (etape === 3 && (!ayantDroit.nomComplet.trim() || !ayantDroit.adresse.trim() || !telephoneValide(ayantDroit.whatsapp))) {
+    if (etape === 3 && (!ayantDroit.nomComplet.trim() || !ayantDroit.filiation.trim() || !ayantDroit.adresse.trim() || !telephoneValide(ayantDroit.whatsapp))) {
       setMessage("Complétez le nom, l'adresse et le téléphone WhatsApp de l'ayant droit.");
       return false;
     }
@@ -179,7 +185,7 @@ export default function Adhesion() {
   const suivant = () => { if (validerEtape()) setEtape((n) => Math.min(4, n + 1)); };
   const preparerDossier = async (e: FormEvent) => {
     e.preventDefault();
-    if (!validerEtape()) return;
+    if (envoi || !validerEtape()) return;
     setEnvoi(true); setMessage("");
     try {
       const adhesionId = crypto.randomUUID();
@@ -187,23 +193,23 @@ export default function Adhesion() {
       const payload = {
         formule,
         tuteur: { ...tuteurInfos, formule, identite: { typePiece: identite.typePiece, numeroPiece: identite.numeroPiece } },
-        personnes: personnes.map(({ photo: _photo, identite: piece, ...personne }) => ({ ...personne, identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece } })),
+        personnes: personnes.map(({ identite: piece, ...personne }) => ({ ...personne, identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece } })),
         ayantDroit,
       };
-      const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
-      const ajouter = async (file: File | null, memberIndex: number | null, type: string) => {
-        if (!file) return;
-        const key = await televerserDocumentPublic(adhesionId, file);
-        documents.push({ memberIndex, type, key, fileName: file.name, contentType: file.type });
-      };
-      await ajouter(photo, null, "photo_tuteur");
-      await ajouter(identite.recto, null, "identite_tuteur_recto");
-      await ajouter(identite.verso, null, "identite_tuteur_verso");
-      for (let i = 0; i < personnes.length; i++) {
-        await ajouter(personnes[i].photo, i, "photo_membre");
-        await ajouter(personnes[i].identite.recto, i, "identite_membre_recto");
-        await ajouter(personnes[i].identite.verso, i, "identite_membre_verso");
-      }
+      const fichiers: Array<{ file: File | null; memberIndex: number | null; type: string }> = [
+        { file: photo, memberIndex: null, type: "photo_tuteur" },
+        { file: identite.recto, memberIndex: null, type: "identite_tuteur_recto" },
+        { file: identite.verso, memberIndex: null, type: "identite_tuteur_verso" },
+        ...personnes.flatMap((p, index) => [
+          { file: p.identite.recto, memberIndex: index, type: "identite_membre_recto" },
+          { file: p.identite.verso, memberIndex: index, type: "identite_membre_verso" },
+        ]),
+      ];
+      const documents = await Promise.all(fichiers.filter((item) => item.file).map(async ({ file, memberIndex, type }) => {
+        const uploaded = file as File;
+        const key = await televerserDocumentPublic(adhesionId, uploaded);
+        return { memberIndex, type, key, fileName: uploaded.name, contentType: uploaded.type };
+      }));
       const { data, error } = await neon.rpc("creer_adhesion_publique", {
         _id: adhesionId,
         _tuteur: payload.tuteur,
@@ -214,24 +220,41 @@ export default function Adhesion() {
       if (error) throw error;
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
-      const fiche = await genererFicheAdhesionPdf({
-        numero, formule: FORMULES[formule].label, statut: "en_attente", photoDataUrl: await blobVersDataUrl(photo),
-        dateDemande: new Date().toLocaleDateString("fr-FR"),
-        tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece, departement: payload.tuteur.departement, paysResidence: payload.tuteur.paysResidence },
-        membres: await Promise.all(payload.personnes.map(async (p, i) => ({ nomComplet: p.nomComplet, dateNaissance: p.dateNaissance, typePiece: p.identite.typePiece, numeroPiece: p.identite.numeroPiece, photoDataUrl: await blobVersDataUrl(personnes[i].photo!), verifyUrl: result.membres?.[i] ? `/verify/${result.membres[i]}` : undefined }))),
-        ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire, email: payload.ayantDroit.email },
-      });
-      const nomFiche = "Fiche-adhesion-" + numero + ".pdf";
-      const cleFiche = await televerserDocumentPublic(adhesionId, new File([fiche], nomFiche, { type: "application/pdf" }));
-      const { error: ficheError } = await neon.rpc("enregistrer_fiche_adhesion_publique", {
-        _adhesion_id: adhesionId, _object_key: cleFiche, _file_name: nomFiche,
-      });
-      if (ficheError) throw ficheError;
-      if (fichePdfUrl) URL.revokeObjectURL(fichePdfUrl);
-      setFichePdfUrl(URL.createObjectURL(fiche));
       setReference(numero);
       setPrepare(true);
-      setMessage("Votre demande a été enregistrée et transmise au bureau.");
+      setMessage("Votre demande est enregistrée. Le bureau va examiner votre dossier.");
+      void (async () => {
+        try {
+          const fiche = await genererFicheAdhesionPdf({
+            numero, formule: FORMULES[formule].label, statut: "en_attente",
+            photoDataUrl: await blobVersDataUrl(photo),
+            dateDemande: new Date().toLocaleDateString("fr-FR"),
+            tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece, departement: payload.tuteur.departement, paysResidence: payload.tuteur.paysResidence },
+            membres: payload.personnes.map((personne, index) => ({
+              nomComplet: personne.nomComplet,
+              typePiece: personne.identite.typePiece,
+              numeroPiece: personne.identite.numeroPiece,
+              verifyUrl: result.membres?.[index + 1] ? "/verify/" + result.membres[index + 1] : undefined,
+            })),
+            ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, filiation: payload.ayantDroit.filiation, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire },
+          });
+          const nomFiche = "Fiche-adhesion-" + numero + ".pdf";
+          const cleFiche = await televerserDocumentPublic(adhesionId, new File([fiche], nomFiche, { type: "application/pdf" }));
+          const { error: ficheError } = await neon.rpc("enregistrer_fiche_adhesion_publique", { _adhesion_id: adhesionId, _object_key: cleFiche, _file_name: nomFiche });
+          if (ficheError) throw ficheError;
+          if (fichePdfUrl) URL.revokeObjectURL(fichePdfUrl);
+          setFichePdfUrl(URL.createObjectURL(fiche));
+        } catch (pdfError) {
+          console.error("Génération de la fiche PDF après enregistrement:", pdfError);
+        }
+      })();
+      if (user && !estBureau) {
+        const { error: liaisonError } = await neon.rpc("lier_compte_adhesion", { _numero: numero, _telephone: tuteur.whatsapp });
+        if (!liaisonError) navigate("/me?welcome=1&numero=" + encodeURIComponent(numero) + "&telephone=" + encodeURIComponent(tuteur.whatsapp) + "&secondaire=" + encodeURIComponent(tuteur.secondaire), { replace: true });
+        else setMessage("Votre demande est enregistrée. Activez votre espace membre pour accéder au tableau de bord.");
+      } else if (!user) {
+        navigate("/signup?reference=" + encodeURIComponent(numero) + "&telephone=" + encodeURIComponent(tuteur.whatsapp) + "&secondaire=" + encodeURIComponent(tuteur.secondaire), { replace: true });
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
     } finally { setEnvoi(false); }
@@ -246,16 +269,6 @@ export default function Adhesion() {
             <div key={label} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold sm:text-sm ${etape === i + 1 ? "bg-primary text-primary-foreground" : etape > i + 1 ? "bg-accent/15 text-foreground" : "bg-muted text-muted-foreground"}`}>
               <span className="block text-[10px] opacity-70">ÉTAPE {i + 1}</span>{label}
             </div>
-          ))}
-        </div>
-
-        <div className="mb-6 grid gap-3 md:grid-cols-2">
-          {(["individuelle", "duo"] as Formule[]).map((f) => (
-            <button key={f} type="button" onClick={() => changerFormule(f)} className={`rounded-xl border p-4 text-left transition ${formule === f ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "bg-card hover:border-primary/40"}`}>
-              <span className="block font-bold">{FORMULES[f].label}</span>
-              <span className="mt-1 block text-2xl font-extrabold">{formatFCFA(FORMULES[f].montant)}</span>
-              <span className="text-xs text-muted-foreground">Droits de carence : {formatFCFA(FORMULES[f].carences)} sur 8 mois</span>
-            </button>
           ))}
         </div>
 
@@ -288,22 +301,26 @@ export default function Adhesion() {
                 <details key={p.id} open={i === 0} className="space-y-3 rounded-xl border p-4">
                   <summary className="cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
                   <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: e.target.value })} placeholder="Nom et prénoms" /></div>
-                  <div className="space-y-1"><Label htmlFor={ "naissance-" + p.id }>Date de naissance *</Label><Input id={ "naissance-" + p.id } type="date" required max={new Date().toISOString().slice(0, 10)} value={p.dateNaissance} onChange={(e) => modifierPersonne(i, { dateNaissance: e.target.value })} /></div>
-                  <ChampFichier label="Photo récente de la personne couverte" file={p.photo} accept="image/*" required onChange={(photo) => modifierPersonne(i, { photo })} />
                   <PieceIdentite prefix={`personne-${p.id}`} value={p.identite} onChange={(identite) => modifierIdentitePersonne(i, identite)} />
                 </details>
               ))}
-              {personnes.length < nombre && <Button type="button" variant="outline" onClick={() => setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", dateNaissance: "", photo: null, identite: identiteVide() }])}>Ajouter une personne couverte</Button>}
+              <Button type="button" variant="outline" onClick={() => {
+                const last = personnes[personnes.length - 1];
+                const complet = last.nomComplet.trim() && last.identite.recto && last.identite.numeroPiece.trim() && (["passeport", "autre"].includes(last.identite.typePiece) || last.identite.verso);
+                if (!complet) { setMessage("Complétez d’abord les informations obligatoires de la personne précédente."); return; }
+                setMessage("");
+                setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", identite: identiteVide() }]);
+              }}>＋ Ajouter une personne</Button>
               
             </Bloc>}
 
             {etape === 3 && <Bloc titre="Ayant droit" >
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-nom">Nom complet *</Label><Input id="ayant-nom" required value={ayantDroit.nomComplet} onChange={(e) => setAyantDroit({ ...ayantDroit, nomComplet: e.target.value })} /></div>
+                <div className="space-y-1"><Label htmlFor="ayant-filiation">Filiation / lien de parenté *</Label><Input id="ayant-filiation" required value={ayantDroit.filiation} onChange={(e) => setAyantDroit({ ...ayantDroit, filiation: e.target.value })} placeholder="Conjoint, enfant, frère, sœur…" /></div>
                 <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-adresse">Adresse complète *</Label><Input id="ayant-adresse" required value={ayantDroit.adresse} onChange={(e) => setAyantDroit({ ...ayantDroit, adresse: e.target.value })} /></div>
                 <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => setAyantDroit((current) => ({ ...current, whatsapp }))} />
                 <Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => setAyantDroit((current) => ({ ...current, secondaire }))} />
-                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-email">E-mail (facultatif)</Label><Input id="ayant-email" type="email" value={ayantDroit.email} onChange={(e) => setAyantDroit({ ...ayantDroit, email: e.target.value })} /></div>
               </div>
             </Bloc>}
 
@@ -314,8 +331,8 @@ export default function Adhesion() {
                 <p><b>WhatsApp :</b> {tuteur.whatsapp}</p>
                 <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece}</p>
                 <div className="border-t pt-3"><b>Personnes couvertes :</b>{resume.personnes.length ? resume.personnes.map((nom) => <p key={nom}>{nom}</p>) : <p>À compléter</p>}</div>
-                <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.adresse}</p><p>{ayantDroit.whatsapp}</p></div>
-                <div className="border-t pt-3"><b>Formule :</b> {resume.formule}</div>
+                <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.filiation} · {ayantDroit.adresse}</p><p>{ayantDroit.whatsapp} · {ayantDroit.secondaire || "—"}</p></div>
+                <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div><div><b>Formule :</b> {resume.formule}</div>
               </div>
             </Bloc>}
 
@@ -334,7 +351,7 @@ export default function Adhesion() {
           </form>
 
           <aside className="order-first h-fit space-y-2 rounded-xl border bg-card p-3 shadow-sm lg:order-last lg:sticky lg:top-24">
-            <h2 className="font-bold text-sm">Résumé des droits</h2><p className="text-xs text-muted-foreground">{nombreResume} personne(s) couverte(s)</p>
+            <h2 className="font-bold text-sm">Résumé des droits</h2><p className="text-xs text-muted-foreground">{effectifTotal} personne(s), tuteur compris</p>
             <div><p className="text-xs text-muted-foreground">Droit d'adhésion</p><p className="text-base font-extrabold">{formatFCFA(adhesion)}</p></div>
             <div><p className="text-xs text-muted-foreground">Droits de carence sur 8 mois</p><p className="text-base font-extrabold">{formatFCFA(carences)}</p></div>
             <div><p className="text-xs text-muted-foreground">Mensualité de carence</p><p className="text-base font-extrabold">{formatFCFA(mensuel)} / mois</p></div>

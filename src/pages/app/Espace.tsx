@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { activerNotificationsPush } from "@/lib/pushNotifications";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
-  const { user } = useAuth(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
+  const { user } = useAuth(); const [params] = useSearchParams(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
@@ -26,13 +27,13 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const plafond = plafondPret(s.ancienneteMois);
   return (
     <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.aJour ? "À jour" : "En retard"}</p></div>
-      <div className="container py-6">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+      <div className="container space-y-3 py-6">{params.get("welcome") === "1" && <section role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm"><p className="text-xs font-bold uppercase tracking-wide">Bienvenue dans votre espace membre</p><p className="mt-1 text-lg font-bold">Votre accès LE GARROT est activé.</p><p className="mt-1 text-sm">Identifiant membre : <strong>{params.get("numero") || a?.numero || "—"}</strong></p><p className="mt-1 text-xs">Téléphone WhatsApp : <strong>{params.get("telephone") || "—"}</strong> · Téléphone secondaire : <strong>{params.get("secondaire") || "—"}</strong></p><p className="mt-1 text-xs">Pour vos prochaines connexions, utilisez l’adresse e-mail et le mot de passe définis lors de l’activation. Ces deux numéros sont acceptés pour rattacher le dossier.</p></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
       <div className="container pb-4"><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button></div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
-        {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button className="bg-accent text-accent-foreground" onClick={() => regler(FORMULES[a.formule as Formule].montant, "adhesion")}>Payer {formatFCFA(FORMULES[a.formule].montant)} par Mobile Money</Button></section>}
+        {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button></section>}
         <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
           {a.membres.filter((m) => m.statut === "actif").map((m, i) => <p key={m.id}>{m.prenoms} {m.nom} : {s.sits[i].moisPayes}/8 mois {s.sits[i].retardMois > 0 && <b className="text-destructive">· retard {formatFCFA(s.sits[i].montantRetard)}</b>}</p>)}
-          <Button disabled={a.statut !== "active"} onClick={() => regler(carenceMensuelle(a.formule), "carence")}>Payer 1 mois ({formatFCFA(carenceMensuelle(a.formule))})</Button>
+          <Button disabled={a.statut !== "active"} onClick={() => regler(carenceMensuelle(a.formule, a.effectifTotal), "carence")}>Payer 1 mois ({formatFCFA(carenceMensuelle(a.formule, a.effectifTotal))})</Button>
           {s.recons.map((r) => <p key={r.id} className="flex items-center gap-2">Reconstitution due : {formatFCFA(r.montantParAdherent)} <Button size="sm" variant="outline" onClick={() => regler(r.montantParAdherent, "reconstitution", r.id)}>Payer</Button></p>)}
         </section>
         <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
