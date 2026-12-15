@@ -39,7 +39,7 @@ async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: strin
     }
     if (tentative < 2) await new Promise((resolve) => setTimeout(resolve, 350 * (tentative + 1)));
   }
-  throw new Error("Échec du téléversement de « " + nomPiece + " ». Vérifiez votre connexion puis réessayez.", { cause: derniereErreur });
+  throw new Error("Échec du téléversement de « " + nomPiece + " ». Vérifiez votre connexion puis réessayez.");
 }
 
 export async function televerserDocumentPublic(adhesionId: string, file: File) {
