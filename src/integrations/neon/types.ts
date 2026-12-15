@@ -394,6 +394,7 @@ export type Database = {
       }
       reconstitutions: {
         Row: {
+          adhesion_id: string | null
           created_at: string
           dossier_id: string
           id: string
@@ -401,18 +402,27 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          adhesion_id?: string | null
           created_at?: string
           dossier_id: string
           id?: string
           montant_par_adherent: number
         }
         Update: {
+          adhesion_id?: string | null
           created_at?: string
           dossier_id?: string
           id?: string
           montant_par_adherent?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "reconstitutions_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reconstitutions_dossier_id_fkey"
             columns: ["dossier_id"]
@@ -593,6 +603,19 @@ export type Database = {
       lier_compte_adhesion: {
         Args: { _numero: string; _telephone: string }
         Returns: string
+      }
+      lister_deces_valides_publics: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          date_deces: string
+          date_validation: string
+          nombre_reconstitutions: number
+        }[]
+      }
+      preparer_notifications_carence: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       lister_comptes_bureau: {
         Args: Record<PropertyKey, never>
