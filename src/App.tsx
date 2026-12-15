@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Index from "./pages/Index";
 import Adhesion from "./pages/Adhesion";
 import InscriptionMembre from "./pages/InscriptionMembre";
@@ -22,7 +22,7 @@ import VerifyScan from "./pages/VerifyScan";
 
 const queryClient = new QueryClient();
 
-function LegacyRedirect({ to }: { to: string }) {
+function LegacyVerificationRedirect() {\n  const { memberId = "" } = useParams();\n  return <Navigate to={"/verify/" + encodeURIComponent(memberId)} replace />;\n}\n\nfunction LegacyRedirect({ to }: { to: string }) {
   const location = useLocation();
   return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />;
 }
@@ -55,7 +55,7 @@ const App = () => (
 
             <Route path="/verify" element={<VerifyScan />} />
             <Route path="/verify/:memberId" element={<Verify />} />
-            <Route path="/verification/:memberId" element={<Verify />} />
+            <Route path="/verification/:memberId" element={<LegacyVerificationRedirect />} />
 
             <Route path="/piliers" element={<LegacyRedirect to="/services" />} />
             <Route path="/prestations" element={<LegacyRedirect to="/services" />} />
