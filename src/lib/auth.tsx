@@ -7,25 +7,29 @@ type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: bo
 const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [s, setS] = useState<Ctx>({ user: null, roles: [], pret: false, forcePasswordChange: false });
+  const [s, setS] = useState<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
   useEffect(() => {
     let active = true;
     if (!backendConfigured) {
-      setS({ user: null, roles: [], permissions: [], permissions: [], pret: true, forcePasswordChange: false });
+      setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
       return () => { active = false; };
     }
     const maj = async (user: User | null) => {
       try {
-        const [result, permissionResult] = user ? await Promise.all([\n          neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),\n          neon.rpc("mes_permissions", {}),\n        ]) : [{ data: [], error: null }, { data: [], error: null }];
+        const [result, permissionResult] = user ? await Promise.all([
+          neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
+          neon.rpc("mes_permissions", {}),
+        ]) : [{ data: [], error: null }, { data: [], error: null }];
         if (!active) return;
         setS({
           user,
-          roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),\n          permissions: permissionResult.error ? [] : (permissionResult.data ?? []).map((p: string) => String(p)),
+          roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
+          permissions: permissionResult.error ? [] : (permissionResult.data ?? []).map((p: string) => String(p)),
           forcePasswordChange: !result.error && !(result.data ?? []).some((r) => String(r.role) === "super_admin") && (result.data ?? []).some((r) => Boolean(r.force_password_change)),
           pret: true,
         });
       } catch {
-        if (active) setS({ user: null, roles: [], pret: true, forcePasswordChange: false });
+        if (active) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
       }
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
@@ -33,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     void neon.auth.getSession()
       .then(({ data }) => maj((data.session?.user as User | undefined) ?? null))
-      .catch(() => { if (active) setS({ user: null, roles: [], pret: true, forcePasswordChange: false }); });
+      .catch(() => { if (active) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
   return <C.Provider value={s}>{children}</C.Provider>;
