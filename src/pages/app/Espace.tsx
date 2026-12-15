@@ -65,7 +65,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           <Button variant="outline" onClick={async () => { setPushMsg(""); try { const result = await activerNotificationsPush(a.id); setPushMsg(result.message); } catch (error) { setPushMsg(error instanceof Error ? error.message : "Activation impossible."); } }}>Activer les notifications</Button>
         </section>
         </>}{showPage("adhesion") && <Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button>}
-        {decesValides.length > 0 && <section className="rounded-2xl border bg-white p-4">
+        {showPage("notifications") && decesValides.length > 0 && <section className="rounded-2xl border bg-white p-4">
           <h2 className="font-bold">Décès validés dans la mutuelle</h2>
           <p className="mt-1 text-xs text-slate-500">Chaque décès validé déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
           <div className="mt-2 divide-y">{decesValides.map((deces) => <article key={deces.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
@@ -73,7 +73,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <span className="font-semibold">{deces.nombre_reconstitutions} appel(s) de reconstitution</span>
           </article>)}</div>
         </section>}
-        {notifications.length > 0 && <section className="rounded-2xl border bg-white p-4">
+        {showPage("notifications") && notifications.length > 0 && <section className="rounded-2xl border bg-white p-4">
           <h2 className="font-bold">Notifications de la mutuelle</h2>
           <div className="mt-2 divide-y">{notifications.map((n) => <article key={n.id} className="py-3">
             <div className="flex flex-wrap items-center justify-between gap-2"><b>{n.titre}</b><span className="text-xs text-slate-500">{new Date(n.created_at).toLocaleDateString("fr-FR")}</span></div>
