@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { ScanLine, Search } from "lucide-react";
 import MemberScanner from "@/components/MemberScanner";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,9 @@ type NotificationAdmin = { id: string; titre: string; message: string; type: str
 
 export default function Gestion() {
   const { user, estBureau, roles, permissions } = useAuth(); const q = useDataQuery(user?.id, estBureau); const raf = useRafraichir();
-  const [params] = useSearchParams();
-  const activeModule = params.get("module") || "overview";
+  const location = useLocation();
+  const routeModules: Record<string,string> = { "/team":"overview", "/team/adhesions":"adhesions", "/team/adherents":"members", "/team/paiements":"payments", "/team/deces":"deaths", "/team/prets":"loans", "/team/relances":"contributions", "/team/notifications":"notifications", "/team/comptes":"users" };
+  const activeModule = routeModules[location.pathname] || "overview";
   const showModule = (module: string) => activeModule === module;
   const estSuperAdmin = roles.includes("super_admin");
   const can = (permission: string) => estSuperAdmin || permissions.includes(permission);
