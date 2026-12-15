@@ -1,79 +1,111 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, ClipboardList, CreditCard, Download, FileText, Home, LogOut, Settings, Users } from "lucide-react";
+import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, Download, FileText, Home, LogOut, MoreHorizontal, Settings, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
 import { isPwaInstallAvailable, promptPwaInstall, subscribePwaInstall } from "@/lib/pwa-install";
-import { SiteLayout } from "@/components/site/SiteLayout";
+
 type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home };
+
 function InstallButton() {
   const [available, setAvailable] = useState(isPwaInstallAvailable());
   useEffect(() => subscribePwaInstall(() => setAvailable(isPwaInstallAvailable())), []);
   if (!available) return null;
-  return <Button type="button" variant="outline" size="sm" onClick={() => void promptPwaInstall().then(() => setAvailable(isPwaInstallAvailable()))}><Download className="mr-2 h-4 w-4" /> Installer LE GARROT</Button>;
+  return <Button type="button" variant="outline" size="sm" onClick={() => void promptPwaInstall().then(() => setAvailable(isPwaInstallAvailable()))}><Download className="mr-2 h-4 w-4" /> Installer</Button>;
 }
+
 export function AppLayout({ area, children }: { area: Area; children: ReactNode }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const base = area === "bureau" ? "/team" : "/me";
   const items: Item[] = area === "bureau" ? [
-    { label: "Vue d’ensemble", href: "/admin", icon: Home },
-    { label: "Adhésions", href: "/admin#adhesions", icon: ClipboardList },
-    { label: "Adhérents", href: "/admin#adherents", icon: Users },
-    { label: "Paiements", href: "/admin#paiements", icon: CreditCard },
-    { label: "Dossiers décès", href: "/admin#deces", icon: FileText },
-    { label: "Prêts", href: "/admin#prets", icon: CreditCard },
-    { label: "Relances", href: "/admin#relances", icon: Bell },
-    { label: "Notifications", href: "/admin#notifications", icon: Bell },
-    { label: "Comptes et accès", href: "/admin#acces", icon: Settings },
+    { label: "Vue d’ensemble", href: base, icon: Home },
+    { label: "Adhésions", href: base + "#adhesions", icon: ClipboardList },
+    { label: "Adhérents", href: base + "#adherents", icon: Users },
+    { label: "Paiements", href: base + "#paiements", icon: CreditCard },
+    { label: "Dossiers décès", href: base + "#deces", icon: FileText },
+    { label: "Prêts", href: base + "#prets", icon: CreditCard },
+    { label: "Relances", href: base + "#relances", icon: Bell },
+    { label: "Notifications", href: base + "#notifications", icon: Bell },
+    { label: "Comptes et accès", href: base + "#acces", icon: Settings },
   ] : [
-    { label: "Mon espace", href: "/me", icon: Home },
-    { label: "Carences", href: "/me#carences", icon: ClipboardList },
-    { label: "Prêts", href: "/me#prets", icon: CreditCard },
-    { label: "Dossiers", href: "/me#deces", icon: FileText },
-    { label: "Paiements", href: "/me#paiements", icon: CreditCard },
+    { label: "Mon espace", href: base, icon: Home },
+    { label: "Carences", href: base + "#carences", icon: ClipboardList },
+    { label: "Prêts", href: base + "#prets", icon: CreditCard },
+    { label: "Dossiers", href: base + "#deces", icon: FileText },
+    { label: "Paiements", href: base + "#paiements", icon: CreditCard },
   ];
-  const deconnecter = async () => { await neon.auth.signOut(); navigate(area === "bureau" ? "/bureau/connexion" : "/connexion", { replace: true }); };
-  const nom = user?.name || user?.email || (area === "bureau" ? "Bureau" : "Adhérent");
-  const actif = (href: string) => {
-    if (href === "/admin" || href === "/me") return location.pathname === href;
-    return location.pathname === href.split("#")[0] && location.hash === "#" + href.split("#")[1];
+  const deconnecter = async () => {
+    await neon.auth.signOut();
+    navigate(area === "bureau" ? "/team/login" : "/login", { replace: true });
   };
-  return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="sticky top-0 z-40 border-b bg-white/95 shadow-sm backdrop-blur">
-      <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to={area === "bureau" ? "/admin" : "/me"} className="flex min-w-0 items-center gap-3">
-          <img src="/logo-le-garrot.png" alt="LE GARROT" className="h-10 w-10 rounded-lg object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-wide text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Espace Bureau" : "Espace Membre"}</span></span>
+  const nom = user?.name || user?.email || (area === "bureau" ? "Équipe" : "Adhérent");
+  const actif = (href: string) => {
+    const [path, hash] = href.split("#");
+    return location.pathname === path && (hash ? location.hash === "#" + hash : !location.hash);
+  };
+  const quickItems = area === "bureau" ? items.slice(0, 4) : items;
+  const extraItems = area === "bureau" ? items.slice(4) : [];
+
+  return <div className="app-shell min-h-screen bg-slate-50 text-slate-900">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
+        <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
+          <img src="/logo-le-garrot.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Espace équipe" : "Espace membre"}</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <InstallButton />
-          <Link to="/" className="hidden items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
+          <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
+          <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
         </div>
       </div>
     </header>
-    <div className="mx-auto flex max-w-[1600px]">
-      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col border-r bg-white p-4 md:flex">
-        <p className="mb-4 truncate px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{nom}</p>
-        <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation bureau" : "Navigation membre"}>
-          {items.map((item) => { const Icon = item.icon; return <Link key={item.href} to={item.href} className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition " + (actif(item.href) ? "bg-[#10275a] text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")}><Icon className="h-4 w-4 shrink-0" /> {item.label}</Link>; })}
+
+    <div className="mx-auto flex max-w-[1680px]">
+      <aside className="sticky top-[68px] hidden h-[calc(100dvh-68px)] w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5 lg:flex">
+        <p className="mb-4 truncate px-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">{nom}</p>
+        <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation équipe" : "Navigation membre"}>
+          {items.map((item) => {
+            const Icon = item.icon;
+            return <Link key={item.href} to={item.href} className={"flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors " + (actif(item.href) ? "bg-[#10275a] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-[#10275a]")}>
+              <Icon className="h-[18px] w-[18px] shrink-0" /><span className="min-w-0">{item.label}</span>
+            </Link>;
+          })}
         </nav>
-        <div className="mt-auto border-t pt-4"><Link to="/" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100"><ArrowLeft className="h-4 w-4" /> Retour à la vitrine</Link></div>
+        <div className="mt-auto border-t border-slate-100 pt-4"><Link to="/" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-500 hover:bg-slate-100"><ArrowLeft className="h-4 w-4" /> Retour à la vitrine</Link></div>
       </aside>
-      <main className="min-w-0 flex-1 pb-24 md:pb-8">{children}</main>
+      <main className="min-w-0 flex-1 pb-24 lg:pb-8">{children}</main>
     </div>
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto border-t bg-white px-2 py-2 shadow-[0_-6px_20px_rgba(15,23,42,.06)] md:hidden" aria-label="Navigation application">
-      {items.map((item) => { const Icon = item.icon; return <Link key={item.href} to={item.href} className={"flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold " + (actif(item.href) ? "text-[#10275a]" : "text-slate-500")}><Icon className="h-5 w-5" /><span className="whitespace-nowrap">{item.label}</span></Link>; })}
-      <Link to="/" className="flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold text-slate-500"><ArrowLeft className="h-5 w-5" /><span>Vitrine</span></Link>
+
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_28px_rgba(15,23,42,.07)] backdrop-blur lg:hidden" aria-label="Navigation mobile">
+      <div className="mx-auto grid max-w-xl items-center gap-1" style={{ gridTemplateColumns: `repeat(${quickItems.length + (extraItems.length ? 1 : 0)}, minmax(0, 1fr))` }}>
+        {quickItems.map((item) => {
+          const Icon = item.icon;
+          return <Link key={item.href} to={item.href} onClick={() => setMoreOpen(false)} className={"flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold " + (actif(item.href) ? "text-[#10275a]" : "text-slate-500")}>
+            <Icon className="h-5 w-5" /><span className="max-w-full truncate">{item.label}</span>
+          </Link>;
+        })}
+        {extraItems.length > 0 && <button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen} className={"flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold " + (moreOpen ? "text-[#10275a]" : "text-slate-500")}>
+          {moreOpen ? <ChevronUp className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}<span>Modules</span>
+        </button>}
+      </div>
     </nav>
+    {moreOpen && extraItems.length > 0 && <div className="fixed inset-x-3 bottom-[86px] z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl lg:hidden">
+      <div className="mb-2 flex items-center justify-between px-2"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Tous les modules</p><button type="button" onClick={() => setMoreOpen(false)} aria-label="Fermer"><X className="h-4 w-4 text-slate-500" /></button></div>
+      <div className="grid grid-cols-2 gap-2">{extraItems.map((item) => { const Icon = item.icon; return <Link key={item.href} to={item.href} onClick={() => setMoreOpen(false)} className={"flex items-center gap-2 rounded-xl p-3 text-sm font-semibold " + (actif(item.href) ? "bg-blue-50 text-[#10275a]" : "bg-slate-50 text-slate-700")}><Icon className="h-4 w-4 shrink-0" />{item.label}</Link>; })}</div>
+    </div>}
   </div>;
 }
+
 export function MemberAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="member">{children}</AppLayout>; }
 export function BureauAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="bureau">{children}</AppLayout>; }
 export function AuthAwareLayout({ area, children }: { area: Area | "public"; children: ReactNode }) {
-  if (area === "public") return <SiteLayout>{children}</SiteLayout>;
+  if (area === "public") return <div className="min-h-screen"><>{children}</></div>;
   return <AppLayout area={area}>{children}</AppLayout>;
 }
