@@ -1,36 +1,43 @@
 import { describe, it, expect } from "vitest";
-import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite, tarifsPourEffectif, carenceMensuelle } from "./mutuelle";
+import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite, tarifsPourEffectif, carenceMensuelle, CARENCE_PAR_PERSONNE } from "./mutuelle";
+
+const dateApres = (date: Date, jours: number) => new Date(date.getTime() + jours * 86400000);
 
 describe("règles de la mutuelle", () => {
-  it("adhésion : 10 000 pour 1 personne, 15 000 pour 2", () => {
-    expect(FORMULES.individuelle.montant).toBe(10000);
-    expect(FORMULES.duo.montant).toBe(15000);
+  it("adhésion : 11 000 FCFA pour le tuteur et une personne couverte", () => {
+    expect(FORMULES.individuelle.montant).toBe(11000);
+    expect(tarifsPourEffectif(2).montant).toBe(11000);
   });
-  it("tarification familiale : le tuteur est compté dans l’effectif", () => {
-    expect(tarifsPourEffectif(2)).toMatchObject({ montant: 15000, carences: 8000, mensuel: 1000 });
-    expect(tarifsPourEffectif(3)).toMatchObject({ montant: 20000, carences: 12000, mensuel: 1500 });
-    expect(tarifsPourEffectif(4)).toMatchObject({ montant: 25000, carences: 16000, mensuel: 2000 });
-    expect(carenceMensuelle("famille", 4)).toBe(2000);
+  it("chaque personne couverte supplémentaire ajoute 5 000 FCFA", () => {
+    expect(tarifsPourEffectif(3)).toMatchObject({ montant: 16000, carences: 48000, mensuel: 6000 });
+    expect(tarifsPourEffectif(4)).toMatchObject({ montant: 21000, carences: 64000, mensuel: 8000 });
+    expect(tarifsPourEffectif(5).montant).toBe(26000);
   });
-  it("carences : 8 000 pour 2 personnes sur 8 mois", () => {
-    expect(FORMULES.duo.carences).toBe(8000);
-    const s = situationCarences("duo", new Date(2026, 0, 1), 8000, new Date(2026, 9, 1));
-    expect(s.terminees).toBe(true);
+  it("carence : 2 000 FCFA par personne et par échéance, pendant huit échéances", () => {
+    expect(CARENCE_PAR_PERSONNE).toBe(2000);
+    expect(FORMULES.individuelle.carences).toBe(32000);
+    expect(carenceMensuelle("individuelle")).toBe(4000);
   });
-  it("retard de carences calculé en mois", () => {
-    const s = situationCarences("duo", new Date(2026, 0, 1), 2000, new Date(2026, 3, 5));
+  it("la première échéance arrive exactement à J+30", () => {
+    const debut = new Date("2026-01-01T00:00:00Z");
+    expect(situationCarences("individuelle", debut, 0, dateApres(debut, 29)).moisDus).toBe(0);
+    expect(situationCarences("individuelle", debut, 0, dateApres(debut, 30)).moisDus).toBe(1);
+  });
+  it("le retard de carence est calculé sur les échéances de 30 jours", () => {
+    const debut = new Date("2026-01-01T00:00:00Z");
+    const s = situationCarences("individuelle", debut, 2000, dateApres(debut, 94));
+    expect(s.moisDus).toBe(3);
+    expect(s.moisPayes).toBe(1);
     expect(s.retardMois).toBe(2);
-    expect(s.montantRetard).toBe(2000);
+    expect(s.montantRetard).toBe(4000);
+  });
+  it("la carence se clôture après huit échéances payées et 240 jours", () => {
+    const debut = new Date("2026-01-01T00:00:00Z");
+    expect(situationCarences("individuelle", debut, 16000, dateApres(debut, 239)).terminees).toBe(false);
+    expect(situationCarences("individuelle", debut, 16000, dateApres(debut, 240)).terminees).toBe(true);
   });
   it("2e adhésion une semaine après la 1re", () => {
     expect(date2eAdhesion(new Date(2026, 0, 1)).getDate()).toBe(8);
-  });
-  it("les 8 mois de carences doivent être observés même si payés en avance", () => {
-    expect(situationCarences("duo", new Date(2026, 0, 1), 8000, new Date(2026, 7, 1)).terminees).toBe(false);
-    expect(situationCarences("duo", new Date(2026, 0, 1), 8000, new Date(2026, 8, 1)).terminees).toBe(true);
-  });
-  it("la deuxième personne ne doit rien avant son inscription à J+7", () => {
-    expect(situationCarences("individuelle", new Date(2026, 0, 8), 0, new Date(2026, 0, 1)).montantRetard).toBe(0);
   });
   it("assistance selon l’ancienneté dans la mutuelle", () => {
     expect(montantAssistance(0.5)).toBe(0);
@@ -39,13 +46,16 @@ describe("règles de la mutuelle", () => {
     expect(montantAssistance(10)).toBe(1000000);
   });
   it("décès pendant les carences → remplacement", () => {
-    expect(issueDeces({ formule: "duo", carencesTerminees: false, aJour: true, ancienneteAns: 30 }).type).toBe("remplacement");
+    expect(issueDeces({ formule: "individuelle", carencesTerminees: false, aJour: true, ancienneteAns: 30 }).type).toBe("remplacement");
   });
-  it("décès après carences : on retire adhésion et carences du remplaçant", () => {
+  it("décès avec des reconstitutions impayées → aucune assistance", () => {
+    expect(issueDeces({ formule: "individuelle", carencesTerminees: true, aJour: false, ancienneteAns: 10 })).toMatchObject({ type: "refus" });
+  });
+  it("décès après carences : la retenue tient compte des nouveaux droits", () => {
     const r = issueDeces({ formule: "individuelle", carencesTerminees: true, aJour: true, ancienneteAns: 10 });
-    expect(r).toEqual({ type: "assistance", brut: 1000000, retenue: 14000, net: 986000 });
+    expect(r).toEqual({ type: "assistance", brut: 1000000, retenue: 21500, net: 978500 });
   });
-  it("prêt indisponible avant 8 mois", () => {
+  it("prêt indisponible avant huit mois", () => {
     expect(plafondPret(7)).toBe(0);
     expect(plafondPret(8)).toBeGreaterThan(0);
   });
