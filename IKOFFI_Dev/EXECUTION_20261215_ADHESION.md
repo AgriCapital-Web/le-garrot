@@ -42,10 +42,15 @@ Date : 15 décembre 2026
 - Rattachement d’un compte possible avec le WhatsApp ou le téléphone secondaire.
 - Message de bienvenue sur le tableau de bord après rattachement.
 
-## Points restant à valider avant clôture
-- Authentification : Neon Auth est actuellement e-mail + mot de passe. Les numéros sont acceptés pour rattacher le dossier, pas comme mot de passe. Le login ID + téléphone nécessite un choix sécurisé (mot de passe membre ou OTP SMS avec fournisseur raccordé).
-- OCR : TextDetector natif en priorité, puis Tesseract.js en français/anglais chargé à la demande ; saisie manuelle conservée en secours.
-- Vérifier le build et les tests du dépôt après commit.
-- Vérifier le parcours réel dans un navigateur sur legarrot.ci.
-- Compléter l’audit CRUD/export et les performances globales.
-- Ne pas déclarer la livraison complète avant ces vérifications.
+## Vérifications de build et de déploiement
+- 16 tests Vitest réussis (2 fichiers).
+- `tsc -b --pretty false` réussi sans erreur.
+- Génération OG et build Vite réussis.
+- Déploiement production READY : `dpl_2ZgXudtn4WYgcUNrVjmJNVFgQczT`.
+- Aucun runtime error relevé dans les 15 minutes de contrôle.
+
+## Points restant à clôturer
+- Recette manuelle dans un navigateur réel, dont l’OCR sur des documents réels et le parcours d’activation complet.
+- Neon Auth reste e-mail + mot de passe. WhatsApp et téléphone secondaire sont acceptés pour rattacher le dossier, pas pour se connecter seuls. Le login ID + téléphone/OTP nécessite un choix sécurisé et un fournisseur SMS raccordé.
+- Le CRUD actuel couvre création, lecture, mise à jour/remplacement, consultation et export PDF. Le retrait/suppression n’est pas encore exposé ; ajouter un archivage réversible protégé pour préserver les historiques financiers.
+- L’audit CRUD/export et performance globale doit être achevé avant de déclarer la livraison complète.

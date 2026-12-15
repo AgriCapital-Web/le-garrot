@@ -423,5 +423,15 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 - La lecture OCR utilise `TextDetector` lorsqu’il est disponible, avec un repli Tesseract.js en français/anglais ; la saisie manuelle reste possible si la lecture échoue. Le moteur OCR est chargé à la demande.
 - Le périmètre complet CRUD/export, l’audit global des performances, la vérification TypeScript/lint/build et la recette navigateur restent à terminer avant de déclarer la livraison complète.
 
-### Prochaine étape obligatoire
-- Finaliser le commit unique sur `main`, vérifier le build Vercel et tester en production le parcours complet d’adhésion, d’activation du compte, de connexion et de consultation du tableau de bord.
+### Vérifications de livraison
+- Commit applicatif final : `0f8f76c59b54817d720fada7e18e94e37bade712`.
+- Le script de build exécute désormais les tests, le contrôle TypeScript `tsc -b --pretty false`, la génération OG puis Vite.
+- Résultat Vercel : 16 tests réussis, TypeScript sans erreur, build Vite réussi, déploiement production READY : `dpl_2ZgXudtn4WYgcUNrVjmJNVFgQczT`.
+- Alias actifs : `legarrot.ci`, `www.legarrot.ci`, `legarrot.agricapital.ci`.
+- Aucun runtime error détecté dans les 15 minutes suivant le déploiement.
+
+### Points restant à clôturer
+- Recette manuelle dans un navigateur réel : dépôt d’un dossier, OCR sur une vraie CNI/passeport, activation, connexion et affichage du tableau de bord.
+- La connexion reste e-mail + mot de passe. Le rattachement accepte le WhatsApp ou le téléphone secondaire ; un login ID + téléphone/OTP n’est pas activé.
+- Le retrait/suppression des adhésions et membres n’est pas encore exposé en CRUD. Les données financières doivent être archivées, pas effacées sans contrôle ; définir et implémenter le flux d’archivage réversible.
+- Terminer l’audit CRUD/export et la performance globale avant de déclarer l’ensemble du projet clôturé.
