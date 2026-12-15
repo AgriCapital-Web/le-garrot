@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
@@ -24,8 +24,15 @@ class StartupBoundary extends Component<{ children: ReactNode }, BoundaryState> 
   }
 }
 
+function StartupSplash() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => { const id = window.setTimeout(() => setVisible(false), 1100); return () => window.clearTimeout(id); }, []);
+  if (!visible) return null;
+  return <div className="garrot-startup-splash" role="status" aria-label="Ouverture de LE GARROT"><img src="/logo-le-garrot.png" alt="LE GARROT" /></div>;
+}
+
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<StartupBoundary><App /></StartupBoundary>);
+if (root) createRoot(root).render(<StartupBoundary><><App /><StartupSplash /></></StartupBoundary>);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
