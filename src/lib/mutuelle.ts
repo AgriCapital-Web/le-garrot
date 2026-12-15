@@ -16,7 +16,7 @@ export const PRET = { min: 50000, maxBase: 50000, parAnnee: 50000, plafond: 5000
 export const formatFCFA = (n: number) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/\u202f|\u00a0/g, " ")} FCFA`;
 export function tarifsPourEffectif(effectif: number) {
   const n = Math.max(1, Math.floor(Number(effectif) || 1));
-  const personnesCouvertes = Math.max(1, n - 1);
+  const personnesCouvertes = Math.max(0, n - 1);
   return {
     effectif: n,
     montant: 6000 + personnesCouvertes * 5000,
