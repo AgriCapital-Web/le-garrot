@@ -665,3 +665,30 @@ BEGIN
 END
 $function$
 ;
+
+-- La liste des décès validés affiche le nom du membre, sans exposer ses coordonnées ni ses pièces.
+DROP FUNCTION IF EXISTS public.lister_deces_valides_publics();
+CREATE FUNCTION public.lister_deces_valides_publics()
+RETURNS TABLE(id uuid,nom text,prenoms text,date_deces date,date_validation timestamptz,nombre_reconstitutions integer)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO public
+AS $function$
+SELECT d.id,m.nom,m.prenoms,d.date_deces,
+  COALESCE(
+    (SELECT MAX((h->>'date')::timestamptz)
+     FROM jsonb_array_elements(COALESCE(d.historique,'[]'::jsonb)) h
+     WHERE h->>'etape'='valide'),
+    d.created_at
+  ) AS date_validation,
+  COUNT(r.id)::integer
+FROM public.dossiers d
+JOIN public.membres m ON m.id=d.membre_id
+LEFT JOIN public.reconstitutions r ON r.dossier_id=d.id
+WHERE d.etape IN ('valide','paye')
+GROUP BY d.id,m.nom,m.prenoms,d.date_deces,d.historique,d.created_at
+ORDER BY date_validation DESC
+LIMIT 50
+$function$;
+GRANT EXECUTE ON FUNCTION public.lister_deces_valides_publics() TO authenticated;
