@@ -34,7 +34,8 @@ export default function GestionRoles() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const selectedRole = roles.find(r => r.id === selected);\n  const grouped = useMemo(() => permissions.reduce<Record<string,Permission[]>>((acc,p) => {
+  const selectedRole = roles.find(r => r.id === selected);
+  const grouped = useMemo(() => permissions.reduce<Record<string,Permission[]>>((acc,p) => {
     (acc[p.module] ??= []).push(p); return acc;
   },{}),[permissions]);
 
