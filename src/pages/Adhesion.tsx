@@ -18,7 +18,7 @@ import { chargerBrouillonAdhesion, enregistrerBrouillonAdhesion, supprimerBrouil
 import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
-type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null; lecture: string };
+type Identite = { typePiece: TypePiece; numeroPiece: string; recto: File | null; verso: File | null };
 type PersonneCouverte = { id: number; nomComplet: string; identite: Identite };
 type Tuteur = {
   nom: string; prenoms: string; adresse: string; email: string;
@@ -28,7 +28,7 @@ type Tuteur = {
 type AyantDroit = { nomComplet: string; filiation: string; adresse: string; whatsapp: string; secondaire: string };
 
 const telephoneValide = (value: string) => value.replace(/\D/g, "").length >= 8;
-const identiteVide = (): Identite => ({ typePiece: "cni", numeroPiece: "", recto: null, verso: null, lecture: "" });
+const identiteVide = (): Identite => ({ typePiece: "cni", numeroPiece: "", recto: null, verso: null });
 const tuteurVide: Tuteur = { nom: "", prenoms: "", adresse: "", email: "", whatsapp: "", secondaire: "", photo: null, identite: identiteVide(), residenceType: "ci", departement: "", paysResidence: "Côte d’Ivoire" };
 const ayantDroitVide: AyantDroit = { nomComplet: "", filiation: "", adresse: "", whatsapp: "", secondaire: "" };
 
@@ -150,7 +150,7 @@ function PieceIdentite({ value, onChange, prefix }: {
   const choisirRecto = async (file: File | null) => {
     const tentative = ++tentativeLecture.current;
     if (!file) {
-      mettreAJour({ ...valeurCourante.current, recto: null, numeroPiece: "", lecture: "" });
+      mettreAJour({ ...valeurCourante.current, recto: null, numeroPiece: "" });
       return;
     }
     const valeurAvantLecture = valeurCourante.current;
