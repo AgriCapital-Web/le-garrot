@@ -12,6 +12,7 @@ import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
+import { neon } from "@/integrations/neon/client";
 
 type CompteAdmin = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean };
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
