@@ -30,8 +30,7 @@ export function Garrot() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: next.filter((message) => message.de !== "garrot" || msgs.indexOf(message) > 0)
-            .slice(-10).map((message) => ({ role: message.de === "moi" ? "user" : "assistant", content: message.texte })),
+          messages: next.slice(1).slice(-10).map((message) => ({ role: message.de === "moi" ? "user" : "assistant", content: message.texte })),
         }),
       });
       const payload = await response.json().catch(() => ({}));
@@ -63,7 +62,7 @@ export function Garrot() {
           <header className="shrink-0 bg-[#102b50] p-4 text-white">
             <div className="flex items-center justify-between gap-3">
               <div><p className="font-semibold text-lg">Garrot</p><p className="text-xs text-white/75">Assistant de la mutuelle LE GARROT</p></div>
-              <span className="rounded-full border border-white/25 px-2 py-1 text-[10px] font-semibold">En ligne</span>
+              <span className="rounded-full border border-white/25 px-2 py-1 text-[10px] font-semibold">Assistant IA</span>
             </div>
           </header>
           <div ref={messages} aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
