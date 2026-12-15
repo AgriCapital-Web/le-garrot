@@ -32,6 +32,7 @@ export default function Actualites() {
   const articles = q.data ?? [];
   const article = slug ? articles.find((x) => x.slug === slug) : undefined;
   const visibles = useMemo(() => articles.filter((x) => (categorie === "Toutes" || x.categorie === categorie) && (x.titre + " " + x.chapeau + " " + x.categorie).toLowerCase().includes(recherche.toLowerCase())), [articles, categorie, recherche]);
+  if (slug && q.isLoading) return <SiteLayout><div className="container py-20 text-center text-slate-500">Chargement de l’actualité…</div></SiteLayout>;
   if (slug && q.isSuccess && !article) return <SiteLayout><PageTitre titre="Actualité introuvable" sous="Cette publication n’est plus disponible ou n’existe pas." /><div className="container py-16 text-center"><Link to="/actualites" className="font-bold text-orange-600">Voir toutes les actualités</Link></div></SiteLayout>;
   return <SiteLayout>
     {slug && article ? <>
