@@ -45,7 +45,7 @@ function extraireCandidatNumero(texte: string): string {
   }
   const candidats = normalise.match(/\b[A-Z0-9][A-Z0-9-]{7,19}\b/g) ?? [];
   const filtres = candidats.filter((value) => /\d/.test(value) && !/^(?:COTE|IVOIRE|REPUBLIQUE|IDENTITE|NATIONALE|PASSEPORT)$/.test(value));
-  return filtres.sort((x, y) => y.length - x.length)[0] ?? "";
+  return filtres.map(nettoyerCandidat).sort((x, y) => y.length - x.length)[0] ?? "";
 }
 
 async function creerMoteurOCR() {
@@ -147,7 +147,7 @@ function PieceIdentite({ value, onChange, prefix }: {
       return;
     }
     const valeurAvantLecture = valeurCourante.current;
-    mettreAJour({ ...valeurAvantLecture, recto: file, lecture: "Lecture du document en cours…" });
+    mettreAJour({ ...valeurAvantLecture, recto: file, lecture: "" });
     let numero = "";
     try { numero = await extraireNumeroPiece(file); }
     catch (error) { console.warn("Lecture OCR indisponible:", error); }
@@ -158,9 +158,7 @@ function PieceIdentite({ value, onChange, prefix }: {
       ...valeurAjour,
       recto: file,
       numeroPiece: valeurAjour.numeroPiece.trim() || numero,
-      lecture: valeurAjour.numeroPiece.trim()
-        ? "Numéro saisi manuellement"
-        : numero ? "Numéro détecté automatiquement" : "Lecture automatique indisponible. Saisissez le numéro.",
+      lecture: "",
     });
   };
   return (
@@ -183,7 +181,7 @@ function PieceIdentite({ value, onChange, prefix }: {
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-numero`}>Numéro de pièce *</Label>
           <Input id={`${prefix}-numero`} required value={value.numeroPiece} placeholder="Numéro de pièce" onChange={(e) => mettreAJour({ ...valeurCourante.current, numeroPiece: e.target.value })} />
-          {value.lecture && <p className="text-xs text-muted-foreground" role="status">{value.lecture}</p>}
+
           
         </div>
       )}
