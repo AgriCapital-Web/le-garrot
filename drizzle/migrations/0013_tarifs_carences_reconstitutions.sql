@@ -313,3 +313,25 @@ $function$
 
 REVOKE ALL ON FUNCTION public.preparer_notifications_carence() FROM PUBLIC,authenticated;
 GRANT EXECUTE ON FUNCTION public.preparer_notifications_carence() TO anonymous;
+
+-- Les appels sont désormais créés par le déclencheur de validation, jamais manuellement.
+DROP POLICY IF EXISTS "lancer reconstitution" ON public.reconstitutions;
+
+-- Résumé public des décès validés, sans données personnelles ni pièces justificatives.
+CREATE OR REPLACE FUNCTION public.lister_deces_valides_publics()
+RETURNS TABLE(id uuid,date_deces date,date_validation timestamptz,nombre_reconstitutions integer)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO public
+AS $function$
+SELECT d.id,d.date_deces,d.created_at,COUNT(r.id)::integer
+FROM public.dossiers d
+LEFT JOIN public.reconstitutions r ON r.dossier_id=d.id
+WHERE d.etape IN ('valide','paye')
+GROUP BY d.id,d.date_deces,d.created_at
+ORDER BY d.created_at DESC
+LIMIT 50
+$function$;
+
+GRANT EXECUTE ON FUNCTION public.lister_deces_valides_publics() TO authenticated;
