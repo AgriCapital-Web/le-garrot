@@ -11,6 +11,7 @@ import { neon } from "@/integrations/neon/client";
 import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
+import { GestionDonnees } from "@/components/app/GestionDonnees";
 
 type CompteAdmin = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean };
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
@@ -203,11 +204,8 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         </section>
         <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts</h2>
           {d.prets.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{d.adhesions.find((a) => a.id === p.adhesionId)?.numero} · {formatFCFA(p.montant)} · {p.statut}</span>
-            {p.statut === "demande" && <><Button size="sm" onClick={() => act(() => majPret(p.id, "approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={() => act(() => majPret(p.id, "refuse"))}>Refuser</Button></>}</div>)}
+            {p.statut === "demande" && <><Button size="sm" onClick={() => act(() => majPret(p.id, "approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={() => act(() => majPret(p.id, "refuse"))}>Refuser</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={() => { const raison = window.prompt("Motif de l’annulation (obligatoire) :"); if (!raison?.trim()) return; void act(async () => { const { error } = await neon.rpc("annuler_pret_bureau", { _pret_id: p.id, _raison: raison.trim() }); if (error) throw error; }); }}>Annuler</Button></>}</div>)}
         </section>
-        <section id="adherents" className={carte}><h2 className="text-xl font-bold">Adhérents</h2>
-          {d.adhesions.map((a) => <p key={a.id}>{a.numero} · {a.prenoms} {a.nom} · {a.telephone} · {a.statut}</p>)}
-          
-        </section>
+        <GestionDonnees data={d} onRefresh={raf} onMessage={setMsg} />
       </div></BureauAppLayout>);
 }

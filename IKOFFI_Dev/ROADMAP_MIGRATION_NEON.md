@@ -441,3 +441,42 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 - Le backfill 0010 rend les anciennes demandes cohérentes avec la règle actuelle : le tuteur est désormais une fiche membre et fait partie de l’effectif tarifé.
 - Tests isolés des deux RPC d’archivage/retrait : succès sur une demande sans paiement ni dossier, historique conservé et statuts mis à jour.
 - Terminer l’audit CRUD/export et la performance globale avant de déclarer l’ensemble du projet clôturé.
+
+
+## 15. Cycle — registre de gestion, opérations CRUD contrôlées et exports (15 décembre 2026)
+
+### Audit initial
+- Le registre Bureau ne proposait qu’une liste sommaire des adhérents ; il n’existait pas d’interface centrale pour sélectionner un dossier, consulter ses pièces, modifier les coordonnées, restaurer une demande archivée et exporter les données.
+- Les fonctions de gestion existantes couvraient déjà l’archivage et le retrait réversibles, mais pas la restauration depuis l’interface ni la modification sécurisée des fiches.
+- Les paiements et reconstitutions doivent rester des historiques comptables immuables ; aucune suppression physique n’est autorisée sur ces lignes.
+- Le chargement des reconstitutions était plus large que nécessaire. La requête est désormais limitée aux adhésions visibles et aux anciennes lignes sans rattachement explicite, tout en conservant l’application des politiques RLS.
+
+### Migration 0015 — appliquée en production
+- Table `journal_operations` ajoutée avec RLS : lecture réservée au Bureau ; écriture via les fonctions SQL sécurisées.
+- RPC `modifier_adhesion_bureau` : liste blanche de champs, contrôles des coordonnées, aucun changement possible sur les tarifs, statuts, paiements ou références.
+- RPC `modifier_membre_bureau` : contrôle du rôle, de l’état du membre, des dossiers décès et de l’unicité du numéro de pièce ; motif obligatoire.
+- RPC `restaurer_adhesion` : restauration uniquement des demandes archivées encore en attente, sans historique financier ou administratif.
+- RPC `annuler_pret_bureau` : annulation logique des seules demandes non traitées, avec motif et journalisation ; ajout du statut `annule`.
+- Les fonctions d’archivage et de retrait écrivent désormais également dans le journal des opérations.
+- Une branche de sauvegarde/test issue de la production a été créée avant application : `br-empty-sound-benha6kc`.
+
+### Vérifications de base de données
+- Migration exécutée d’abord sur la branche de test, puis sur la branche de production `br-empty-morning-beb417e5`, base `garrot`.
+- Contrôle post-migration : 4 nouvelles RPC présentes, contrainte de statut des prêts incluant `annule`, table de journal créée.
+- Compteurs production après migration : 1 adhésion, 2 membres, 0 paiement, 0 dossier décès, 0 prêt, 0 reconstitution, 0 relance, 0 opération journalisée. Les données métier existantes n’ont pas été modifiées.
+
+### Changements applicatifs préparés
+- Nouveau registre Bureau : recherche et sélection d’une adhésion, consultation de la fiche, des membres et des pièces privées.
+- Modification contrôlée des coordonnées de l’adhésion et de l’identité des membres, avec motif pour les modifications de membre.
+- Archivage/restauration des demandes non traitées et retrait des personnes selon les règles existantes.
+- Export CSV par catégorie et export JSON complet ; ajout du journal des opérations récentes.
+- Les paiements et reconstitutions restent consultables/exportables mais non modifiables ni supprimables.
+- Autosauvegarde locale sérialisée pour empêcher qu’une ancienne écriture de brouillon écrase une nouvelle ; sauvegarde de sécurité à la mise en arrière-plan et à la fermeture de page.
+- Ajout d’un suivi visuel de transmission des pièces au formulaire d’adhésion.
+- Actualisation plus fréquente et immédiate des données après les actions du Bureau.
+
+### Statut
+- Migration SQL : appliquée et vérifiée sur la production.
+- Code applicatif : préparé, en attente du commit unique sur `main`, des contrôles CI et du déploiement.
+- Recette des parcours authentifiés (modification, retrait, restauration, export et accès aux pièces) : à effectuer après déploiement avec un compte Bureau réel.
+- Aucun paiement, dossier décès ou autre historique financier n’a été supprimé ou modifié pendant cette intervention.

@@ -24,7 +24,7 @@ export interface Dossier {
   id: string; adhesionId: string; membreId: string; dateDeces: string; declarant: string; telephoneDeclarant: string;
   pieces: string[]; commentaire: string; etape: EtapeDossier; historique: { date: string; etape: EtapeDossier; note: string }[]; createdAt: string;
 }
-export interface Pret { id: string; adhesionId: string; montant: number; mois: number; motif: string; statut: "demande" | "approuve" | "refuse" | "solde"; createdAt: string }
+export interface Pret { id: string; adhesionId: string; montant: number; mois: number; motif: string; statut: "demande" | "approuve" | "refuse" | "solde" | "annule"; createdAt: string }
 export interface Reconstitution { id: string; dossierId: string; adhesionId?: string; montantParAdherent: number; montantRestant?: number; createdAt: string }
 export interface Relance { id: string; adhesionId: string; canal: string; motif: string; date: string; statut: string }
 export interface Data { adhesions: Adhesion[]; paiements: Paiement[]; dossiers: Dossier[]; prets: Pret[]; reconstitutions: Reconstitution[]; relances: Relance[] }
@@ -46,7 +46,7 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
     ids.length ? neon.from("paiements").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
     ids.length ? neon.from("dossiers").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
     ids.length ? neon.from("prets").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
-    ids.length ? neon.from("reconstitutions").select("*").order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? neon.from("reconstitutions").select("*").or("adhesion_id.in.(" + ids.join(",") + "),adhesion_id.is.null").order("created_at", { ascending: false }) : Promise.resolve(empty),
     estBureau && ids.length ? neon.from("relances").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
   ]);
   const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance ?? null, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], retireAt: x.retire_at ?? undefined, motifRetrait: x.motif_retrait ?? undefined, carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
@@ -87,7 +87,7 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
 export const useDataQuery = (userId?: string, estBureau = false) => useQuery({
   queryKey: ["mutuelle", userId, estBureau], enabled: Boolean(userId),
   queryFn: () => { if (!userId) throw new ErreurMetier("Session requise."); return charger(userId, estBureau); },
-  refetchInterval: 60000, refetchOnWindowFocus: true,
+  staleTime: 0, refetchInterval: 30000, refetchOnMount: "always", refetchOnWindowFocus: true, refetchOnReconnect: true,
 });
 export const useData = () => useDataQuery().data ?? vide;
 export const useRafraichir = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["mutuelle"] }); };

@@ -214,13 +214,29 @@ export default function Adhesion() {
   const [envoi, setEnvoi] = useState(false);
   const [adhesionId, setAdhesionId] = useState<string>(() => crypto.randomUUID());
   const [brouillonCharge, setBrouillonCharge] = useState(false);
-  const [brouillonSauve, setBrouillonSauve] = useState(false);
+  const [brouillonEtat, setBrouillonEtat] = useState<"chargement" | "enregistrement" | "enregistre" | "erreur">("chargement");
+  const [progression, setProgression] = useState({ phase: "", fait: 0, total: 0 });
   useEffect(() => {
     // Précharger le moteur OCR dès l’ouverture du formulaire pour que la
     // première lecture commence sans attendre l’initialisation des modèles.
     const moteur = moteurOCR ?? (moteurOCR = creerMoteurOCR());
     void moteur.catch(() => { moteurOCR = null; });
   }, []);
+  const brouillonCourant = useRef({ adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes });
+  brouillonCourant.current = { adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes };
+  useEffect(() => {
+    const sauvegarder = () => {
+      if (!brouillonCharge || prepare) return;
+      void enregistrerBrouillonAdhesion(brouillonCourant.current).catch((error) => console.warn("Sauvegarde de sécurité du brouillon impossible :", error));
+    };
+    const pageMasquee = () => { if (document.visibilityState === "hidden") sauvegarder(); };
+    window.addEventListener("pagehide", sauvegarder);
+    document.addEventListener("visibilitychange", pageMasquee);
+    return () => {
+      window.removeEventListener("pagehide", sauvegarder);
+      document.removeEventListener("visibilitychange", pageMasquee);
+    };
+  }, [brouillonCharge, prepare]);
   const effectifTotal = personnes.length + 1;
   const formule = formulePourEffectif(effectifTotal);
   const tarifs = tarifsPourEffectif(effectifTotal);
@@ -245,6 +261,7 @@ export default function Adhesion() {
           setEtape(Math.min(4, Math.max(1, brouillon.etape)));
           setSectionsOuvertes(brouillon.sectionsOuvertes?.length ? brouillon.sectionsOuvertes : [1]);
           setMessage("Votre brouillon précédent a été restauré.");
+          setBrouillonEtat("enregistre");
         }
       })
       .catch((error) => console.warn("Lecture du brouillon d’adhésion impossible :", error))
@@ -255,13 +272,16 @@ export default function Adhesion() {
   useEffect(() => {
     const contientDonnees = Boolean(tuteur.nom || tuteur.prenoms || tuteur.adresse || tuteur.email || tuteur.whatsapp || tuteur.secondaire || tuteur.photo || tuteur.identite.numeroPiece || tuteur.identite.recto || personnes.some((p) => p.nomComplet || p.identite.numeroPiece || p.identite.recto) || ayantDroit.nomComplet || ayantDroit.adresse || ayantDroit.whatsapp || ayantDroit.secondaire);
     if (!brouillonCharge || prepare || !contientDonnees) return;
-    setBrouillonSauve(false);
+    setBrouillonEtat("enregistrement");
     const timer = window.setTimeout(() => {
       void enregistrerBrouillonAdhesion({
         adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes,
-      }).then(() => setBrouillonSauve(true))
-        .catch((error) => console.warn("Enregistrement automatique du brouillon impossible :", error));
-    }, 450);
+      }).then(() => setBrouillonEtat("enregistre"))
+        .catch((error) => {
+          console.warn("Enregistrement automatique du brouillon impossible :", error);
+          setBrouillonEtat("erreur");
+        });
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [brouillonCharge, prepare, adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes]);
 
@@ -272,9 +292,9 @@ export default function Adhesion() {
   const modifierTuteur = (patch: Partial<Tuteur>) => setTuteur((current) => ({ ...current, ...patch }));
   const modifierIdentiteTuteur = (identite: Identite) => setTuteur((current) => ({ ...current, identite }));
 
-  const validerEtape = () => {
+  const validerEtape = (etapeCible = etape) => {
     const manquants: string[] = [];
-    if (etape === 1) {
+    if (etapeCible === 1) {
       if (!tuteur.nom.trim()) manquants.push("nom du tuteur");
       if (!tuteur.prenoms.trim()) manquants.push("prénoms du tuteur");
       if (!tuteur.adresse.trim()) manquants.push("adresse complète");
@@ -286,7 +306,7 @@ export default function Adhesion() {
       if (!tuteur.identite.numeroPiece.trim()) manquants.push("numéro de pièce du tuteur");
       if (!["passeport", "autre"].includes(tuteur.identite.typePiece) && !tuteur.identite.verso) manquants.push("verso de la pièce du tuteur");
     }
-    if (etape === 2) {
+    if (etapeCible === 2) {
       if (personnes.length < 1) manquants.push("au moins une personne couverte");
       personnes.forEach((personne, index) => {
         const numero = index + 1;
@@ -296,7 +316,7 @@ export default function Adhesion() {
         if (!["passeport", "autre"].includes(personne.identite.typePiece) && !personne.identite.verso) manquants.push("verso de la pièce de la personne " + numero);
       });
     }
-    if (etape === 3) {
+    if (etapeCible === 3) {
       if (!ayantDroit.nomComplet.trim()) manquants.push("nom complet de l'ayant droit");
       if (!ayantDroit.filiation.trim()) manquants.push("lien de parenté de l'ayant droit");
       if (!ayantDroit.adresse.trim()) manquants.push("adresse de l'ayant droit");
@@ -312,7 +332,7 @@ export default function Adhesion() {
   const suivant = () => { if (validerEtape()) setEtape((n) => Math.min(4, n + 1)); };
   const preparerDossier = async (e: FormEvent) => {
     e.preventDefault();
-    if (envoi || !validerEtape()) return;
+    if (envoi || ![1, 2, 3].every((numeroEtape) => validerEtape(numeroEtape))) return;
     setEnvoi(true); setMessage("");
     try {
       const idDossier = adhesionId;
@@ -349,15 +369,18 @@ export default function Adhesion() {
       ];
       const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
       const piecesAEnvoyer = fichiers.filter((item) => item.file);
+      setProgression({ phase: "Téléversement sécurisé des pièces", fait: 0, total: piecesAEnvoyer.length });
       for (let index = 0; index < piecesAEnvoyer.length; index += 3) {
         const lot = piecesAEnvoyer.slice(index, index + 3);
         const resultats = await Promise.all(lot.map(async ({ file, memberIndex, type }) => {
           const uploaded = file as File;
           const piece = await televerserDocumentPublic(idDossier, uploaded);
+          setProgression((current) => ({ ...current, fait: current.fait + 1 }));
           return { memberIndex, type, key: piece.key, fileName: uploaded.name, contentType: piece.contentType };
         }));
         documents.push(...resultats);
       }
+      setProgression({ phase: "Enregistrement du dossier dans le registre", fait: piecesAEnvoyer.length, total: piecesAEnvoyer.length });
       // L’API Neon utilise directement le rôle anonyme prévu pour les demandes publiques.
       const { data, error } = await neon.rpc("creer_adhesion_publique", {
         _id: idDossier,
@@ -372,13 +395,14 @@ export default function Adhesion() {
       setReference(numero);
       setPrepare(true);
       setMessage("Votre demande est enregistrée. La mutuelle va examiner votre dossier.");
+      setProgression({ phase: "Demande enregistrée", fait: documents.length, total: documents.length });
       try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
       setTuteur(tuteurVide);
       setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
       setAyantDroit(ayantDroitVide);
       setEtape(1);
       setSectionsOuvertes([1]);
-      setBrouillonSauve(false);
+      setBrouillonEtat("enregistre");
       void (async () => {
         try {
           const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
@@ -416,13 +440,16 @@ export default function Adhesion() {
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
-    } finally { setEnvoi(false); }
+    } finally {
+      setEnvoi(false);
+      window.setTimeout(() => setProgression({ phase: "", fait: 0, total: 0 }), 1800);
+    }
   };
   return (
     <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
       <PageTitre titre="Demande d’adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
       <div className="container max-w-5xl py-8 sm:py-12">
-        {!prepare && <p className="mb-3 text-right text-xs text-muted-foreground" role="status">{brouillonSauve ? "Brouillon enregistré automatiquement sur cet appareil." : "Enregistrement automatique du brouillon…"}</p>}
+        {!prepare && <p className="mb-3 text-right text-xs text-muted-foreground" role="status">{brouillonEtat === "enregistre" ? "Brouillon enregistré automatiquement sur cet appareil." : brouillonEtat === "erreur" ? "Sauvegarde locale impossible. Vérifiez le stockage de votre navigateur." : brouillonEtat === "enregistrement" ? "Enregistrement du brouillon…" : "Préparation du brouillon…"}</p>}
         <div className="mb-6 grid grid-cols-4 gap-2" aria-label="Étapes du formulaire">
           {["Tuteur", "Personnes", "Ayant droit", "Récapitulatif"].map((label, i) => (
             <div key={label} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold sm:text-sm ${etape === i + 1 ? "bg-primary text-primary-foreground" : etape > i + 1 ? "bg-accent/15 text-foreground" : "bg-muted text-muted-foreground"}`}>
@@ -526,6 +553,11 @@ export default function Adhesion() {
             </Bloc>}
 
             </>}
+            {envoi && <div className="rounded-lg border bg-muted/40 p-3" role="status" aria-live="polite">
+              <div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>{progression.phase || "Préparation de la demande…"}</span><span>{progression.total ? progression.fait + "/" + progression.total : ""}</span></div>
+              {progression.total > 0 && <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-accent transition-all" style={{ width: Math.min(100, progression.fait / progression.total * 100) + "%" }}/></div>}
+              <p className="mt-2 text-xs text-muted-foreground">Ne fermez pas cette page pendant la transmission des documents.</p>
+            </div>}
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
               <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis à la mutuelle pour examen.

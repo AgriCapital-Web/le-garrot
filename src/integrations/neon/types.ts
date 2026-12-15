@@ -611,6 +611,12 @@ export type Database = {
         }
         Relationships: []
       }
+      journal_operations: {
+        Row: { id: string; acteur_id: string; entite: string; entite_id: string; action: string; motif: string; details: Json; created_at: string }
+        Insert: { id?: string; acteur_id: string; entite: string; entite_id: string; action: string; motif?: string; details?: Json; created_at?: string }
+        Update: { id?: string; acteur_id?: string; entite?: string; entite_id?: string; action?: string; motif?: string; details?: Json; created_at?: string }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -716,6 +722,10 @@ export type Database = {
         Args: { _adhesion_id: string; _decision: string; _note?: string; _object_key?: string | null; _file_name?: string | null }
         Returns: undefined
       }
+      modifier_adhesion_bureau: { Args: { _adhesion_id: string; _patch: Json }; Returns: undefined }
+      modifier_membre_bureau: { Args: { _membre_id: string; _nom: string; _prenoms: string; _type_piece: string; _numero_piece: string; _raison: string }; Returns: undefined }
+      restaurer_adhesion: { Args: { _adhesion_id: string }; Returns: boolean }
+      annuler_pret_bureau: { Args: { _pret_id: string; _raison: string }; Returns: undefined }
       verifier_membre_public: {
         Args: { _membre_id: string }
         Returns: Json
