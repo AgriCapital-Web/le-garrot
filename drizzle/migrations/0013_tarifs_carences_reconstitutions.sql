@@ -425,3 +425,45 @@ GROUP BY d.id,d.date_deces,d.historique,d.created_at
 ORDER BY date_validation DESC
 LIMIT 50
 $function$;
+
+
+-- Clôturer automatiquement les alertes de carence lorsque l’échéance est payée.
+CREATE OR REPLACE FUNCTION public.preparer_notifications_carence()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE v_count integer;
+BEGIN
+  INSERT INTO public.notifications(user_id,adhesion_id,type,titre,message,metadata,delivery_channel)
+  SELECT x.user_id,x.adhesion_id,'carence_echeance','Échéance de carence à régulariser',
+    'Votre échéance de carence '||x.echeance||'/8 est arrivée. Montant en retard : '||
+      to_char((x.echeance-x.payees)*2000,'FM999G999G999')||' FCFA.',
+    jsonb_build_object(
+      'cle_automatique','carence:'||x.adhesion_id::text||':'||x.membre_id::text||':'||x.echeance::text,
+      'membre_id',x.membre_id,'echeance',x.echeance,'montant_retard',(x.echeance-x.payees)*2000
+    ),
+    'in_app'
+  FROM (
+    SELECT a.id adhesion_id,a.user_id,m.id membre_id,
+      LEAST(8,FLOOR(GREATEST(0,EXTRACT(EPOCH FROM (clock_timestamp()-m.carence_debut))/86400/30))::int) echeance,
+      LEAST(8,FLOOR(COALESCE(m.carences_payees,0)/2000)::int) payees
+    FROM public.adhesions a
+    JOIN public.membres m ON m.adhesion_id=a.id
+    WHERE a.statut='active' AND a.validation_statut='valide' AND m.statut='actif'
+  ) x
+  WHERE x.echeance>x.payees
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS v_count=ROW_COUNT;
+  UPDATE public.notifications n
+  SET lu=true
+  FROM public.membres m
+  WHERE n.type='carence_echeance'
+    AND n.adhesion_id=m.adhesion_id
+    AND n.metadata->>'membre_id'=m.id::text
+    AND COALESCE(m.carences_payees,0)>=COALESCE((n.metadata->>'echeance')::integer,0)*2000;
+  RETURN v_count;
+END
+$function$
+;
