@@ -28,7 +28,7 @@ export async function activerNotificationsPush(adhesionId?: string): Promise<Eta
   const registration = await navigator.serviceWorker.register("/sw.js");
   const ready = await navigator.serviceWorker.ready;
   let subscription = await ready.pushManager.getSubscription();
-  if (!subscription) subscription = await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decoderCle(publicKey) });
+  if (!subscription) subscription = await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decoderCle(publicKey).buffer as ArrayBuffer });
   const json = subscription.toJSON();
   const endpoint = json.endpoint;
   const p256dh = json.keys?.p256dh;

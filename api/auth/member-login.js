@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, randomBytes, scryptSync } from "node:crypto";
 
 const ORIGINS = new Set([
   "https://legarrot.ci",
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     }
 
     const [match] = await sql.unsafe(
-      "SELECT id,auth_reference FROM public.adhesions WHERE upper(numero)=$1 AND archive_at IS NULL " +
+      "SELECT id,numero,user_id FROM public.adhesions WHERE upper(numero)=$1 AND archive_at IS NULL " +
       "AND statut <> 'archivee' AND (" +
       "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$2 OR " +
       "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$2 OR " +
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
     }
     const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
     if (!authSecret) throw new Error("MEMBER_AUTH_SECRET_MISSING");
-    const authReference = String(match.auth_reference || numero).trim().toUpperCase();
+    const authReference = String(match.numero || numero).trim().toUpperCase();
     const email = "m-" + hash("garrot-member-email:" + authReference).slice(0, 28) + "@members.legarrot.ci";
     // Le couple identifiant + téléphone constitue la vérification forte du membre.
     // Les comptes techniques n'ont pas de boîte mail personnelle : on confirme
@@ -88,6 +88,23 @@ export default async function handler(req, res) {
     const password = createHmac("sha256", authSecret)
       .update("garrot-member-account:" + authReference)
       .digest("base64url") + "G9!";
+    const userId = match.user_id;
+    if (userId) {
+      const salt = randomBytes(16).toString("hex");
+      const passwordHash = scryptSync(password, salt, 64, {
+        N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2,
+      }).toString("hex");
+      await sql.begin(async (tx) => {
+        await tx.unsafe(
+          'UPDATE neon_auth."user" SET email=$2,"emailVerified"=true,"updatedAt"=now() WHERE id=$1',
+          [userId, email],
+        );
+        await tx.unsafe(
+          'UPDATE neon_auth.account SET password=$2,"updatedAt"=now() WHERE "userId"=$1 AND "providerId"=\'credential\'',
+          [userId, salt + ":" + passwordHash],
+        );
+      });
+    }
     return res.status(200).json({ ok: true, email, password });
   } catch (error) {
     console.error("Member access verification failed", error instanceof Error ? error.message : "unknown");

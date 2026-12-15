@@ -522,6 +522,12 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: { id: string; user_id: string; adhesion_id: string | null; endpoint: string; p256dh: string; auth: string; user_agent: string | null; statut: string; created_at: string; updated_at: string }
+        Insert: { id?: string; user_id: string; adhesion_id?: string | null; endpoint: string; p256dh: string; auth: string; user_agent?: string | null; statut?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; adhesion_id?: string | null; endpoint?: string; p256dh?: string; auth?: string; user_agent?: string | null; statut?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           force_password_change: boolean

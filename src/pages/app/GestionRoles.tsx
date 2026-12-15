@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, Plus, Save, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, Check, Plus, Save, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
@@ -30,7 +30,7 @@ const MODULES: Record<string,string> = {
 };
 
 export default function GestionRoles() {
-  const { roles: authRoles } = useAuth();
+  const { roles: authRoles, user } = useAuth();
   const isSuperAdmin = authRoles.includes("super_admin");
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
@@ -121,6 +121,18 @@ export default function GestionRoles() {
     finally { setBusy(false); }
   };
 
+  const deleteAccount = async (account: Account) => {
+    if (!window.confirm("Supprimer définitivement le compte d’équipe de " + (account.username || account.email) + " ? Cette action révoque immédiatement ses accès.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("supprimer_compte_bureau", { _user_id: account.user_id });
+      if (e) throw e;
+      await load();
+      setNotice("Compte d’équipe supprimé et accès révoqués.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Suppression impossible."); }
+    finally { setBusy(false); }
+  };
+
   const invite = async () => {
     if (!inviteEmail.trim() || !inviteRole) return;
     setBusy(true); setError(""); setNotice("");
@@ -176,7 +188,7 @@ export default function GestionRoles() {
           <select value={assignRole} onChange={e=>setAssignRole(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="">Choisir un rôle</option>{roles.filter(r=>r.role_key!=="super_admin").map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
           <Button onClick={()=>void assign()} disabled={busy||!assignUser||!assignRole}><Check className="mr-2 h-4 w-4"/>Attribuer</Button>
         </div>
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Rôles</th><th className="py-2 text-right">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.user_id} className="border-b last:border-0"><td className="py-3 pr-3"><b>{a.username||"Sans nom d’utilisateur"}</b><span className="block text-xs text-slate-500">{a.email}</span></td><td className="py-3 pr-3"><div className="flex flex-wrap gap-1">{roles.filter(r=>a.roles.includes(r.role_key)).map(r=><span key={r.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{r.name}</span>)}{a.roles.length===0&&<span className="text-xs text-slate-400">Aucun rôle métier</span>}</div></td><td className="py-3 text-right"><div className="flex justify-end gap-1">{roles.filter(r=>a.roles.includes(r.role_key)&&r.role_key!=="super_admin").map(r=><Button key={r.id} size="sm" variant="ghost" className="h-8 text-xs text-red-600" onClick={()=>void remove(a.user_id,r.id)} disabled={busy}>Retirer {r.name}</Button>)}</div></td></tr>)}</tbody></table></div>
+        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Rôles</th><th className="py-2 text-right">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.user_id} className="border-b last:border-0"><td className="py-3 pr-3"><b>{a.username||"Sans nom d’utilisateur"}</b><span className="block text-xs text-slate-500">{a.email}</span></td><td className="py-3 pr-3"><div className="flex flex-wrap gap-1">{roles.filter(r=>a.roles.includes(r.role_key)).map(r=><span key={r.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{r.name}</span>)}{a.roles.length===0&&<span className="text-xs text-slate-400">Aucun rôle métier</span>}</div></td><td className="py-3 text-right"><div className="flex justify-end gap-1">{roles.filter(r=>a.roles.includes(r.role_key)&&r.role_key!=="super_admin").map(r=><Button key={r.id} size="sm" variant="ghost" className="h-8 text-xs text-red-600" onClick={()=>void remove(a.user_id,r.id)} disabled={busy}>Retirer {r.name}</Button>)}{a.user_id !== user?.id && !a.roles.includes("super_admin") && <Button size="sm" variant="ghost" className="h-8 text-xs text-red-700" onClick={()=>void deleteAccount(a)} disabled={busy}><Trash2 className="mr-1 h-3.5 w-3.5"/>Supprimer le compte</Button>}</div></td></tr>)}</tbody></table></div>
       </section>
     </div>
   </BureauAppLayout>;
