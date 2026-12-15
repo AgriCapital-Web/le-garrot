@@ -16,22 +16,24 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const [moreOpen, setMoreOpen] = useState(false);
   const base = area === "bureau" ? "/team" : "/me";
   const items: Item[] = area === "bureau" ? [
-    { label: "Vue d’ensemble", href: base + "?module=overview", icon: Home, permission: "dashboard.view" },
+    { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
     { label: "Actualités", href: "/team/actualites", icon: Newspaper, permission: "communication.manage" },
-    { label: "Adhésions", href: base + "?module=adhesions", icon: ClipboardList, permission: "adhesions.view" },
-    { label: "Adhérents", href: base + "#adherents", icon: Users, permission: "members.view" },
-    { label: "Paiements", href: base + "?module=payments", icon: CreditCard, permission: "payments.view" },
-    { label: "Dossiers décès", href: base + "?module=deaths", icon: FileText, permission: "deaths.view" },
-    { label: "Prêts", href: base + "?module=loans", icon: CreditCard, permission: "loans.view" },
-    { label: "Relances", href: base + "?module=contributions", icon: Bell, permission: "contributions.manage" },
-    { label: "Notifications", href: base + "?module=notifications", icon: Bell, permission: "communication.manage" },
-    { label: "Comptes et accès", href: base + "?module=users", icon: Settings, permission: "users.view" },
+    { label: "Adhésions", href: base + "/adhesions", icon: ClipboardList, permission: "adhesions.view" },
+    { label: "Adhérents", href: base + "/adherents", icon: Users, permission: "members.view" },
+    { label: "Paiements", href: base + "/paiements", icon: CreditCard, permission: "payments.view" },
+    { label: "Dossiers décès", href: base + "/deces", icon: FileText, permission: "deaths.view" },
+    { label: "Prêts", href: base + "/prets", icon: CreditCard, permission: "loans.view" },
+    { label: "Relances", href: base + "/relances", icon: Bell, permission: "contributions.manage" },
+    { label: "Notifications", href: base + "/notifications", icon: Bell, permission: "communication.manage" },
+    { label: "Comptes et accès", href: base + "/comptes", icon: Settings, permission: "users.view" },
   ] : [
     { label: "Mon espace", href: base, icon: Home },
-    { label: "Carences", href: base + "#carences", icon: ClipboardList },
-    { label: "Prêts", href: base + "#prets", icon: CreditCard },
-    { label: "Déclarer un décès", href: base + "#deces", icon: FileText },
-    { label: "Paiements", href: base + "#paiements", icon: CreditCard },
+    { label: "Mon adhésion", href: base + "/adhesion", icon: ClipboardList },
+    { label: "Carences et reconstitutions", href: base + "/carences", icon: ClipboardList },
+    { label: "Prêts", href: base + "/prets", icon: CreditCard },
+    { label: "Déclarer un décès", href: base + "/deces", icon: FileText },
+    { label: "Paiements", href: base + "/paiements", icon: CreditCard },
+    { label: "Notifications", href: base + "/notifications", icon: Bell },
   ];
   if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/team/roles", icon: ShieldCheck });
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
@@ -46,13 +48,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     }
   };
   const nom = user?.name || user?.email || (area === "bureau" ? "Équipe" : "Adhérent");
-  const actif = (href: string) => {
-    const [pathAndQuery, hash] = href.split("#");
-    const [path, query] = pathAndQuery.split("?");
-    return location.pathname === path
-      && (query ? location.search === "?" + query || (query === "module=overview" && !location.search) : !location.search)
-      && (hash ? location.hash === "#" + hash : !location.hash);
-  };
+  const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
   const quickItems = visibleItems.slice(0, 4);
   const extraItems = visibleItems.slice(4);
 
@@ -60,7 +56,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
-          <img src="/logo-le-garrot.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
+          <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
           <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Espace équipe" : "Espace membre"} · v1.0.7</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
