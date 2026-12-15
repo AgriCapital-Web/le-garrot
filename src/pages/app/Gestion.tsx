@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ScanLine, Search } from "lucide-react";
 import MemberScanner from "@/components/MemberScanner";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,13 @@ type NotificationAdmin = { id: string; titre: string; message: string; type: str
 
 export default function Gestion() {
   const { user, estBureau, roles, permissions } = useAuth(); const q = useDataQuery(user?.id, estBureau); const raf = useRafraichir();
+  const [params] = useSearchParams();
+  const activeModule = params.get("module") || "overview";
+  const showModule = (module: string) => activeModule === module;
   const estSuperAdmin = roles.includes("super_admin");
   const can = (permission: string) => estSuperAdmin || permissions.includes(permission);
+  const modulePermission: Record<string,string> = { overview:"dashboard.view", adhesions:"adhesions.view", members:"members.view", payments:"payments.view", notifications:"communication.view", users:"users.view", contributions:"contributions.manage", deaths:"deaths.view", loans:"loans.view" };
+  const moduleTitle: Record<string,string> = { overview:"Tableau de bord", adhesions:"Gestion des adhésions", members:"Registre des adhérents", payments:"Suivi des paiements", notifications:"Notifications", users:"Utilisateurs et accès", contributions:"Relances et cotisations", deaths:"Dossiers décès", loans:"Gestion des prêts" };
   const [msg, setMsg] = useState(""); const [email, setEmail] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
@@ -49,6 +55,7 @@ export default function Gestion() {
   }, [estBureau, estSuperAdmin, q.dataUpdatedAt]);
 if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargement…</p></BureauAppLayout>;
   if (q.error || !d) return <BureauAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace Bureau</h1><p className="mt-3 text-sm text-destructive">Impossible de charger les données du bureau. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></BureauAppLayout>;
+  if (modulePermission[activeModule] && !can(modulePermission[activeModule])) return <BureauAppLayout><div className="mx-auto max-w-2xl p-8"><h1 className="text-xl font-bold">Accès non autorisé</h1><p className="mt-2 text-sm text-slate-600">Votre rôle ne permet pas d’accéder à ce module.</p></div></BureauAppLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
   const traiterAdhesion = async (a: (typeof d.adhesions)[number], decision: "valide" | "refuse") => {
@@ -80,9 +87,9 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Bureau</h1><p className="mt-1 text-sm text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p></div>
+    <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{moduleTitle[activeModule] || "Espace administration"}</h1>{activeModule === "overview" && <p className="mt-1 text-sm text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
       <div className="container space-y-4 py-5">
-        {can("dashboard.view") && (
+        {can("dashboard.view") && showModule("overview") && (
         <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <a href="#adhesions" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Adhésions actives</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.statut === "active").length}</p><p className="mt-1 text-xs text-slate-500">Dossiers en cours</p></a>
           <a href="#adhesions" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Demandes à valider</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length}</p><p className="mt-1 text-xs text-slate-500">Traitement Bureau</p></a>
@@ -95,10 +102,10 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         </section>
       )}
         </div>
-      <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{can("members.view") && (
+      <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{can("members.view") && showModule("members") && (
         <section id="recherche" className="scroll-mt-24 rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Rechercher un membre, numéro ou ID" value={rechercheMembre} onChange={(e) => setRechercheMembre(e.target.value)}/></div><Button type="button" onClick={() => setScanOpen(true)} aria-label="Scanner un membre"><ScanLine className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Scanner un membre</span></Button></div>{rechercheMembre && <div className="mt-2 divide-y rounded-lg border">{d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).filter(({m,a}) => [m.id,a.numero,m.nom,m.prenoms,a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0,8).map(({m,a})=><button type="button" key={m.id} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted" onClick={() => setMembreSelectionne(m.id)}><span className="font-semibold">{m.prenoms} {m.nom}</span><span className="text-xs text-muted-foreground">{a.numero} · {m.id.slice(0,8).toUpperCase()}</span></button>)}</div>}{(() => { const row=d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).find(({m})=>m.id===membreSelectionne); return row ? <article className="mt-4 rounded-xl border bg-secondary/40 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-accent">Fiche membre</p><h3 className="text-lg font-bold">{row.m.prenoms} {row.m.nom}</h3><p className="text-sm text-muted-foreground">{row.a.numero} · ID {row.m.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => window.open(`/verify/${row.m.id}`, "_blank", "noopener,noreferrer")}>Fiche publique</Button></div><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><p><b>Pièce :</b> {row.m.typePiece ?? "—"} · {row.m.numeroPiece ?? "—"}</p><p><b>Statut :</b> {row.m.statut}</p><p><b>Adhérent principal :</b> {row.a.prenoms} {row.a.nom}</p><p><b>Téléphone :</b> {row.a.telephone}</p><p><b>Adresse :</b> {row.a.adresse || row.a.commune}</p><p><b>Résidence :</b> {row.a.residenceType === "diaspora" ? row.a.paysResidence : `Côte d’Ivoire · ${row.a.departement || "—"}`}</p><p><b>Ayant droit :</b> {row.a.ayantDroitNom || "—"}</p><p><b>Contact ayant droit :</b> {row.a.ayantDroitWhatsapp || "—"}</p><p><b>Adresse ayant droit :</b> {row.a.ayantDroitAdresse || "—"}</p><p><b>Téléphone secondaire ayant droit :</b> {row.a.ayantDroitSecondaire || "—"}</p><p><b>Filiation ayant droit :</b> {row.a.ayantDroitFiliation || "—"}</p><p><b>E-mail adhérent :</b> {row.a.email || "—"}</p><p><b>Téléphone secondaire adhérent :</b> {row.a.telephoneSecondaire || "—"}</p><p><b>Pièce du tuteur :</b> {row.a.tuteurTypePiece || "—"} · {row.a.tuteurNumeroPiece || "—"}</p><p><b>Formule :</b> {row.a.formule}</p><p><b>Validation :</b> {row.a.validationStatut}</p></div>{row.a.statut === "attente_paiement" && row.m.lien !== "Tuteur" && row.m.statut === "actif" && <Button type="button" size="sm" variant="destructive" className="mt-4" disabled={!can("members.update")} onClick={() => { const raison = window.prompt("Motif du retrait (obligatoire) :"); if (!raison?.trim()) return; if (!window.confirm("Retirer cette personne du dossier ? L’historique sera conservé.")) return; void act(() => retirerMembre(row.m.id, raison.trim())); }}>Retirer du dossier</Button>}</article> : null; })()}<MemberScanner open={scanOpen} onClose={() => setScanOpen(false)} onResult={(value) => { setScanOpen(false); if (value === "CAMERA_UNAVAILABLE") { setMsg("La caméra n’est pas accessible sur cet appareil."); return; } const id=value.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)?.[0] ?? value.trim(); setMembreSelectionne(id); const row=d.adhesions.flatMap((a)=>a.membres.map((m)=>({m}))).find(({m})=>m.id===id); if(row) setRechercheMembre([row.m.prenoms,row.m.nom].filter(Boolean).join(" ")); }}/></section>
       )}</div>
-      <div className="container pb-6">{can("adhesions.view") && (
+      <div className="container pb-6">{can("adhesions.view") && showModule("adhesions") && (
         <section id="adhesions" className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
         {d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length === 0
@@ -111,13 +118,13 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       </section>
       )}</div>
       <div className="container pb-6">
-        {can("adhesions.view") && (
+        {can("adhesions.view") && showModule("adhesions") && (
         <section id="archives" className={carte}>
         <h2 className="text-lg font-bold">Demandes archivées</h2>
         {d.adhesions.filter((a) => a.statut === "archivee").length === 0 ? <p className="text-sm text-muted-foreground">Aucune demande archivée.</p> : d.adhesions.filter((a) => a.statut === "archivee").map((a) => <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t pt-3"><div><b>{a.numero} · {a.prenoms} {a.nom}</b><p className="text-sm text-muted-foreground">{a.archiveReason || "Motif non renseigné"} · {a.archiveAt ? new Date(a.archiveAt).toLocaleDateString("fr-FR") : ""}</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs">Archivée</span></div>)}
       </section>
       )}
-      {can("payments.view") && (
+      {can("payments.view") && showModule("payments") && (
         <section id="paiements" className="scroll-mt-24 rounded-2xl border bg-card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold">Historique des paiements</h2>
@@ -144,7 +151,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       )}
       </div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
-        {can("communication.view") && (
+        {can("communication.view") && showModule("notifications") && (
         <section id="notifications" className="scroll-mt-24 rounded-2xl border bg-card p-6">
           <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Notifications envoyées et reçues</h2><span className="text-xs text-muted-foreground">{notifications.length} récentes</span></div>
           {notifications.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Aucune notification enregistrée.</p> : (
@@ -158,7 +165,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           )}
         </section>
       )}
-        {can("users.view") && (
+        {can("users.view") && showModule("users") && (
         <section id="acces" className="scroll-mt-24 rounded-2xl border bg-card p-6">
           <h2 className="text-xl font-bold">Comptes et accès au bureau</h2>
           <p className="mt-1 text-sm text-muted-foreground">Gestion des accès réservée au super administrateur.</p>
@@ -193,7 +200,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       )}
       </div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
-        {can("contributions.manage") && (
+        {can("contributions.manage") && showModule("contributions") && (
         <section id="relances" className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
           {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
           {retards.map(({ a, s }) => { const msg = `Bonjour ${a.prenoms}, LE GARROT vous rappelle un retard de ${formatFCFA(s.retardCarences + s.retardRecons)} (dossier ${a.numero}). Merci de régulariser.`; const n = d.relances.filter((r) => r.adhesionId === a.id).length; return (
@@ -202,7 +209,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
               <Button asChild size="sm" variant="outline" onClick={() => act(() => noterRelance({ adhesionId: a.id, canal: "sms", motif: msg }))}><a href={lienSMS(a.telephone, msg)}>SMS</a></Button></div>); })}
         </section>
       )}
-        {can("deaths.view") && (
+        {can("deaths.view") && showModule("deaths") && (
         <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossiers décès</h2>
           <p className="text-sm text-muted-foreground">La validation d’un décès déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
           {d.dossiers.map((x) => { const a = d.adhesions.find((y) => y.id === x.adhesionId); const m = a?.membres.find((y) => y.id === x.membreId); const i = issueDossier(x, d); const r = rempl[x.id] ?? { nom: "", prenoms: "", dateNaissance: "" }; return (
@@ -221,7 +228,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
             </div>); })}
         </section>
       )}
-        {can("loans.view") && (
+        {can("loans.view") && showModule("loans") && (
         <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts</h2>
           {d.prets.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{d.adhesions.find((a) => a.id === p.adhesionId)?.numero} · {formatFCFA(p.montant)} · {p.statut}</span>
             {p.statut === "demande" && can("loans.manage") && <><Button size="sm" onClick={() => act(() => majPret(p.id, "approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={() => act(() => majPret(p.id, "refuse"))}>Refuser</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={() => { const raison = window.prompt("Motif de l’annulation (obligatoire) :"); if (!raison?.trim()) return; void act(async () => { const { error } = await neon.rpc("annuler_pret_bureau", { _pret_id: p.id, _raison: raison.trim() }); if (error) throw error; }); }}>Annuler</Button></>}</div>)}
