@@ -16,7 +16,7 @@
     --secondary-foreground: 222 67% 21%;
     --muted: 216 25% 95%;
     --muted-foreground: 215 16% 45%;
-    --accent: 24 100% 50%;
+    --accent: 216 58% 42%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 75% 50%;
     --destructive-foreground: 0 0% 100%;
@@ -24,25 +24,44 @@
     --success-foreground: 0 0% 100%;
     --border: 214 25% 88%;
     --input: 214 25% 86%;
-    --ring: 24 100% 50%;
-    --radius: 0.9rem;
-    --gradient-hero: linear-gradient(135deg, hsl(222 70% 18%) 0%, hsl(222 67% 27%) 65%, hsl(24 90% 45%) 140%);
-    --shadow-soft: 0 18px 40px -20px hsl(222 67% 21% / 0.28);
+    --ring: 216 58% 42%;
+    --radius: 0.8rem;
+    --gradient-hero: linear-gradient(135deg, hsl(222 70% 18%) 0%, hsl(222 67% 27%) 100%);
+    --shadow-soft: 0 18px 40px -20px hsl(222 67% 21% / 0.22);
   }
 }
+
 @layer base {
   * { @apply border-border; }
-  html { scroll-behavior: smooth; }
-  body { @apply bg-background text-foreground font-sans antialiased; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body { @apply bg-background text-foreground font-sans antialiased; min-width: 320px; }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
   img { max-width: 100%; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 }
+
 @layer utilities {
   .bg-hero { background-image: var(--gradient-hero); }
   .shadow-soft { box-shadow: var(--shadow-soft); }
+  .text-balance { text-wrap: balance; }
 }
+
+/* Les accents chauds historiques sont ramenés à la gamme bleue de la marque. */
+@layer utilities {
+  .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600, .text-orange-700 { color: #315b91 !important; }
+  .bg-orange-50, .bg-orange-100 { background-color: #edf3fa !important; }
+  .bg-orange-300, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700 { background-color: #244b7d !important; }
+  .border-orange-100, .border-orange-200, .border-orange-300, .border-orange-400 { border-color: #d6e1ef !important; }
+  .hover\\:bg-orange-600:hover, .hover\\:bg-orange-700:hover { background-color: #193b68 !important; }
+  .hover\\:text-orange-600:hover, .hover\\:text-orange-700:hover { color: #193b68 !important; }
+}
+
 .garrot-hero { background: #10275a; }
-::selection { background: #f97316; color: #fff; }
+::selection { background: #244b7d; color: #fff; }
+@media (max-width: 639px) {
+  .container { padding-left: 1rem; padding-right: 1rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
