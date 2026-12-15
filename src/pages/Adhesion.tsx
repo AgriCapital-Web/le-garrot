@@ -33,18 +33,25 @@ const tuteurVide: Tuteur = { nom: "", prenoms: "", adresse: "", email: "", whats
 const ayantDroitVide: AyantDroit = { nomComplet: "", filiation: "", adresse: "", whatsapp: "", secondaire: "" };
 
 function extraireCandidatNumero(texte: string): string {
-  const normalise = texte.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const normalise = texte.toUpperCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
   const etiquettes = [
-    /(?:N[°O]|NUM(?:E|É)RO)\s*(?:DE\s*)?(?:PIECE|CARTE|IDENTITE|DOCUMENT)\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
-    /(?:IDENTITY|DOCUMENT|CARD)\s*(?:NO|NUMBER|N[°O])\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
-    /\b(?:CNI|NIN|ID)\s*[:#-]\s*([A-Z0-9-]{6,24})/,
+    /(?:N[°O]|NUM(?:E|É)RO)\\s*(?:DE\\s*)?(?:PIECE|CARTE|IDENTITE|DOCUMENT)\\s*[:#-]?\\s*([A-Z0-9-]{6,24})/,
+    /(?:IDENTITY|DOCUMENT|CARD)\\s*(?:NO|NUMBER|N[°O])\\s*[:#-]?\\s*([A-Z0-9-]{6,24})/,
+    /\\b(?:CNI|NIN|ID)\\s*[:#-]\\s*([A-Z0-9-]{6,24})/,
   ];
+  // L’OCR confond parfois le code pays « CIV » avec les premiers caractères
+  // du numéro ivoirien « CI… ». On retire uniquement ce préfixe parasite.
+  const nettoyerCandidat = (value: string) =>
+    value.replace(/[^A-Z0-9-]/g, "").replace(/^CIV(?=CI\\d)/, "");
   for (const pattern of etiquettes) {
     const match = normalise.match(pattern);
-    if (match?.[1]) return match[1].replace(/[^A-Z0-9-]/g, "");
+    if (match?.[1]) return nettoyerCandidat(match[1]);
   }
-  const candidats = normalise.match(/\b[A-Z0-9][A-Z0-9-]{7,19}\b/g) ?? [];
-  const filtres = candidats.filter((value) => /\d/.test(value) && !/^(?:COTE|IVOIRE|REPUBLIQUE|IDENTITE|NATIONALE|PASSEPORT)$/.test(value));
+  const candidats = normalise.match(/\\b[A-Z0-9][A-Z0-9-]{7,19}\\b/g) ?? [];
+  const filtres = candidats.filter((value) =>
+    /\\d/.test(value) &&
+    !/^(?:COTE|IVOIRE|REPUBLIQUE|IDENTITE|NATIONALE|PASSEPORT)$/.test(value)
+  );
   return filtres.map(nettoyerCandidat).sort((x, y) => y.length - x.length)[0] ?? "";
 }
 
