@@ -51,7 +51,12 @@ export async function annulerInvitationAdmin(invitationId: string) {
   if (result.error) throw new Error(result.error.message);
 }
 export async function accepterInvitationAdmin(invitationId: string, username: string) {
-  await authRequest("organization/accept-invitation", { invitationId });
+  try {
+    await authRequest("organization/accept-invitation", { invitationId });
+  } catch (error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    if (!message.includes("already accepted") && !message.includes("already been accepted") && !message.includes("not pending")) throw error;
+  }
   const result = await (neon as unknown as RpcClient).rpc<null>("accepter_invitation_admin", { _invitation_id: invitationId, _username: username });
   if (result.error) throw new Error(result.error.message);
 }
