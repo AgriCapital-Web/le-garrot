@@ -112,7 +112,7 @@ export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: 
     const key = await televerserDocument(p.adhesionId, "pieces-deces", f);
     pieces.push(key);
   }
-  ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }));
+  ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }), "Enregistrement du dossier");
 }
 export async function ouvrirFicheAdhesion(adhesionId: string) {
   const { data, error } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", adhesionId).eq("document_type", "fiche_adhesion_pdf").maybeSingle();
@@ -125,14 +125,14 @@ export async function ouvrirPiece(chemin: string, adhesionId?: string) {
   await ouvrirDocument(adhesionId, "pieces-deces", chemin);
 }
 export async function avancerDossier(x: Dossier, etape: EtapeDossier, note = "") {
-  ok(await neon.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id));
+  ok(await neon.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id), "Mise à jour du dossier");
 }
 /** Remplacement du défunt : pas de nouvelle adhésion, carences à zéro. */
 export async function remplacerMembre(adhesionId: string, ancienId: string, n: NouveauMembre) {
   const { error } = await neon.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Cette personne est déjà inscrite à la mutuelle." : error.message);
 }
-export const lancerReconstitution = async (dossierId: string, montant: number) => { ok(await neon.from("reconstitutions").insert({ dossier_id: dossierId, montant_par_adherent: montant })); };
-export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await neon.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif })); };
-export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await neon.from("prets").update({ statut }).eq("id", id)); };
-export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await neon.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif })); };
+export const lancerReconstitution = async (dossierId: string, montant: number) => { ok(await neon.from("reconstitutions").insert({ dossier_id: dossierId, montant_par_adherent: montant }), "Création de la reconstitution"); };
+export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await neon.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif }), "Création de la demande de prêt"); };
+export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await neon.from("prets").update({ statut }).eq("id", id), "Mise à jour du prêt"); };
+export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await neon.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif }), "Enregistrement de la relance"); };

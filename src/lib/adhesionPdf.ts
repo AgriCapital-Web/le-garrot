@@ -38,7 +38,7 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   document.body.appendChild(root);
   try {
     const element = root.querySelector(".sheet") as HTMLElement;
-    await Promise.all(Array.from(element.images).map((img) => img.decode().catch(() => undefined)));
+    await Promise.all(Array.from(element.querySelectorAll<HTMLImageElement>("img")).map((img) => img.decode().catch(() => undefined)));
     const canvas = await html2canvas(element, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
     const pageHeightPx = Math.floor(canvas.width * 297 / 210);

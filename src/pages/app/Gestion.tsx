@@ -113,7 +113,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
                     <td className="py-3 pr-3 whitespace-nowrap">{new Date(p.date).toLocaleDateString("fr-FR")}</td>
                     <td className="py-3 pr-3">{a ? a.numero + " · " + a.prenoms + " " + a.nom : "Adhérent introuvable"}</td>
                     <td className="py-3 pr-3 font-mono text-xs">{p.ref}</td>
-                    <td className="py-3 pr-3">{p.type.replaceAll("_", " ")}</td>
+                    <td className="py-3 pr-3">{p.type.replace(/_/g, " ")}</td>
                     <td className="py-3 text-right font-semibold tabular-nums">{formatFCFA(p.montant)}</td>
                   </tr>;
                 })}</tbody>

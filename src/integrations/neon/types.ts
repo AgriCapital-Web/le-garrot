@@ -16,61 +16,157 @@ export type Database = {
     Tables: {
       adhesions: {
         Row: {
+          adresse: string
+          ayant_droit_adresse: string
+          ayant_droit_email: string | null
+          ayant_droit_filiation: string
+          ayant_droit_nom: string
+          ayant_droit_secondaire: string
+          ayant_droit_whatsapp: string
           commune: string
           created_at: string
+          departement: string
           email: string | null
-          ayant_droit_filiation: string
           effectif_total: number | null
-          montant_adhesion: number | null
-          montant_carences: number | null
           formule: string
           id: string
+          montant_adhesion: number | null
+          montant_carences: number | null
           nom: string
           numero: string
+          pays_residence: string
           prenoms: string
+          residence_type: string
           statut: string
           telephone: string
+          telephone_secondaire: string
+          tuteur_numero_piece: string
+          tuteur_type_piece: string
           user_id: string | null
+          validation_note: string
+          validation_statut: string
+          valide_le: string | null
+          valide_par: string | null
           whatsapp: string
         }
         ComputedFields: never
         Insert: {
+          adresse?: string
+          ayant_droit_adresse?: string
+          ayant_droit_email?: string | null
+          ayant_droit_filiation?: string
+          ayant_droit_nom?: string
+          ayant_droit_secondaire?: string
+          ayant_droit_whatsapp?: string
           commune?: string
           created_at?: string
+          departement?: string
           email?: string | null
-          ayant_droit_filiation?: string
           effectif_total?: number | null
-          montant_adhesion?: number | null
-          montant_carences?: number | null
           formule: string
           id?: string
+          montant_adhesion?: number | null
+          montant_carences?: number | null
           nom: string
           numero?: string
+          pays_residence?: string
           prenoms: string
+          residence_type?: string
           statut?: string
           telephone: string
+          telephone_secondaire?: string
+          tuteur_numero_piece?: string
+          tuteur_type_piece?: string
           user_id?: string | null
+          validation_note?: string
+          validation_statut?: string
+          valide_le?: string | null
+          valide_par?: string | null
           whatsapp?: string
         }
         Update: {
+          adresse?: string
+          ayant_droit_adresse?: string
+          ayant_droit_email?: string | null
+          ayant_droit_filiation?: string
+          ayant_droit_nom?: string
+          ayant_droit_secondaire?: string
+          ayant_droit_whatsapp?: string
           commune?: string
           created_at?: string
+          departement?: string
           email?: string | null
-          ayant_droit_filiation?: string
           effectif_total?: number | null
-          montant_adhesion?: number | null
-          montant_carences?: number | null
           formule?: string
           id?: string
+          montant_adhesion?: number | null
+          montant_carences?: number | null
           nom?: string
           numero?: string
+          pays_residence?: string
           prenoms?: string
+          residence_type?: string
           statut?: string
           telephone?: string
+          telephone_secondaire?: string
+          tuteur_numero_piece?: string
+          tuteur_type_piece?: string
           user_id?: string | null
+          validation_note?: string
+          validation_statut?: string
+          valide_le?: string | null
+          valide_par?: string | null
           whatsapp?: string
         }
         Relationships: []
+      }
+      adhesion_documents: {
+        Row: {
+          adhesion_id: string
+          content_type: string
+          created_at: string
+          document_type: string
+          file_name: string
+          id: string
+          membre_id: string | null
+          object_key: string
+        }
+        Insert: {
+          adhesion_id: string
+          content_type: string
+          created_at?: string
+          document_type: string
+          file_name: string
+          id?: string
+          membre_id?: string | null
+          object_key: string
+        }
+        Update: {
+          adhesion_id?: string
+          content_type?: string
+          created_at?: string
+          document_type?: string
+          file_name?: string
+          id?: string
+          membre_id?: string | null
+          object_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adhesion_documents_adhesion_id_fkey"
+            columns: ["adhesion_id"]
+            isOneToOne: false
+            referencedRelation: "adhesions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adhesion_documents_membre_id_fkey"
+            columns: ["membre_id"]
+            isOneToOne: false
+            referencedRelation: "membres"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       dossiers: {
         Row: {
@@ -400,17 +496,20 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          force_password_change: boolean
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          force_password_change?: boolean
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
+          force_password_change?: boolean
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
@@ -487,8 +586,28 @@ export type Database = {
         Returns: undefined
       }
     }
+      creer_adhesion_publique: {
+        Args: { _id: string; _tuteur: Json; _membres: Json; _ayant_droit: Json; _documents: Json }
+        Returns: Json
+      }
+      enregistrer_fiche_adhesion_publique: {
+        Args: { _adhesion_id: string; _object_key: string; _file_name: string }
+        Returns: undefined
+      }
+      lier_compte_adhesion: {
+        Args: { _numero: string; _telephone: string }
+        Returns: string
+      }
+      valider_adhesion: {
+        Args: { _adhesion_id: string; _decision: string; _note?: string; _object_key?: string | null; _file_name?: string | null }
+        Returns: undefined
+      }
+      verifier_membre_public: {
+        Args: { _membre_id: string }
+        Returns: Json
+      }
     Enums: {
-      app_role: "admin" | "bureau" | "adherent"
+      app_role: "admin" | "bureau" | "adherent" | "super_admin"
     }
     CompositeTypes: {
       [_ in never]: never
