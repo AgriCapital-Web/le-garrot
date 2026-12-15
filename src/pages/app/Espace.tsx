@@ -20,7 +20,7 @@ export default function Espace() {
   const [montantReconstitutions, setMontantReconstitutions] = useState("");
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
-  const [decesValides, setDecesValides] = useState<Array<{ id: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
+  const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
   useEffect(() => {
     let actif = true;
     void verifierDisponibilitePaiement().then((disponible) => { if (actif) setPaiementDisponible(disponible); });
@@ -62,7 +62,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           <h2 className="font-bold">Décès validés dans la mutuelle</h2>
           <p className="mt-1 text-xs text-slate-500">Chaque décès validé déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
           <div className="mt-2 divide-y">{decesValides.map((deces) => <article key={deces.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-            <span>Décès validé le {new Date(deces.date_validation).toLocaleDateString("fr-FR")}</span>
+            <span><b>{deces.prenoms} {deces.nom}</b> — décès le {new Date(deces.date_deces).toLocaleDateString("fr-FR")}, validé le {new Date(deces.date_validation).toLocaleDateString("fr-FR")}</span>
             <span className="font-semibold">{deces.nombre_reconstitutions} appel(s) de reconstitution</span>
           </article>)}</div>
         </section>}
