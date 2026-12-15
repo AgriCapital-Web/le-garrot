@@ -15,6 +15,7 @@ const Adhesion = lazy(() => import("./pages/Adhesion"));
 const InscriptionMembre = lazy(() => import("./pages/InscriptionMembre"));
 const Espace = lazy(() => import("./pages/app/Espace"));
 const Gestion = lazy(() => import("./pages/app/Gestion"));
+const GestionRoles = lazy(() => import("./pages/app/GestionRoles"));
 const Piliers = lazy(() => import("./pages/Piliers"));
 const Simulateur = lazy(() => import("./pages/Simulateur"));
 const Contact = lazy(() => import("./pages/Contact"));
@@ -72,6 +73,7 @@ const App = () => (
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
               <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/roles" element={<Protege bureau><GestionRoles /></Protege>} />
               <Route path="/team/actualites" element={<Protege bureau><GestionActualites /></Protege>} />
               <Route path="/admin" element={<LegacyRedirect to="/team" />} />
 
