@@ -10,6 +10,16 @@ import { neon } from "@/integrations/neon/client";
 type Permission = { permission_key: string; module: string; label: string; description: string };
 type Role = { id: string; role_key: string; name: string; description: string; system_role: boolean; active: boolean; permissions: string[] };
 type Account = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean };
+type RoleManagementApi = {
+  from(table: "app_permissions"): {
+    select(columns: string): {
+      order(column: string): {
+        order(column: string): Promise<{ data: Permission[] | null; error: { message: string } | null }>;
+      };
+    };
+  };
+  rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }>;
+};
 
 const MODULES: Record<string,string> = {
   dashboard:"Tableau de bord", adhesions:"Adhésions", members:"Adhérents", payments:"Paiements",
@@ -70,7 +80,7 @@ export default function GestionRoles() {
     setBusy(true); setError(""); setNotice("");
     try {
       const normalized = key.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
-      const { error: e } = await (neon as any).rpc("enregistrer_role", {
+      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("enregistrer_role", {
         _role_key: normalized, _name: name.trim(), _description: description.trim(), _permissions: selectedPermissions
       });
       if (e) throw e;
@@ -85,7 +95,7 @@ export default function GestionRoles() {
     if (!assignUser || !assignRole) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await (neon as any).rpc("attribuer_role_personnalise", { _user_id: assignUser, _role_id: assignRole });
+      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("attribuer_role_personnalise", { _user_id: assignUser, _role_id: assignRole });
       if (e) throw e;
       await load();
       setNotice("Rôle attribué au compte.");
@@ -96,7 +106,7 @@ export default function GestionRoles() {
   const remove = async (userId: string, roleId: string) => {
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await (neon as any).rpc("retirer_role_personnalise", { _user_id: userId, _role_id: roleId });
+      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("retirer_role_personnalise", { _user_id: userId, _role_id: roleId });
       if (e) throw e;
       await load(); setNotice("Rôle retiré.");
     } catch (e) { setError(e instanceof Error ? e.message : "Retrait impossible."); }
