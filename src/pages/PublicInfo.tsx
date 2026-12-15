@@ -7,9 +7,10 @@ import { CARENCE_MOIS, FORMULES, formatFCFA } from "@/lib/mutuelle";
 type Page = "about" | "how" | "faq";
 const faq = [
   ["Qui peut demander une adhésion ?", "Toute personne intéressée peut soumettre un dossier à la mutuelle pour examen."],
-  ["Quelle est la différence entre les formules ?", "La formule individuelle couvre une personne. La formule duo couvre deux personnes dans une même demande."],
-  ["Quand la deuxième personne peut-elle rejoindre une adhésion individuelle ?", "La deuxième adhésion intervient une semaine après la première."],
-  ["Combien de temps dure la carence ?", `La période de carence prévue par la mutuelle est de ${CARENCE_MOIS} mois.`],
+  ["Quelle est la différence entre les formules ?", "La formule de base couvre le tuteur et une personne. Chaque personne couverte supplémentaire ajoute 5 000 FCFA au droit d’adhésion."],
+  ["Quel est le montant de la carence ?", "La carence est de 2 000 FCFA par personne, tuteur compris, à chaque échéance de 30 jours pendant huit échéances."],
+  ["Combien de temps dure la carence ?", `La période de carence prévue par la mutuelle est de ${CARENCE_MOIS} mois, avec une échéance tous les 30 jours à partir de l’inscription.`],
+  ["Un membre à jour de sa carence peut-il être assisté s’il doit des reconstitutions ?", "Non. La carence complète ne suffit pas. Le membre doit également avoir réglé toutes les reconstitutions dues à la suite des décès validés. Tant qu’un seul appel reste impayé, son droit à l’assistance est suspendu. Il redevient éligible après régularisation intégrale."],
   ["Les droits versés sont-ils remboursables ?", "Non. Les droits d’adhésion et de carence ne sont pas remboursables."],
   ["Quel montant d’assistance est prévu ?", "Aucune assistance n’est ouverte avant neuf mois. À partir de neuf mois et avant six ans d’ancienneté, le montant brut est de 750 000 FCFA ; de six à moins de dix ans, 850 000 FCFA ; à partir de dix ans, 1 000 000 FCFA. Le montant net tient compte de la retenue prévue pour le remplacement. Le membre doit être à jour de ses obligations."],
   ["Comment suivre mon dossier ?", "Après création de votre accès, l’Espace Membre permet de consulter les informations liées à votre adhésion."],
