@@ -67,8 +67,8 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
               {s.retardRecons > 0 ? "Montant total en attente : " + formatFCFA(s.retardRecons) + ". L’assistance reste suspendue jusqu’au règlement complet." : "Aucune reconstitution impayée."}
             </p>
             {s.recons.map((r) => <p key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm">
-              <span>Appel de reconstitution : {formatFCFA(r.montantParAdherent)}</span>
-              <Button size="sm" variant="outline" onClick={() => regler(r.montantParAdherent, "reconstitution", r.id)}>Payer</Button>
+              <span>Appel de reconstitution : {formatFCFA(r.montantRestant ?? r.montantParAdherent)}</span>
+              <Button size="sm" variant="outline" onClick={() => regler(r.montantRestant ?? r.montantParAdherent, "reconstitution", r.id)}>Payer</Button>
             </p>)}
           </div>
         </section>
