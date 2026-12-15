@@ -8,7 +8,7 @@ import { neon } from "@/integrations/neon/client";
 
 type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image"; text?: string; items?: string[]; src?: string; alt?: string };
 type Article = { id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string | null; image_alt: string; auteur: string; publie_le: string; temps_lecture: number; a_la_une: boolean };
-const table = () => (neon as any).from("actualites");
+const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
 
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
@@ -27,9 +27,9 @@ export default function Actualites() {
   const q = useQuery({ queryKey: ["actualites-publiques"], queryFn: async () => {
     const { data, error } = await table().select("id,titre,slug,chapeau,categorie,contenu,image_couverture,image_alt,auteur,publie_le,temps_lecture,a_la_une").eq("statut", "publie").not("publie_le", "is", null).lte("publie_le", new Date().toISOString()).order("publie_le", { ascending: false });
     if (error) throw error;
-    return (data ?? []) as Article[];
+    return (data ?? []) as unknown as Article[];
   }, staleTime: 60000 });
-  const articles = q.data ?? [];
+  const articles = useMemo(() => q.data ?? [], [q.data]);
   const article = slug ? articles.find((x) => x.slug === slug) : undefined;
   const visibles = useMemo(() => articles.filter((x) => (categorie === "Toutes" || x.categorie === categorie) && (x.titre + " " + x.chapeau + " " + x.categorie).toLowerCase().includes(recherche.toLowerCase())), [articles, categorie, recherche]);
   if (slug && q.isLoading) return <SiteLayout><div className="container py-20 text-center text-slate-500">Chargement de l’actualité…</div></SiteLayout>;
