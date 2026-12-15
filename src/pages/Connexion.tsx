@@ -31,7 +31,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         if (!resetAuth) throw new Error("Service de récupération indisponible.");
         const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresseCompte });
         if (error) throw error;
-        navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(value) + "&source=" + (bureau ? "bureau" : "member"));
+        navigate("/reset?username=" + encodeURIComponent(value) + "&source=" + (bureau ? "bureau" : "member"));
       } else {
         const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
         if (error) throw error;
