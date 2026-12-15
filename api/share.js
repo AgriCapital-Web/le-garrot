@@ -6,19 +6,15 @@ const PAGES = {
     title: "LE GARROT | Mutuelle d’Assistance et de Solidarité",
     description: "Une solidarité organisée pour accompagner les familles adhérentes et renforcer les liens entre les membres."
   },
-  "/piliers": {
+  "/services": {
     title: "Nos prestations | LE GARROT",
     description: "Découvrez les prestations de la Mutuelle LE GARROT : assistance décès, prêt et vie de communauté."
   },
-  "/prestations": {
-    title: "Nos prestations | LE GARROT",
-    description: "Découvrez les prestations de la Mutuelle LE GARROT : assistance décès, prêt et vie de communauté."
-  },
-  "/notre-mutuelle": {
+  "/about": {
     title: "La Mutuelle LE GARROT",
     description: "Découvrez les valeurs, l’organisation et la mission de solidarité de la Mutuelle d’Assistance LE GARROT."
   },
-  "/fonctionnement": {
+  "/how": {
     title: "Fonctionnement de la mutuelle | LE GARROT",
     description: "Les étapes d’adhésion, les carences, l’ouverture des droits et le suivi des prestations."
   },
@@ -26,7 +22,7 @@ const PAGES = {
     title: "Questions fréquentes | LE GARROT",
     description: "Les réponses aux questions essentielles sur l’adhésion, les carences et les prestations de la mutuelle."
   },
-  "/simulateur": {
+  "/sim": {
     title: "Repères et estimations | LE GARROT",
     description: "Consultez les montants et les repères prévus par la Mutuelle d’Assistance LE GARROT."
   },
@@ -34,15 +30,22 @@ const PAGES = {
     title: "Contacter LE GARROT",
     description: "Contactez la permanence de la Mutuelle LE GARROT par téléphone ou WhatsApp."
   },
-  "/adhesion": {
+  "/join": {
     title: "Demande d’adhésion | LE GARROT",
     description: "Préparez votre demande d’adhésion à la Mutuelle d’Assistance et de Solidarité LE GARROT."
-  }
+  },
+  "/piliers": { title: "Nos prestations | LE GARROT", description: "Découvrez les prestations de la Mutuelle LE GARROT." },
+  "/prestations": { title: "Nos prestations | LE GARROT", description: "Découvrez les prestations de la Mutuelle LE GARROT." },
+  "/notre-mutuelle": { title: "La Mutuelle LE GARROT", description: "Découvrez les valeurs et l’organisation de la mutuelle." },
+  "/fonctionnement": { title: "Fonctionnement de la mutuelle | LE GARROT", description: "Les étapes d’adhésion et le suivi des droits." },
+  "/simulateur": { title: "Repères et estimations | LE GARROT", description: "Les montants et repères prévus par la mutuelle." },
+  "/adhesion": { title: "Demande d’adhésion | LE GARROT", description: "Préparez votre demande d’adhésion." }
 };
 
 const PRIVATE_PATHS = [
-  "/connexion", "/inscription-membre", "/espace", "/espace-membre", "/me",
-  "/gestion", "/bureau", "/admin", "/reinitialiser-mot-de-passe", "/verify", "/verification"
+  "/login", "/team/login", "/signup", "/reset", "/me", "/team", "/admin", "/verify",
+  "/connexion", "/bureau/connexion", "/inscription-membre", "/reinitialiser-mot-de-passe",
+  "/espace", "/espace-membre", "/gestion", "/bureau", "/verification"
 ];
 
 function escapeHtml(value) {
