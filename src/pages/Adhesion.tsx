@@ -10,6 +10,7 @@ import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
+import { ouvrirAccesMembre } from "@/lib/member-access";
 
 import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
@@ -266,12 +267,14 @@ export default function Adhesion() {
           console.error("Génération de la fiche PDF après enregistrement:", pdfError);
         }
       })();
-      if (user && !estBureau) {
-        const { error: liaisonError } = await neon.rpc("lier_compte_adhesion", { _numero: numero, _telephone: tuteur.whatsapp });
-        if (!liaisonError) navigate("/me?welcome=1&numero=" + encodeURIComponent(numero) + "&telephone=" + encodeURIComponent(tuteur.whatsapp) + "&secondaire=" + encodeURIComponent(tuteur.secondaire), { replace: true });
-        else setMessage("Votre demande est enregistrée. Activez votre espace membre pour accéder au tableau de bord.");
-      } else if (!user) {
-        navigate("/signup?reference=" + encodeURIComponent(numero) + "&telephone=" + encodeURIComponent(tuteur.whatsapp) + "&secondaire=" + encodeURIComponent(tuteur.secondaire), { replace: true });
+      if (!estBureau) {
+        try {
+          await ouvrirAccesMembre(numero, tuteur.whatsapp);
+          navigate("/me?welcome=1", { replace: true });
+        } catch (accessError) {
+          console.error("Accès membre après adhésion enregistrée:", accessError);
+          navigate("/login?reference=" + encodeURIComponent(numero) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true });
+        }
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");

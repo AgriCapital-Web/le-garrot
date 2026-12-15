@@ -1,0 +1,81 @@
+import postgres from "postgres";
+import { createHash } from "node:crypto";
+
+const ORIGINS = new Set([
+  "https://legarrot.ci",
+  "https://www.legarrot.ci",
+  "https://legarrot.agricapital.ci",
+]);
+
+let database;
+function getDatabase() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL_MISSING");
+  if (!database) database = postgres(process.env.DATABASE_URL, {
+    max: 1,
+    idle_timeout: 20,
+    connect_timeout: 10,
+    prepare: false,
+  });
+  return database;
+}
+function hash(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+async function consommerLimite(sql, key, maximum) {
+  const [row] = await sql.unsafe(
+    "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
+    "VALUES ($1,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
+    "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
+    "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
+    "updated_at=now() RETURNING attempt_count",
+    [key],
+  );
+  return Number(row?.attempt_count || 0) <= maximum;
+}
+
+export default async function handler(req, res) {
+  const origin = String(req.headers.origin || "");
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("Vary", "Origin");
+  if (origin && ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  }
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (origin && !ORIGINS.has(origin)) return res.status(403).json({ error: "Origine non autorisée." });
+  if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+
+  const numero = String(req.body?.numero || "").trim().toUpperCase();
+  const telephone = String(req.body?.telephone || "").replace(/\D/g, "");
+  if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(numero) || telephone.length < 8 || telephone.length > 15) {
+    return res.status(400).json({ ok: false, error: "Renseignez un identifiant membre et un numéro de téléphone valides." });
+  }
+
+  try {
+    const sql = getDatabase();
+    const forwarded = req.headers["x-forwarded-for"];
+    const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+    const ipAllowed = await consommerLimite(sql, hash("garrot-member-ip:" + ip), 25);
+    const pairAllowed = await consommerLimite(sql, hash("garrot-member-pair:" + numero + ":" + telephone), 5);
+    if (!ipAllowed || !pairAllowed) {
+      return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
+    }
+
+    const [match] = await sql.unsafe(
+      "SELECT id FROM public.adhesions WHERE upper(numero)=$1 AND archive_at IS NULL " +
+      "AND statut <> 'archivee' AND (" +
+      "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$2 OR " +
+      "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$2 OR " +
+      "regexp_replace(coalesce(telephone_secondaire,''),'[^0-9]','','g')=$2) LIMIT 1",
+      [numero, telephone],
+    );
+    if (!match) {
+      return res.status(401).json({ ok: false, error: "Identifiant membre ou numéro de téléphone incorrect." });
+    }
+    return res.status(200).json({ ok: true });
+  } catch (error) {
+    console.error("Member access verification failed", error instanceof Error ? error.message : "unknown");
+    return res.status(503).json({ ok: false, error: "La vérification est momentanément indisponible. Réessayez." });
+  }
+}
