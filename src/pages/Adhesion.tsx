@@ -141,7 +141,7 @@ function PieceIdentite({ value, onChange, prefix }: {
 }) {
   const passeport = value.typePiece === "passeport";
   const valeurCourante = useRef(value);
-  const tentativeLecture = useRef(0);
+  const tentativeOCR = useRef(0);
   useEffect(() => { valeurCourante.current = value; }, [value]);
   const mettreAJour = (suivant: Identite) => {
     valeurCourante.current = suivant;
@@ -153,8 +153,8 @@ function PieceIdentite({ value, onChange, prefix }: {
       mettreAJour({ ...valeurCourante.current, recto: null, numeroPiece: "" });
       return;
     }
-    const valeurAvantLecture = valeurCourante.current;
-    mettreAJour({ ...valeurAvantLecture, recto: file, lecture: "" });
+    const valeurAvantOCR = valeurCourante.current;
+    mettreAJour({ ...valeurAvantLecture, recto: file });
     let numero = "";
     try { numero = await extraireNumeroPiece(file); }
     catch (error) { console.warn("Lecture OCR indisponible:", error); }
@@ -165,8 +165,7 @@ function PieceIdentite({ value, onChange, prefix }: {
       ...valeurAjour,
       recto: file,
       numeroPiece: valeurAjour.numeroPiece.trim() || numero,
-      lecture: "",
-    });
+          });
   };
   return (
     <div className="space-y-3 rounded-xl border bg-background p-4">
