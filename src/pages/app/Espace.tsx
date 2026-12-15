@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,10 @@ import { neon } from "@/integrations/neon/client";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
-  const { user } = useAuth(); const [params] = useSearchParams(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
+  const { user } = useAuth(); const location = useLocation(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
+  const page = location.pathname.split("/").filter(Boolean).at(-1) || "me";
+  const activePage = page === "me" ? "overview" : page;
+  const showPage = (name: string) => activePage === name;
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
   const [paiementDisponible, setPaiementDisponible] = useState(false);
   const [modeReconstitutions, setModeReconstitutions] = useState<"integral" | "partiel">("integral");
@@ -54,14 +57,14 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{a.prenoms} {a.nom}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
-      <div className="container space-y-3 py-6">{params.get("welcome") === "1" && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div><p className="mt-3 text-xs leading-relaxed text-slate-600">Pour vos prochaines connexions, utilisez votre identifiant membre et l’un de ces deux numéros. Aucun mot de passe ni code n’est nécessaire.</p></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
-      <div className="container space-y-3 pb-4">
+    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
+      <div className="container space-y-3 py-6">{showPage("overview") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div><p className="mt-3 text-xs leading-relaxed text-slate-600">Pour vos prochaines connexions, utilisez votre identifiant membre et l’un de ces deux numéros. Aucun mot de passe ni code n’est nécessaire.</p></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
+      <div className="container space-y-3 pb-4">{showPage("notifications") && <>
         <section className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="font-bold text-[#10275a]">Notifications sur cet appareil</h2><p className="mt-1 text-sm text-slate-600">Recevez les informations importantes de la mutuelle sur ce téléphone.</p>{pushMsg && <p role="status" className="mt-2 text-sm font-medium text-slate-700">{pushMsg}</p>}</div>
           <Button variant="outline" onClick={async () => { setPushMsg(""); try { const result = await activerNotificationsPush(a.id); setPushMsg(result.message); } catch (error) { setPushMsg(error instanceof Error ? error.message : "Activation impossible."); } }}>Activer les notifications</Button>
         </section>
-        <Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button>
+        </>}{showPage("adhesion") && <Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button>}
         {decesValides.length > 0 && <section className="rounded-2xl border bg-white p-4">
           <h2 className="font-bold">Décès validés dans la mutuelle</h2>
           <p className="mt-1 text-xs text-slate-500">Chaque décès validé déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
@@ -78,9 +81,9 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           </article>)}</div>
         </section>}
       </div>
-      <div className="container grid gap-6 pb-10 lg:grid-cols-2">
-        {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button disabled={!paiementDisponible} className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button></section>}
-        <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
+      <div className="container grid gap-6 pb-10">
+        {showPage("adhesion") && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button disabled={!paiementDisponible} className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button></section>}
+        {showPage("carences") && <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
           <p className={s.retardCarences > 0 ? "rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700" : "text-sm text-slate-600"}>
             {s.retardCarences > 0 ? "Carence en retard : " + formatFCFA(s.retardCarences) + ". Régularisez les échéances pour conserver vos droits." : s.sits.every((x) => x.terminees) ? "Les huit échéances de carence sont réglées." : "Une échéance de 2 000 FCFA par personne est prévue tous les 30 jours, pendant huit échéances."}
           </p>
@@ -100,16 +103,16 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             </div>}
             {s.recons.map((r) => <p key={r.id} className="border-t py-2 text-sm">Appel de reconstitution : {formatFCFA(r.montantRestant ?? r.montantParAdherent)}</p>)}
           </div>
-        </section>
-        <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
+        </section>}
+        {showPage("prets") && <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
           <p className="text-sm text-muted-foreground">Plafond actuel : {formatFCFA(plafond)}</p>
           <div className="flex gap-2"><Input type="number" aria-label="Montant" value={pret.montant} onChange={(e) => setPret({ ...pret, montant: +e.target.value })} /><Input type="number" aria-label="Mois" min={1} max={24} value={pret.mois} onChange={(e) => setPret({ ...pret, mois: +e.target.value })} /></div>
           <Input placeholder="Motif" value={pret.motif} onChange={(e) => setPret({ ...pret, motif: e.target.value })} />
           <Button disabled={plafond === 0 || pret.montant > plafond} onClick={() => action(() => demanderPret({ adhesionId: a.id, ...pret }), "Demande envoyée au bureau.")}>{plafond === 0 ? "Disponible après 8 mois de carences" : "Demander"}</Button>
           {d.prets.filter((p) => p.adhesionId === a.id).map((p) => { const r = totalRembourse(d, p.id); return <div key={p.id} className="border-t pt-2 text-sm"><p>{formatFCFA(p.montant)} sur {p.mois} mois · <b>{p.statut}</b> · remboursé {formatFCFA(r)} / reste {formatFCFA(Math.max(0, p.montant - r))}</p>
             {p.statut === "approuve" && <Button size="sm" variant="outline" disabled={!paiementDisponible} onClick={() => regler(Math.min(Math.ceil(p.montant / p.mois), p.montant - r), "remboursement_pret", p.id)}>Rembourser {formatFCFA(Math.min(Math.ceil(p.montant / p.mois), p.montant - r))}</Button>}</div>; })}
-        </section>
-        <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossier décès</h2>
+        </section>}
+        {showPage("deces") && <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossier décès</h2>
           <select className="w-full rounded border p-2" aria-label="Membre concerné" value={dec.membreId} onChange={(e) => setDec({ ...dec, membreId: e.target.value })}><option value="">Membre concerné</option>{a.membres.filter((m) => m.statut === "actif").map((m) => <option key={m.id} value={m.id}>{m.prenoms} {m.nom}</option>)}</select>
           <Input type="date" aria-label="Date du décès" value={dec.dateDeces} onChange={(e) => setDec({ ...dec, dateDeces: e.target.value })} />
           <Input placeholder="Déclarant" value={dec.declarant} onChange={(e) => setDec({ ...dec, declarant: e.target.value })} />
@@ -120,9 +123,10 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <p className="flex flex-wrap gap-1">{ETAPES.map((e) => <span key={e} className={`rounded-full px-2 ${ETAPES.indexOf(e) <= ETAPES.indexOf(x.etape) ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{e}</span>)}{x.etape === "refuse" && <span className="rounded-full bg-destructive px-2 text-destructive-foreground">refusé</span>}</p>
             <p>{i.type === "assistance" ? `Assistance nette : ${formatFCFA(i.net)}` : i.raison}</p>
             {x.pieces.map((p) => <button key={p} className="mr-2 underline" onClick={() => ouvrirPiece(p, a.id)}>Pièce</button>)}</div>; })}
-        </section>
-        <section id="paiements" className={carte}><h2 className="text-xl font-bold">Paiements</h2>
+        </section>}
+        {showPage("paiements") && <section id="paiements" className={carte}><h2 className="text-xl font-bold">Paiements</h2>
           {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}
-        </section>
+        </section>}
+        {showPage("overview") && <section className="rounded-2xl border bg-white p-6"><h2 className="text-lg font-bold">Bienvenue, {a.prenoms}</h2><p className="mt-2 text-sm text-slate-600">Retrouvez chaque démarche dans sa rubrique dédiée à partir du menu.</p><p className="mt-3 text-sm font-semibold">État de votre adhésion : {a.statut === "active" ? "Active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</p><p className="mt-1 text-sm text-slate-600">Carences et reconstitutions à régler : {formatFCFA(s.retardCarences + s.retardRecons)}</p></section>}
       </div></MemberAppLayout>);
 }
