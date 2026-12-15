@@ -48,6 +48,12 @@ function extraireCandidatNumero(texte: string): string {
   return filtres.sort((x, y) => y.length - x.length)[0] ?? "";
 }
 
+async function creerMoteurOCR() {
+  const { createWorker } = await import("tesseract.js");
+  return createWorker("fra+eng");
+}
+let moteurOCR: ReturnType<typeof creerMoteurOCR> | null = null;
+
 async function extraireNumeroPiece(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) return "";
   let texte = "";
@@ -70,13 +76,16 @@ async function extraireNumeroPiece(file: File): Promise<string> {
       URL.revokeObjectURL(url);
     }
   }
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("fra+eng");
   try {
+    // Le moteur reste initialisé pendant la session : les lectures suivantes
+    // évitent le téléchargement et le démarrage répétés des modèles OCR.
+    moteurOCR ??= creerMoteurOCR();
+    const worker = await moteurOCR;
     const resultat = await worker.recognize(file);
     return extraireCandidatNumero(resultat.data.text ?? texte);
-  } finally {
-    await worker.terminate();
+  } catch (error) {
+    moteurOCR = null;
+    throw error;
   }
 }
 
