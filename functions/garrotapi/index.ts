@@ -81,7 +81,7 @@ const handler = {
       try{return reply(request,{url:presign("pieces-adhesion",member.photo_key,"GET",180)});}
       catch{return reply(request,{error:"Photo indisponible."},503);}
     }
-    if(request.method==="POST"&&path==="/cron/carence-notifications") {
+    if((request.method==="POST"||request.method==="GET")&&path==="/cron/carence-notifications") {
       const authUrl=process.env.NEON_AUTH_URL;
       const dataUrl=process.env.NEON_DATA_API_URL;
       if(!authUrl||!dataUrl)return reply(request,{error:"Service de notification indisponible."},503);
