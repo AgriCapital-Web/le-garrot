@@ -77,6 +77,13 @@ export default async function handler(req, res) {
     const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
     if (!authSecret) throw new Error("MEMBER_AUTH_SECRET_MISSING");
     const email = "m-" + hash("garrot-member-email:" + numero).slice(0, 28) + "@members.legarrot.ci";
+    // Le couple identifiant + téléphone constitue la vérification forte du membre.
+    // Les comptes techniques n'ont pas de boîte mail personnelle : on confirme
+    // donc leur adresse interne après validation des deux données enregistrées.
+    await sql.unsafe(
+      'UPDATE neon_auth."user" SET "emailVerified"=true, "updatedAt"=now() WHERE lower(email)=lower($1)',
+      [email],
+    );
     const password = createHmac("sha256", authSecret)
       .update("garrot-member-account:" + numero)
       .digest("base64url") + "G9!";

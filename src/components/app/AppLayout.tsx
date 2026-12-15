@@ -36,8 +36,14 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/team/roles", icon: ShieldCheck });
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
   const deconnecter = async () => {
-    await neon.auth.signOut();
-    navigate(area === "bureau" ? "/team/login" : "/login", { replace: true });
+    try {
+      const { error } = await neon.auth.signOut();
+      if (error) throw error;
+    } finally {
+      // Recharge sur la page publique pour éliminer immédiatement tout état
+      // React ou cache de navigation qui pourrait conserver l'ancien espace.
+      window.location.replace(area === "bureau" ? "/team/login" : "/login");
+    }
   };
   const nom = user?.name || user?.email || (area === "bureau" ? "Équipe" : "Adhérent");
   const actif = (href: string) => {

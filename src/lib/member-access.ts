@@ -35,7 +35,17 @@ export async function ouvrirAccesMembre(numero: string, telephone: string): Prom
           email: credentials.email,
           password: credentials.password,
         });
-        if (connexion.error) throw new Error("Impossible d’ouvrir votre espace membre. Réessayez.");
+        if (connexion.error) throw new Error("Impossible d’ouvrir votre espace membre. Vérifiez vos informations ou contactez le bureau.");
+      } else {
+        // Le compte vient d'être créé. Revalider l'identité côté serveur
+        // confirme l'adresse technique avant la première ouverture de session.
+        const confirmation = await fetch("/api/auth/member-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ numero: reference, telephone: telephone.trim() }),
+          cache: "no-store",
+        });
+        if (!confirmation.ok) throw new Error("La validation de votre compte n'a pas abouti. Réessayez.");
       }
     }
 
