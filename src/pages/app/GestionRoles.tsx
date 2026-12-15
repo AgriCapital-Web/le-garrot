@@ -51,9 +51,9 @@ export default function GestionRoles() {
 
   const load = async () => {
     const [pr, rr, ar] = await Promise.all([
-      (neon as any).from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
-      (neon as any).rpc("lister_roles_autorises", {}),
-      (neon as any).rpc("lister_comptes_bureau", {})
+      (neon as unknown as RoleManagementApi).from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
+      (neon as unknown as RoleManagementApi).rpc("lister_roles_autorises", {}),
+      (neon as unknown as RoleManagementApi).rpc("lister_comptes_bureau", {})
     ]);
     if (pr.error) throw pr.error;
     if (rr.error) throw rr.error;
