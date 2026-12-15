@@ -27,19 +27,41 @@ export async function ouvrirDocument(adhesionId: string, bucket: "pieces-deces" 
   window.open(signed.url, "_blank", "noopener,noreferrer");
 }
 
+async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: string) {
+  let derniereErreur: unknown;
+  for (let tentative = 0; tentative < 3; tentative++) {
+    try {
+      const response = await fetch(url, init);
+      if (response.ok || (response.status !== 429 && response.status < 500)) return response;
+      derniereErreur = new Error("Service temporairement indisponible (" + response.status + ").");
+    } catch (error) {
+      derniereErreur = error;
+    }
+    if (tentative < 2) await new Promise((resolve) => setTimeout(resolve, 350 * (tentative + 1)));
+  }
+  throw new Error("Échec du téléversement de « " + nomPiece + " ». Vérifiez votre connexion puis réessayez.", { cause: derniereErreur });
+}
+
 export async function televerserDocumentPublic(adhesionId: string, file: File) {
   if (!functionUrl) throw new Error("Service de stockage indisponible.");
-  if (file.size > 10 * 1024 * 1024) throw new Error("Chaque pièce doit faire 10 Mo maximum.");
-  if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Format de pièce non accepté.");
-  const response = await fetch(functionUrl + "/storage/presign-public", {
+  if (!file.size) throw new Error("Le fichier « " + file.name + " » est vide.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("La pièce « " + file.name + " » dépasse la limite de 10 Mo.");
+  const extension = file.name.toLowerCase().split(".").pop();
+  const contentType = file.type === "image/jpg" ? "image/jpeg" : file.type || ({
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf",
+  } as Record<string, string>)[extension ?? ""];
+  if (!contentType || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+    throw new Error("Format non accepté pour « " + file.name + " ». Utilisez JPG, PNG, WebP ou PDF.");
+  }
+  const response = await fetchAvecReessais(functionUrl + "/storage/presign-public", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ adhesionId, fileName: file.name, contentType: file.type }),
-  });
+    body: JSON.stringify({ adhesionId, fileName: file.name, contentType }),
+  }, file.name);
   const result = await response.json() as { url?: string; key?: string; error?: string };
-  if (!response.ok || !result.url || !result.key) throw new Error(result.error ?? "Impossible de préparer la pièce.");
-  const upload = await fetch(result.url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-  if (!upload.ok) throw new Error("Le téléversement d’une pièce a échoué.");
+  if (!response.ok || !result.url || !result.key) throw new Error(result.error ?? "Impossible de préparer « " + file.name + " ».");
+  const upload = await fetchAvecReessais(result.url, { method: "PUT", headers: { "Content-Type": contentType }, body: file }, file.name);
+  if (!upload.ok) throw new Error("Le téléversement de « " + file.name + " » a échoué.");
   return result.key;
 }
 
