@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "bun run test && node scripts/generate-og-image.mjs && vite build",
+    "typecheck": "tsc -b --pretty false",
+    "build": "bun run test && bun run typecheck && node scripts/generate-og-image.mjs && vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
