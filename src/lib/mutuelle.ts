@@ -1,11 +1,14 @@
 /** Règles de la Mutuelle d'Assistance LE GARROT — source unique de vérité. */
 export const FORMULES = {
-  individuelle: { label: "1 personne", personnes: 1, montant: 10000, carences: 4000, description: "Adhésion pour une personne" },
-  duo: { label: "2 personnes", personnes: 2, montant: 15000, carences: 8000, description: "Adhésion pour deux personnes" },
-  famille: { label: "3 personnes et plus", personnes: 3, montant: 20000, carences: 12000, description: "Adhésion familiale, tarif ajusté à l'effectif" },
+  individuelle: { label: "Tuteur + 1 personne", personnes: 2, montant: 11000, carences: 32000, description: "Tuteur et une personne couverte" },
+  duo: { label: "Tuteur + 2 personnes", personnes: 3, montant: 16000, carences: 48000, description: "Tuteur et deux personnes couvertes" },
+  famille: { label: "Tuteur + 3 personnes et plus", personnes: 4, montant: 21000, carences: 64000, description: "Tarif ajusté au nombre de personnes couvertes" },
 } as const;
 export type Formule = keyof typeof FORMULES;
 export const CARENCE_MOIS = 8;
+export const CARENCE_ECHEANCE_JOURS = 30;
+export const CARENCE_PAR_PERSONNE = 2000;
+export const RECONSTITUTION_PAR_PERSONNE = 2000;
 export const DELAI_2E_ADHESION_JOURS = 7;
 export const CONTACTS = ["+225 05 02 02 28 05", "+225 07 09 25 30 90"];
 export const WHATSAPP = "2250502022805";
@@ -13,10 +16,16 @@ export const PRET = { min: 50000, maxBase: 50000, parAnnee: 50000, plafond: 5000
 export const formatFCFA = (n: number) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/\u202f|\u00a0/g, " ")} FCFA`;
 export function tarifsPourEffectif(effectif: number) {
   const n = Math.max(1, Math.floor(Number(effectif) || 1));
-  return { effectif: n, montant: n === 1 ? 10000 : 15000 + Math.max(0, n - 2) * 5000, carences: n * 4000, mensuel: n * 500 };
+  const personnesCouvertes = Math.max(1, n - 1);
+  return {
+    effectif: n,
+    montant: 6000 + personnesCouvertes * 5000,
+    carences: n * CARENCE_PAR_PERSONNE * CARENCE_MOIS,
+    mensuel: n * CARENCE_PAR_PERSONNE,
+  };
 }
-export const formulePourEffectif = (effectif: number): Formule => effectif <= 1 ? "individuelle" : effectif === 2 ? "duo" : "famille";
-export const carenceMensuelle = (f: Formule, effectif?: number) => tarifsPourEffectif(effectif ?? FORMULES[f].personnes).carences / CARENCE_MOIS;
+export const formulePourEffectif = (effectif: number): Formule => effectif <= 2 ? "individuelle" : effectif === 3 ? "duo" : "famille";
+export const carenceMensuelle = (f: Formule, effectif?: number) => tarifsPourEffectif(effectif ?? FORMULES[f].personnes).mensuel;
 const JOUR = 86400000;
 export const moisEntre = (a: Date, b: Date) => Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0));
 export const date2eAdhesion = (premiere: Date) => new Date(premiere.getTime() + DELAI_2E_ADHESION_JOURS * JOUR);
@@ -31,12 +40,18 @@ export const droitsRemplacant = (f: Formule, effectif?: number) => {
   const t = tarifsPourEffectif(effectif ?? FORMULES[f].personnes);
   return (t.montant + t.carences) / t.effectif;
 };
-export function situationCarences(f: Formule, debut: Date, totalPaye: number, le = new Date(), effectif?: number) {
-  const mens = carenceMensuelle(f, effectif);
-  const moisPayes = Math.min(CARENCE_MOIS, Math.floor(totalPaye / mens + 1e-9));
-  const ancienneteMois = moisEntre(debut, le);
-  const moisDus = debut > le ? 0 : Math.min(CARENCE_MOIS, ancienneteMois + 1);
-  return { moisPayes, moisDus, ancienneteMois, retardMois: Math.max(0, moisDus - moisPayes), terminees: moisPayes >= CARENCE_MOIS && ancienneteMois >= CARENCE_MOIS, montantRetard: Math.max(0, moisDus - moisPayes) * mens };
+export function situationCarences(_f: Formule, debut: Date, totalPaye: number, le = new Date(), _effectif?: number) {
+  const montantEcheance = CARENCE_PAR_PERSONNE;
+  const joursEcoules = Math.max(0, Math.floor((le.getTime() - debut.getTime()) / JOUR));
+  const ancienneteMois = Math.floor(joursEcoules / CARENCE_ECHEANCE_JOURS);
+  const moisPayes = Math.min(CARENCE_MOIS, Math.floor(totalPaye / montantEcheance + 1e-9));
+  const moisDus = Math.min(CARENCE_MOIS, Math.floor(joursEcoules / CARENCE_ECHEANCE_JOURS));
+  const retardMois = Math.max(0, moisDus - moisPayes);
+  return {
+    moisPayes, moisDus, ancienneteMois, retardMois,
+    terminees: moisPayes >= CARENCE_MOIS && joursEcoules >= CARENCE_MOIS * CARENCE_ECHEANCE_JOURS,
+    montantRetard: retardMois * montantEcheance,
+  };
 }
 export type IssueDeces = { type: "assistance"; brut: number; retenue: number; net: number } | { type: "remplacement"; raison: string } | { type: "refus"; raison: string };
 export function issueDeces(p: { formule: Formule; carencesTerminees: boolean; aJour: boolean; ancienneteAns: number; effectif?: number }): IssueDeces {
