@@ -155,7 +155,7 @@ export default function Adhesion() {
   const navigate = useNavigate();
   const [etape, setEtape] = useState(1);
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
-  const [rechercheDepartement, setRechercheDepartement] = useState("");
+  const [sectionsOuvertes, setSectionsOuvertes] = useState<number[]>([1]);
   useEffect(() => { document.getElementById("adhesion-workflow")?.scrollIntoView({ block: "start", behavior: "instant" }); }, [etape]);
   const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", identite: identiteVide() }]);
   const [ayantDroit, setAyantDroit] = useState<AyantDroit>(ayantDroitVide);
@@ -306,7 +306,7 @@ export default function Adhesion() {
                     <Button type="button" size="sm" variant={tuteur.residenceType === "ci" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "ci", paysResidence: "Côte d’Ivoire" })}>Côte d’Ivoire</Button>
                     <Button type="button" size="sm" variant={tuteur.residenceType === "diaspora" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "diaspora", departement: "", paysResidence: "" })}>Diaspora</Button>
                   </div></div>
-                  {tuteur.residenceType === "ci" ? <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-departement">Département *</Label><Input value={rechercheDepartement} onChange={(e) => setRechercheDepartement(e.target.value)} placeholder="Rechercher un département" /><select id="tuteur-departement" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.departement} onChange={(e) => modifierTuteur({ departement: e.target.value })}><option value="">Sélectionner un département</option>{DEPARTEMENTS_CI.filter((d) => d.toLocaleLowerCase("fr").includes(rechercheDepartement.toLocaleLowerCase("fr"))).map((d) => <option key={d} value={d}>{d}</option>)}</select></div> : <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-pays">Pays de résidence *</Label><select id="tuteur-pays" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.paysResidence} onChange={(e) => modifierTuteur({ paysResidence: e.target.value })}><option value="">Sélectionner un pays</option>{PAYS_INDICATIFS.filter((p) => p.code !== "CI").map((p) => <option key={p.code} value={p.nom}>{p.nom}</option>)}</select></div>}
+                  {tuteur.residenceType === "ci" ? <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-departement">Département *</Label><select id="tuteur-departement" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.departement} onChange={(e) => modifierTuteur({ departement: e.target.value })}><option value="">Sélectionner un département</option>{DEPARTEMENTS_CI.map((d) => <option key={d} value={d}>{d}</option>)}</select></div> : <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-pays">Pays de résidence *</Label><select id="tuteur-pays" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.paysResidence} onChange={(e) => modifierTuteur({ paysResidence: e.target.value })}><option value="">Sélectionner un pays</option>{PAYS_INDICATIFS.filter((p) => p.code !== "CI").map((p) => <option key={p.code} value={p.nom}>{p.nom}</option>)}</select></div>}
                   <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
                   <div className="sm:col-span-2"><Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => modifierTuteur({ secondaire })} /></div>
                 </div>
@@ -319,8 +319,35 @@ export default function Adhesion() {
 
             {etape === 2 && <Bloc titre="Personnes couvertes" >
               {personnes.map((p, i) => (
-                <details key={p.id} open={i === 0} className="space-y-3 rounded-xl border p-4">
-                  <summary className="cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
+                <details
+                  key={p.id}
+                  open={sectionsOuvertes.includes(p.id)}
+                  onToggle={(event) => {
+                    const ouvert = event.currentTarget.open;
+                    setSectionsOuvertes((current) => ouvert
+                      ? (current.includes(p.id) ? current : [...current, p.id])
+                      : current.filter((id) => id !== p.id));
+                  }}
+                  className="space-y-3 rounded-xl border p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <summary className="min-w-0 flex-1 cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
+                    {i > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => {
+                          setPersonnes((current) => current.filter((personne) => personne.id !== p.id));
+                          setSectionsOuvertes((current) => current.filter((id) => id !== p.id));
+                          setMessage("");
+                        }}
+                      >
+                        Supprimer cette personne
+                      </Button>
+                    )}
+                  </div>
                   <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: e.target.value })} placeholder="Nom et prénoms" /></div>
                   <PieceIdentite prefix={`personne-${p.id}`} value={p.identite} onChange={(identite) => modifierIdentitePersonne(i, identite)} />
                 </details>
@@ -330,7 +357,9 @@ export default function Adhesion() {
                 const complet = last.nomComplet.trim() && last.identite.recto && last.identite.numeroPiece.trim() && (["passeport", "autre"].includes(last.identite.typePiece) || last.identite.verso);
                 if (!complet) { setMessage("Complétez d’abord les informations obligatoires de la personne précédente."); return; }
                 setMessage("");
-                setPersonnes((current) => [...current, { id: Date.now(), nomComplet: "", identite: identiteVide() }]);
+                const nouvellePersonne = { id: Date.now(), nomComplet: "", identite: identiteVide() };
+                setPersonnes((current) => [...current, nouvellePersonne]);
+                setSectionsOuvertes((current) => [...current, nouvellePersonne.id]);
               }}>＋ Ajouter une personne</Button>
               
             </Bloc>}
