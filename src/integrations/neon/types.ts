@@ -244,7 +244,7 @@ export type Database = {
           created_at: string
           date_naissance: string | null
           type_piece: string
-          numero_piece: string
+          numero_piece: string | null
           id: string
           inscrit_le: string
           lien: string
@@ -265,7 +265,7 @@ export type Database = {
           created_at?: string
           date_naissance?: string | null
           type_piece?: string
-          numero_piece?: string
+          numero_piece?: string | null
           id?: string
           inscrit_le?: string
           lien?: string

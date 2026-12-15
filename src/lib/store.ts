@@ -57,6 +57,7 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
         ? Math.max(1, membresAdhesion.length + (membresAdhesion.some((m) => m.lien === "Tuteur") ? 0 : 1))
         : Number(x.effectif_total);
       const tarifs = tarifsPourEffectif(effectif);
+      const membresAvecInfosTuteur = membresAdhesion.map((m) => m.lien === "Tuteur" ? { ...m, typePiece: m.typePiece ?? x.tuteur_type_piece ?? undefined, numeroPiece: m.numeroPiece ?? x.tuteur_numero_piece ?? undefined } : m);
       return {
         id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms,
         telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined,
@@ -73,7 +74,7 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
         montantAdhesion: x.montant_adhesion == null ? tarifs.montant : Number(x.montant_adhesion),
         montantCarences: x.montant_carences == null ? tarifs.carences : Number(x.montant_carences),
         formule: x.formule as Formule, statut: x.statut as StatutAdhesion,
-        createdAt: x.created_at, membres: membresAdhesion,
+        createdAt: x.created_at, membres: membresAvecInfosTuteur,
       };
     }),
     paiements: ok(p, "Lecture des paiements").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
