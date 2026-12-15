@@ -7,7 +7,7 @@ import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, lancerReconstitution, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 import { neon } from "@/integrations/neon/client";
-import { genererFicheAdhesionPdf, blobVersDataUrl } from "@/lib/adhesionPdf";
+
 import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { FOURNISSEURS_NOTIFICATIONS, REGLES_NOTIFICATION } from "@/lib/notifications";
@@ -59,6 +59,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       if (photoError) throw photoError;
       if (!photoDocument?.object_key) throw new Error("La photo de l’adhérent est introuvable dans le dossier.");
       const photoBlob = await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key);
+      const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
       const photoDataUrl = await blobVersDataUrl(photoBlob);
       const pdf = await genererFicheAdhesionPdf({
         numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl,
