@@ -38,7 +38,7 @@ export default function ReinitialiserMotDePasse() {
       const adresse = await resolveAccountEmail(nomUtilisateur);
       const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresse });
       if (error) throw error;
-      navigate("/reinitialiser-mot-de-passe?username=" + encodeURIComponent(nomUtilisateur) + "&source=" + (params.get("source") || "member"), { replace: true });
+      navigate("/reset?username=" + encodeURIComponent(nomUtilisateur) + "&source=" + (params.get("source") || "member"), { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "L’envoi du code a échoué. Réessayez.");
     } finally {
