@@ -35,7 +35,7 @@ export default function Simulateur() {
         <section className={carte}>
           <h2 className="text-xl font-bold">Prêt</h2>
           <p>Le dispositif prévoit des prêts à partir de <b>{formatFCFA(PRET.min)}</b>, dont le montant évolue selon l’ancienneté.</p>
-          <p className="text-sm text-muted-foreground">Le délai d’accès, le plafond et les modalités de remboursement sont confirmés par le Bureau selon les règles en vigueur. Cette page ne calcule pas d’échéancier tant que ces conditions ne sont pas définitivement validées.</p>
+          <p className="text-sm text-muted-foreground">Le délai d’accès, le plafond et les modalités de remboursement sont confirmés par la mutuelle selon les règles en vigueur. Cette page ne calcule pas d’échéancier tant que ces conditions ne sont pas définitivement validées.</p>
         </section>
       </div>
     </SiteLayout>
