@@ -8,6 +8,7 @@ const liens = [
   { to: "/", label: "Accueil" },
   { to: "/about", label: "La mutuelle" },
   { to: "/services", label: "Prestations" },
+  { to: "/actualites", label: "Actualités" },
   { to: "/how", label: "Fonctionnement" },
   { to: "/faq", label: "FAQ" },
   { to: "/contact", label: "Contact" },
