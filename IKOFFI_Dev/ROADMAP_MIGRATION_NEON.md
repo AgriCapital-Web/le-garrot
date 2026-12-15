@@ -414,28 +414,29 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 - Suppression du portrait et de la date de naissance des personnes couvertes.
 - Ayant droit limité au nom, à la filiation, aux deux téléphones et à l’adresse ; aucun document ni e-mail.
 - Téléversement des pièces en parallèle ; enregistrement Neon confirmé avant le lancement asynchrone du PDF.
-- Après enregistrement, un membre déjà connecté est envoyé vers `/me`. Un nouveau membre est envoyé vers `/signup`, puis vers `/me` après création et rattachement de son compte. Le tableau de bord affiche un message de bienvenue avec la référence et les deux numéros déclarés.
+- Après enregistrement, le serveur vérifie le numéro d’adhésion et le téléphone, ouvre une session membre applicative sans mot de passe ni code à saisir, rattache la session à la fiche existante et redirige vers `/me`. Le PDF est généré en tâche secondaire et ne bloque jamais l’accès au tableau de bord.
 - La génération du PDF ne conditionne plus le succès de l’enregistrement.
 
 ### Limites à ne pas masquer
-- La connexion Neon Auth reste basée sur e-mail et mot de passe. Les deux numéros sont acceptés pour le rattachement de l’adhésion, mais pas comme mot de passe de connexion.
+- La connexion membre fonctionne par identifiant d’adhésion + téléphone WhatsApp ou secondaire. La vérification est côté serveur, les tentatives sont limitées et l’ancienne session membre perd l’accès lors d’un nouveau rattachement. Aucun mot de passe, OTP, SMS ou fournisseur Senndo n’est utilisé pour les membres. La connexion Bureau conserve son accès distinct.
 - Le plugin OTP téléphonique Neon Auth est désactivé et aucun webhook SMS n’est configuré. Ne pas présenter une connexion ID + téléphone comme opérationnelle tant qu’un mode d’authentification sécurisé n’a pas été choisi et raccordé.
 - La lecture OCR utilise `TextDetector` lorsqu’il est disponible, avec un repli Tesseract.js en français/anglais ; la saisie manuelle reste possible si la lecture échoue. Le moteur OCR est chargé à la demande.
-- Le périmètre complet CRUD/export, l’audit global des performances, la vérification TypeScript/lint/build et la recette navigateur restent à terminer avant de déclarer la livraison complète.
+- La recette fonctionnelle finale doit être confirmée dans un navigateur réel avec les deux téléphones d’un dossier, ainsi que le parcours d’adhésion complet sur un appareil utilisateur.
 
 ### Vérifications de livraison
-- Commit applicatif final : `bf9d1664dbad286258f24b6039f4bc4344f28688`.
+- Commit applicatif final pour la connexion membre : `8cb18a20737d8498df321c50ef012a4742b43b54`.
 - Le script de build exécute désormais les tests, le contrôle TypeScript `tsc -b --pretty false`, la génération OG puis Vite.
-- Résultat Vercel : 16 tests réussis, TypeScript sans erreur, build Vite réussi, déploiement production READY : `dpl_2ZgXudtn4WYgcUNrVjmJNVFgQczT`.
+- Résultat Vercel : 16 tests réussis, TypeScript sans erreur, build Vite réussi, déploiement production READY : `dpl_BewUjGcLpAYSW8UUoSwaxVbHfcG2`.
 - Alias actifs : `legarrot.ci`, `www.legarrot.ci`, `legarrot.agricapital.ci`.
 - Aucun runtime error détecté dans les 15 minutes suivant le déploiement.
 - Migration 0009 vérifiée en production : colonnes d’archivage/retrait, contraintes de statut et RPC présents.
 - Migration 0010 appliquée : backfill des tuteurs dans les anciens dossiers en attente, rattachement des documents et recalcul des tarifs avec le tuteur inclus.
+- Migration 0011 appliquée : connexion par identifiant + l’un des deux téléphones, index de recherche, limitation des tentatives et rattachement de la session membre existante.
 - Dossier historique `GAR-00003` corrigé : 2 fiches membres dont 1 tuteur, 4 documents liés, formule duo, 15 000 FCFA d’adhésion et 8 000 FCFA de carences.
 
 ### Points restant à clôturer
-- Recette manuelle dans un navigateur réel : dépôt d’un dossier, OCR sur une vraie CNI/passeport, activation, connexion et affichage du tableau de bord.
-- La connexion reste e-mail + mot de passe. Le rattachement accepte le WhatsApp ou le téléphone secondaire. La connexion ID + OTP WhatsApp via Senndo n’est pas encore activée : le projet Vercel LE GARROT ne contient actuellement aucune variable Senndo. Aucun fallback SMS ne doit être ajouté.
+- Recette manuelle dans un navigateur réel : vérifier la connexion avec chacun des deux numéros d’un dossier et confirmer l’affichage du tableau de bord sur mobile.
+- La connexion membre n’utilise aucun service externe de téléphone : LE GARROT vérifie directement les données déjà enregistrées dans Neon. Aucun raccordement Senndo AgriCapital n’a été effectué.
 - Le retrait et l’archivage réversibles sont ajoutés par la migration 0009, appliquée en production : les demandes en attente sans paiement peuvent être archivées ; les personnes couvertes peuvent être retirées avant paiement. Les membres tuteurs et les dossiers ayant un historique financier sont protégés ; le remplacement reste obligatoire pour une adhésion validée.
 - Le backfill 0010 rend les anciennes demandes cohérentes avec la règle actuelle : le tuteur est désormais une fiche membre et fait partie de l’effectif tarifé.
 - Tests isolés des deux RPC d’archivage/retrait : succès sur une demande sans paiement ni dossier, historique conservé et statuts mis à jour.

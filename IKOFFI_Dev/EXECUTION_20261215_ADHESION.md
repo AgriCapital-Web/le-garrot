@@ -39,8 +39,12 @@ Date : 15 décembre 2026
 - Filiation ajoutée pour l’ayant droit ; suppression de ses champs e-mail et documents.
 - Upload des pièces en parallèle.
 - Enregistrement Neon avant génération PDF asynchrone.
-- Rattachement d’un compte possible avec le WhatsApp ou le téléphone secondaire.
-- Message de bienvenue sur le tableau de bord après rattachement.
+- Connexion membre par identifiant d’adhésion + numéro WhatsApp ou secondaire.
+- Aucun mot de passe, code OTP, SMS ou fournisseur externe de téléphone pour les membres.
+- Vérification serveur, limitation des tentatives par IP et par couple identifiant/téléphone ; le numéro local ivoirien à 10 chiffres ou son format +225 est accepté.
+- Session membre interne, rattachée à la fiche déjà présente dans Neon ; une nouvelle connexion remplace le rattachement précédent et retire l’accès de l’ancienne session.
+- Après adhésion enregistrée, redirection automatique vers `/me` et message de bienvenue compact affichant l’identifiant ainsi que les deux téléphones enregistrés.
+- Le PDF reste asynchrone et ne retarde pas la redirection.
 
 ## Archivage et retrait réversibles
 - Migrations `0009_archivage_adhesions.sql` et `0010_backfill_legacy_tuteur.sql` appliquées et vérifiées sur Neon production.
@@ -54,15 +58,23 @@ Date : 15 décembre 2026
 - Si le numéro de pièce tuteur est déjà utilisé par une autre fiche, il reste dans `adhesions.tuteur_numero_piece` et n’est pas dupliqué dans `membres.numero_piece`.
 - Le dossier `GAR-00003` est désormais cohérent : 2 membres dont 1 tuteur, 4 documents liés, formule duo, 15 000 FCFA d’adhésion et 8 000 FCFA de carences.
 
+## Connexion membre par identifiant et téléphone
+- Migration `0011_connexion_membre_identifiant_telephone.sql` appliquée sur Neon production.
+- Vérification en base sur `GAR-00003` : le téléphone WhatsApp et le téléphone secondaire sont tous deux reconnus par la règle de correspondance.
+- RPC `lier_compte_adhesion` mise à jour : vérifie les deux numéros, refuse les comptes du bureau, applique une limite de tentatives et rattache la session membre à la fiche existante.
+- API serveur `api/auth/member-login.js` : contrôle du couple identifiant/téléphone, réponses non révélatrices, limites par IP et par couple, normalisation du format ivoirien.
+- Formulaire membre remplacé par deux champs : identifiant membre et téléphone. La connexion bureau reste séparée.
+- Aucune connexion à Senndo AgriCapital, aucun SMS, aucun OTP et aucun mot de passe membre.
+
 ## Vérifications de build et de déploiement
 - 16 tests Vitest réussis (2 fichiers).
 - `tsc -b --pretty false` réussi sans erreur.
 - Génération OG et build Vite réussis.
-- Déploiement production READY : `dpl_4NsVd2YuRLBKPhxukorwQaMTC9v6` (commit `006c12e8e2e40929d2b96c7bf24ad35456b23563`).
+- Déploiement production READY : `dpl_BewUjGcLpAYSW8UUoSwaxVbHfcG2` (commit `8cb18a20737d8498df321c50ef012a4742b43b54`).
 - Aucun runtime error relevé dans les 15 minutes de contrôle.
 
 ## Points restant à clôturer
 - Recette manuelle dans un navigateur réel, dont l’OCR sur des documents réels et le parcours d’activation complet.
-- Neon Auth reste e-mail + mot de passe. WhatsApp et téléphone secondaire sont acceptés pour rattacher le dossier, pas pour se connecter seuls. Le login ID + OTP WhatsApp via Senndo n’est pas encore raccordé à LE GARROT ; le projet Vercel n’a pas de variables Senndo. Respecter la règle existante : session Senndo connectée, jamais de fallback SMS.
+- La vérification SQL des deux numéros est confirmée. Le test de bout en bout sur un navigateur utilisateur reste à effectuer pour valider la création de session anonyme Neon et la redirection réelle.
 - Retrait/archivage réversibles ajoutés et testés sur la branche isolée : retrait d’une personne couverte uniquement avant paiement et sans dossier décès ; archivage d’une demande en attente sans historique financier. Le tuteur ne peut pas être retiré seul. Les adhésions validées suivent le remplacement. Aucun effacement physique.
 - L’audit CRUD/export et performance globale doit être achevé avant de déclarer la livraison complète.
