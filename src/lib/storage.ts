@@ -33,6 +33,7 @@ async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: strin
       const response = await fetch(url, init);
       if (response.ok || (response.status !== 429 && response.status < 500)) return response;
     } catch {
+      // Une erreur réseau temporaire déclenche une nouvelle tentative.
     }
     if (tentative < 2) await new Promise((resolve) => setTimeout(resolve, 350 * (tentative + 1)));
   }
