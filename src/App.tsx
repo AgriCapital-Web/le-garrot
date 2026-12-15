@@ -74,7 +74,7 @@ const App = () => (
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
               <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/team/roles" element={<Protege bureau><GestionRoles /></Protege>} />
-              <Route path="/team/actualites" element={<Protege bureau><GestionActualites /></Protege>} />
+              <Route path="/team/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
               <Route path="/admin" element={<LegacyRedirect to="/team" />} />
 
               <Route path="/verify" element={<VerifyScan />} />
