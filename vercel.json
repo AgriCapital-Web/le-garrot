@@ -81,5 +81,11 @@
       "src": "^/(.*)$",
       "dest": "/api/share?path=/$1"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/carences",
+      "schedule": "0 0 * * *"
+    }
   ]
 }
