@@ -13,7 +13,7 @@ export const SiteFooter = () => (
       <div className="flex flex-col gap-3 md:items-end">
         <p className="text-xs font-semibold uppercase tracking-[.14em] text-white/50">Nous joindre</p>
         <div className="flex flex-wrap gap-x-5 gap-y-3">
-          {CONTACTS.map((c) => <a key={c} href={`tel:${c.replace(/\\s/g, "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white"><Phone className="h-4 w-4" />{c}</a>)}
+          {CONTACTS.map((c) => <a key={c} href={`tel:${c.replace(/\s/g, "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white"><Phone className="h-4 w-4" />{c}</a>)}
           <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white"><MessageCircle className="h-4 w-4" />WhatsApp</a>
         </div>
         <div className="flex flex-wrap gap-4 text-xs text-white/55">
