@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,13 +124,31 @@ function PieceIdentite({ value, onChange, prefix }: {
   value: Identite; onChange: (next: Identite) => void; prefix: string;
 }) {
   const passeport = value.typePiece === "passeport";
+  const valeurCourante = useRef(value);
+  const tentativeLecture = useRef(0);
+  useEffect(() => { valeurCourante.current = value; }, [value]);
   const choisirRecto = async (file: File | null) => {
-    if (!file) { onChange({ ...value, recto: null, numeroPiece: "", lecture: "" }); return; }
-    onChange({ ...value, recto: file, lecture: "Lecture du document…" });
-    onChange({ ...value, recto: file, lecture: "Lecture du document…" });
+    const tentative = ++tentativeLecture.current;
+    if (!file) {
+      onChange({ ...valeurCourante.current, recto: null, numeroPiece: "", lecture: "" });
+      return;
+    }
+    const valeurAvantLecture = valeurCourante.current;
+    onChange({ ...valeurAvantLecture, recto: file, lecture: "Lecture du document en cours…" });
     let numero = "";
-    try { numero = await extraireNumeroPiece(file); } catch (error) { console.warn("Lecture OCR indisponible:", error); }
-    onChange({ ...value, recto: file, numeroPiece: numero || value.numeroPiece, lecture: numero ? "Numéro détecté automatiquement" : "Lecture automatique indisponible. Saisissez le numéro." });
+    try { numero = await extraireNumeroPiece(file); }
+    catch (error) { console.warn("Lecture OCR indisponible:", error); }
+    // Une ancienne lecture ne doit jamais écraser un nouveau fichier ou une saisie manuelle.
+    if (tentative !== tentativeLecture.current || valeurCourante.current.recto !== file) return;
+    const valeurAjour = valeurCourante.current;
+    onChange({
+      ...valeurAjour,
+      recto: file,
+      numeroPiece: valeurAjour.numeroPiece.trim() || numero,
+      lecture: valeurAjour.numeroPiece.trim()
+        ? "Numéro saisi manuellement"
+        : numero ? "Numéro détecté automatiquement" : "Lecture automatique indisponible. Saisissez le numéro.",
+    });
   };
   return (
     <div className="space-y-3 rounded-xl border bg-background p-4">
@@ -236,18 +254,37 @@ export default function Adhesion() {
   const modifierIdentiteTuteur = (identite: Identite) => setTuteur((current) => ({ ...current, identite }));
 
   const validerEtape = () => {
+    const manquants: string[] = [];
     if (etape === 1) {
-      if (!tuteur.nom.trim() || !tuteur.prenoms.trim() || !tuteur.adresse.trim() || (tuteur.residenceType === "ci" ? !tuteur.departement : !tuteur.paysResidence) || !telephoneValide(tuteur.whatsapp) || !tuteur.photo || !tuteur.identite.recto || (!tuteur.identite.numeroPiece.trim()) || (!["passeport", "autre"].includes(tuteur.identite.typePiece) && !tuteur.identite.verso)) {
-        setMessage("Renseignez les coordonnées, la photo et la pièce officielle du tuteur.");
-        return false;
-      }
+      if (!tuteur.nom.trim()) manquants.push("nom du tuteur");
+      if (!tuteur.prenoms.trim()) manquants.push("prénoms du tuteur");
+      if (!tuteur.adresse.trim()) manquants.push("adresse complète");
+      if (tuteur.residenceType === "ci" && !tuteur.departement.trim()) manquants.push("département");
+      if (tuteur.residenceType === "diaspora" && !tuteur.paysResidence.trim()) manquants.push("pays de résidence");
+      if (!telephoneValide(tuteur.whatsapp)) manquants.push("numéro WhatsApp du tuteur (au moins 8 chiffres)");
+      if (!tuteur.photo) manquants.push("photo récente du tuteur");
+      if (!tuteur.identite.recto) manquants.push("recto ou page d'identité de la pièce du tuteur");
+      if (!tuteur.identite.numeroPiece.trim()) manquants.push("numéro de pièce du tuteur");
+      if (!["passeport", "autre"].includes(tuteur.identite.typePiece) && !tuteur.identite.verso) manquants.push("verso de la pièce du tuteur");
     }
-    if (etape === 2 && (personnes.length < 1 || personnes.some((p) => !p.nomComplet.trim() || !p.identite.recto || !p.identite.numeroPiece.trim() || (!["passeport", "autre"].includes(p.identite.typePiece) && !p.identite.verso)))) {
-      setMessage("Complétez le nom et les informations de pièce de chaque personne couverte.");
-      return false;
+    if (etape === 2) {
+      if (personnes.length < 1) manquants.push("au moins une personne couverte");
+      personnes.forEach((personne, index) => {
+        const numero = index + 1;
+        if (!personne.nomComplet.trim()) manquants.push("nom de la personne couverte " + numero);
+        if (!personne.identite.recto) manquants.push("recto de la pièce de la personne " + numero);
+        if (!personne.identite.numeroPiece.trim()) manquants.push("numéro de pièce de la personne " + numero);
+        if (!["passeport", "autre"].includes(personne.identite.typePiece) && !personne.identite.verso) manquants.push("verso de la pièce de la personne " + numero);
+      });
     }
-    if (etape === 3 && (!ayantDroit.nomComplet.trim() || !ayantDroit.filiation.trim() || !ayantDroit.adresse.trim() || !telephoneValide(ayantDroit.whatsapp))) {
-      setMessage("Complétez le nom, l'adresse et le téléphone WhatsApp de l'ayant droit.");
+    if (etape === 3) {
+      if (!ayantDroit.nomComplet.trim()) manquants.push("nom complet de l'ayant droit");
+      if (!ayantDroit.filiation.trim()) manquants.push("lien de parenté de l'ayant droit");
+      if (!ayantDroit.adresse.trim()) manquants.push("adresse de l'ayant droit");
+      if (!telephoneValide(ayantDroit.whatsapp)) manquants.push("numéro WhatsApp de l'ayant droit (au moins 8 chiffres)");
+    }
+    if (manquants.length) {
+      setMessage("À compléter : " + manquants.join(" ; ") + ".");
       return false;
     }
     setMessage("");
