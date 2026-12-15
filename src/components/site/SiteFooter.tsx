@@ -19,6 +19,7 @@ export const SiteFooter = () => (
         <div className="flex flex-wrap gap-4 text-xs text-white/55">
           <Link to="/about" className="hover:text-white">La mutuelle</Link>
           <Link to="/services" className="hover:text-white">Prestations</Link>
+          <Link to="/actualites" className="hover:text-white">Actualités</Link>
           <Link to="/faq" className="hover:text-white">FAQ</Link>
           <Link to="/contact" className="hover:text-white">Contact</Link>
           <Link to="/login" className="hover:text-white">Espace membre</Link>
