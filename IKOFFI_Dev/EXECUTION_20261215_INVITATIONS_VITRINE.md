@@ -17,8 +17,10 @@ Branche : `main`
 
 - Sauvegarde de la branche de production avant migration : `br-falling-hill-bed2i3r4`.
 - Migration testée en transaction sur cette branche de sauvegarde : 28 instructions exécutées sans erreur.
-- Contrôle de production à réaliser après application de la migration.
+- Migration appliquée sur la branche de production ; tables et fonctions RPC relues et présentes après exécution.
 - Le parcours complet d’envoi et d’acceptation doit être testé avec une adresse de test réelle après déploiement ; aucun e-mail d’invitation n’a été envoyé pendant ce cycle.
+- CI GitHub : lint, tests et build de production réussis sur le commit applicatif.
+- Déploiement Vercel demandé mais refusé par la limite de 100 créations de déploiement par jour (HTTP 402, nouvelle tentative possible après 24 h). Le code n’est donc pas encore en ligne.
 
 ## Vitrine publique
 

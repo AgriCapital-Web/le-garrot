@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, useParams, Link } from "react-router-dom";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,8 +15,8 @@ type AuthClient = {
   signOut(): Promise<{ error: { message: string } | null }>;
 };
 export default function InvitationAdmin() {
-  const [params] = useSearchParams(); const navigate = useNavigate();
-  const invitationId = params.get("invitationId") ?? params.get("id") ?? "";
+  const [params] = useSearchParams(); const routeParams = useParams(); const navigate = useNavigate();
+  const invitationId = params.get("invitationId") ?? params.get("id") ?? routeParams.id ?? "";
   const [invitation,setInvitation]=useState<InvitationInfo|null>(null);
   const [username,setUsername]=useState(""); const [password,setPassword]=useState(""); const [confirm,setConfirm]=useState(""); const [otp,setOtp]=useState("");
   const [step,setStep]=useState<"create"|"verify"|"existing">("create"); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
@@ -45,7 +45,7 @@ export default function InvitationAdmin() {
       {step==="create"&&<><div><label className="mb-1 block text-sm font-medium">Nom d’utilisateur</label><Input required minLength={3} maxLength={40} autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Ex. jean.kouassi"/></div><div><label className="mb-1 block text-sm font-medium">Mot de passe</label><Input required type="password" minLength={10} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></div><div><label className="mb-1 block text-sm font-medium">Confirmer le mot de passe</label><Input required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></div></>}
       {step==="verify"&&<><div><label className="mb-1 block text-sm font-medium">Code de vérification reçu par e-mail</label><Input required inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000"/></div><p className="text-xs leading-5 text-slate-500">Votre adresse doit être vérifiée avant l’activation des accès.</p></>}
       <Button type="submit" className="w-full bg-[#10275a] hover:bg-[#193b7e]" disabled={busy}>{busy?"Veuillez patienter…":step==="create"?"Créer mon compte":"Vérifier et activer"}</Button>
-    </form>:invitation&&<form onSubmit={connecter} className="mt-6 space-y-4"><div><label className="mb-1 block text-sm font-medium">Mot de passe du compte</label><Input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></div><Button type="submit" className="w-full bg-[#10275a] hover:bg-[#193b7e]" disabled={busy}>{busy?"Activation…":"Se connecter et accepter l’invitation"}</Button></form>}
+    </form>:invitation&&<form onSubmit={connecter} className="mt-6 space-y-4"><div><label className="mb-1 block text-sm font-medium">Nom d’utilisateur</label><Input required minLength={3} maxLength={40} autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Votre nom d’utilisateur"/></div><div><label className="mb-1 block text-sm font-medium">Mot de passe du compte</label><Input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></div><Button type="submit" className="w-full bg-[#10275a] hover:bg-[#193b7e]" disabled={busy}>{busy?"Activation…":"Se connecter et accepter l’invitation"}</Button></form>}
     {step!=="verify"&&<button type="button" onClick={()=>{setStep(step==="existing"?"create":"existing");setError("");}} className="mt-5 w-full text-center text-sm font-semibold text-[#244b87] underline">{step==="existing"?"Créer un nouveau compte":"J’ai déjà un compte"}</button>}
     <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500"><CheckCircle2 className="h-4 w-4 text-emerald-600"/> Accès activé uniquement après vérification de l’invitation.</div><Link to="/" className="mt-5 block text-center text-sm text-slate-500 hover:text-[#10275a]">Retour au site</Link>
   </div></section></SiteLayout>;

@@ -71,6 +71,11 @@ const App = () => (
               <Route path="/login" element={<Connexion />} />
               <Route path="/team/login" element={<Connexion bureau />} />
               <Route path="/team/invitation" element={<InvitationAdmin />} />
+              <Route path="/team/invitation/:id" element={<InvitationAdmin />} />
+              <Route path="/accept-invitation" element={<InvitationAdmin />} />
+              <Route path="/accept-invitation/:id" element={<InvitationAdmin />} />
+              <Route path="/auth/accept-invitation" element={<InvitationAdmin />} />
+              <Route path="/auth/accept-invitation/:id" element={<InvitationAdmin />} />
               <Route path="/reset" element={<ReinitialiserMotDePasse />} />
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
