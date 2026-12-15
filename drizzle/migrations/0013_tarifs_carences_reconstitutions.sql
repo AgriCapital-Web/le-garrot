@@ -467,3 +467,35 @@ BEGIN
 END
 $function$
 ;
+
+
+-- Clôturer les notifications de reconstitution une fois le montant intégralement payé.
+CREATE OR REPLACE FUNCTION public.cloturer_notification_reconstitution()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.type='reconstitution' AND NEW.lie_a IS NOT NULL THEN
+    UPDATE public.notifications n
+    SET lu=true
+    FROM public.reconstitutions r
+    WHERE r.id=NEW.lie_a
+      AND n.adhesion_id=NEW.adhesion_id
+      AND n.type='reconstitution'
+      AND n.metadata->>'reconstitution_id'=r.id::text
+      AND (
+        SELECT COALESCE(SUM(p.montant),0)
+        FROM public.paiements p
+        WHERE p.adhesion_id=NEW.adhesion_id
+          AND p.lie_a=r.id
+          AND p.type='reconstitution'
+      )>=r.montant_par_adherent;
+  END IF;
+  RETURN NEW;
+END
+$function$
+;
+DROP TRIGGER IF EXISTS cloturer_notification_reconstitution ON public.paiements;
+CREATE TRIGGER cloturer_notification_reconstitution AFTER INSERT ON public.paiements FOR EACH ROW EXECUTE FUNCTION public.cloturer_notification_reconstitution();
