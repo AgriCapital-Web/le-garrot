@@ -78,3 +78,19 @@
 @media (min-width: 640px) and (max-width: 1023px) {
   .container { width: min(100% - 3rem, 1200px); }
 }
+
+
+/* Editorial motion — LE GARROT */
+@keyframes heroZoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.13); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
