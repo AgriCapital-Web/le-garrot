@@ -17,10 +17,11 @@ function storageWrite(key: string, value: string) {
   try { window.localStorage.setItem(key, value); } catch { /* stockage privé ou désactivé */ }
 }
 function markInstalled() {
+  const alreadyInstalled = installed || storageRead(INSTALLED_KEY) === "1";
   installed = true;
   deferredPrompt = null;
   storageWrite(INSTALLED_KEY, "1");
-  notify();
+  if (!alreadyInstalled) notify();
 }
 export function isPwaStandalone() {
   if (typeof window === "undefined") return false;
