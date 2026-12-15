@@ -33,10 +33,10 @@
 
 @layer base {
   * { @apply border-border; }
-  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
-  body { @apply bg-background text-foreground font-sans antialiased; min-width: 320px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+  body { @apply bg-background text-foreground font-sans antialiased; min-width: 320px; overflow-x: hidden; }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
-  img { max-width: 100%; }
+  img { max-width: 100%; height: auto; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 }
@@ -64,4 +64,17 @@
 
 @media (max-width: 639px) {
   .site-footer-legal { align-items: center; text-align: center; }
+}
+
+/* Mise en page publique : largeur maîtrisée, ancres visibles sous l'en-tête fixe. */
+.container { width: min(100% - 2rem, 1200px); margin-inline: auto; }
+.site-anchor, section[id] { scroll-margin-top: 6rem; }
+.site-prose { max-width: 68ch; }
+@media (max-width: 639px) {
+  .container { width: min(100% - 2rem, 1200px); }
+  h1 { overflow-wrap: anywhere; }
+  .site-footer-legal { align-items: center; text-align: center; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .container { width: min(100% - 3rem, 1200px); }
 }

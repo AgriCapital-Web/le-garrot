@@ -33,7 +33,7 @@ export default function Index() {
       <section className="garrot-hero relative isolate overflow-hidden text-white">
         <img key={heroSlides[heroIndex].image} src={heroSlides[heroIndex].image} alt={heroSlides[heroIndex].alt} className="absolute inset-0 -z-20 h-full w-full animate-[heroFade_.9s_ease] object-cover object-center" fetchPriority="high" decoding="async" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071b4b]/95 via-[#0b2860]/85 to-[#0b2860]/30" />
-        <div className="container relative grid min-h-[620px] items-center gap-12 py-20 lg:grid-cols-[1.05fr_.95fr] lg:py-24">
+        <div className="container relative grid min-h-[500px] sm:min-h-[560px] lg:min-h-[620px] items-center gap-12 py-14 lg:grid-cols-[1.05fr_.95fr] lg:py-16">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.16em] backdrop-blur">
               <span className="h-2 w-2 rounded-full bg-orange-400" /> Mutuelle d’assistance et de solidarité
@@ -84,7 +84,7 @@ export default function Index() {
         </div>
       </section>
 
-      <section className="container py-20 md:py-24">
+      <section className="container py-14 md:py-16">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Notre raison d’être</p>
           <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#10275a] sm:text-4xl">Faire de la solidarité une force concrète pour les familles.</h2>
@@ -99,19 +99,19 @@ export default function Index() {
         </div>
       </section>
 
-      <section className="bg-[#f3f6fb] py-20 md:py-24">
+      <section className="bg-[#f3f6fb] py-14 md:py-16">
         <div className="container">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Nos prestations</p><h2 className="mt-3 text-3xl font-extrabold text-[#10275a] sm:text-4xl">Un cadre d’accompagnement pour les membres.</h2><p className="mt-4 leading-7 text-slate-600">Découvrez les principaux dispositifs prévus par la mutuelle et leurs conditions d’application.</p></div>
             <Link to="/services" className="inline-flex items-center gap-2 font-bold text-[#10275a] hover:text-orange-600">Toutes les prestations <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            {prestations.map((p) => <article key={p.titre} className="group overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"><div className="overflow-hidden"><img src={p.image} alt={p.alt} className="h-56 w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" /></div><div className="p-6"><span className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-600"><p.icon className="h-5 w-5" /></span><h3 className="mt-4 text-xl font-bold text-[#10275a]">{p.titre}</h3><p className="mt-3 min-h-[84px] text-sm leading-7 text-slate-600">{p.texte}</p><Link to={p.lien} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-orange-600">En savoir plus <ArrowRight className="h-4 w-4" /></Link></div></article>)}
+            {prestations.map((p) => <article key={p.titre} className="group overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"><div className="overflow-hidden"><img src={p.image} alt={p.alt} className="h-56 w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" /></div><div className="p-6"><span className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-600"><p.icon className="h-5 w-5" /></span><h3 className="mt-4 text-xl font-bold text-[#10275a]">{p.titre}</h3><p className="mt-3  text-sm leading-7 text-slate-600">{p.texte}</p><Link to={p.lien} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-orange-600">En savoir plus <ArrowRight className="h-4 w-4" /></Link></div></article>)}
           </div>
         </div>
       </section>
 
-      <section className="container grid items-center gap-10 py-20 md:py-24 lg:grid-cols-[.95fr_1.05fr]">
+      <section id="communaute" className="container grid items-center gap-8 py-14 md:py-16 lg:grid-cols-[.95fr_1.05fr]">
         <div className="grid grid-cols-2 gap-3">
           <img src="/1797287526727.png" alt="Des membres échangent autour d’un moment familial" className="mt-10 h-64 w-full rounded-2xl object-cover" loading="lazy" />
           <img src="/1797287544490.png" alt="Une famille réunie à la maison" className="h-64 w-full rounded-2xl object-cover" loading="lazy" />
@@ -128,7 +128,7 @@ export default function Index() {
 
       <ActualitesTeaser />
 
-      <section className="bg-[#10275a] py-20 text-white">
+      <section className="bg-[#10275a] py-14 text-white">
         <div className="container grid items-center gap-10 lg:grid-cols-[1fr_420px]">
           <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. La Mutuelle examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/join">Faire une demande <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/contact">Contacter la Mutuelle</Link></Button></div></div>
           <img src="/1797287460073.png" alt="Une personne prépare son dossier d’adhésion" className="h-72 w-full rounded-2xl object-cover shadow-2xl" loading="lazy" />
