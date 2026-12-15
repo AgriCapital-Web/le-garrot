@@ -22,7 +22,12 @@ import VerifyScan from "./pages/VerifyScan";
 
 const queryClient = new QueryClient();
 
-function LegacyVerificationRedirect() {\n  const { memberId = "" } = useParams();\n  return <Navigate to={"/verify/" + encodeURIComponent(memberId)} replace />;\n}\n\nfunction LegacyRedirect({ to }: { to: string }) {
+function LegacyVerificationRedirect() {
+  const { memberId = "" } = useParams();
+  return <Navigate to={"/verify/" + encodeURIComponent(memberId)} replace />;
+}
+
+function LegacyRedirect({ to }: { to: string }) {
   const location = useLocation();
   return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />;
 }
