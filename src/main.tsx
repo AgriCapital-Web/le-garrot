@@ -1,11 +1,36 @@
+import { Component, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(<App />);
+type BoundaryState = { failed: boolean };
+class StartupBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+  state: BoundaryState = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[LE GARROT] Erreur de démarrage de l’application", error, info);
+  }
+  render() {
+    if (this.state.failed) return <main className="grid min-h-screen place-items-center bg-slate-50 px-5 py-10">
+      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-xl">
+        <img src="/logo-le-garrot.png" alt="LE GARROT" className="mx-auto mb-5 h-16 w-16 object-contain" />
+        <p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT · 1.0.7</p>
+        <h1 className="mt-3 text-2xl font-extrabold text-[#10275a]">L’application n’a pas pu s’ouvrir.</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">Un problème temporaire a interrompu le chargement. Actualisez la page pour relancer l’application.</p>
+        <button type="button" onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-[#10275a] px-5 py-3 text-sm font-bold text-white">Réessayer</button>
+      </section>
+    </main>;
+    return this.props.children;
+  }
+}
+
+const root = document.getElementById("root");
+if (root) createRoot(root).render(<StartupBoundary><App /></StartupBoundary>);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  });
+    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((registration) => registration.update())
+      .catch((error) => console.warn("[LE GARROT] Service worker indisponible", error));
+  }, { once: true });
 }

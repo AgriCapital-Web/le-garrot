@@ -1,21 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, Download, FileText, Home, LogOut, MoreHorizontal, Newspaper, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
-import { isPwaInstallAvailable, promptPwaInstall, subscribePwaInstall } from "@/lib/pwa-install";
 import { SiteLayout } from "@/components/site/SiteLayout";
 
 type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home; permission?: string };
-
-function InstallButton() {
-  const [available, setAvailable] = useState(isPwaInstallAvailable());
-  useEffect(() => subscribePwaInstall(() => setAvailable(isPwaInstallAvailable())), []);
-  if (!available) return null;
-  return <Button type="button" variant="outline" size="sm" onClick={() => void promptPwaInstall().then(() => setAvailable(isPwaInstallAvailable()))}><Download className="mr-2 h-4 w-4" /> Installer</Button>;
-}
 
 export function AppLayout({ area, children }: { area: Area; children: ReactNode }) {
   const { user, roles, permissions } = useAuth();
@@ -63,10 +55,9 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
           <img src="/logo-le-garrot.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Espace équipe" : "Espace membre"}</span></span>
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Espace équipe" : "Espace membre"} · v1.0.7</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
-          <InstallButton />
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
           <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
