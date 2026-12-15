@@ -52,7 +52,7 @@ export default function Index() {
               <img src="/1797287466519.png" alt="Une conseillère reçoit un membre dans les locaux de la mutuelle" className="h-[330px] w-full rounded-[1.4rem] object-cover" loading="eager" decoding="async" />
               <div className="flex items-center gap-4 px-3 py-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
-                <div><p className="font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Un bureau à l’écoute des membres et de leurs familles.</p></div>
+                <div><p className="font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
               </div>
             </div>
           </div>
@@ -116,7 +116,7 @@ export default function Index() {
 
       <section className="bg-[#10275a] py-20 text-white">
         <div className="container grid items-center gap-10 lg:grid-cols-[1fr_420px]">
-          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. Le Bureau examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/join">Faire une demande <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/contact">Contacter le Bureau</Link></Button></div></div>
+          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. La Mutuelle examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/join">Faire une demande <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/contact">Contacter la Mutuelle</Link></Button></div></div>
           <img src="/1797287460073.png" alt="Une personne prépare son dossier d’adhésion" className="h-72 w-full rounded-2xl object-cover shadow-2xl" loading="lazy" />
         </div>
       </section>
