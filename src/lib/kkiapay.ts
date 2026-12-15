@@ -30,6 +30,15 @@ async function appelServeur(path: string, body?: unknown) {
   if (!response.ok) throw new Error(result.error ?? "Vérification du paiement impossible.");
   return result;
 }
+export async function verifierDisponibilitePaiement() {
+  try {
+    const config = await appelServeur("/kkiapay/config");
+    return Boolean(config.available && config.publicKey);
+  } catch {
+    return false;
+  }
+}
+
 /** Le paiement n'est confirmé qu'après validation serveur auprès de Kkiapay. */
 export async function payer(p: { montant: number; type: TypePaiement; adhesionId: string; lieA?: string; telephone?: string }) {
   const [, config] = await Promise.all([charger(), appelServeur("/kkiapay/config")]);
