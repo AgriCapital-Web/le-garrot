@@ -109,7 +109,7 @@ export default function ReinitialiserMotDePasse() {
         await resetAuth.signOut();
       }
 
-      navigate((params.get("source") === "bureau" || estBureau ? "/bureau/connexion" : "/connexion") + "?reset=success", { replace: true });
+      navigate((params.get("source") === "bureau" || estBureau ? "/team/login" : "/login") + "?reset=success", { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "La réinitialisation a échoué. Demandez un nouveau code.");
     } finally {
@@ -156,7 +156,7 @@ export default function ReinitialiserMotDePasse() {
           <Button type="submit" disabled={busy || !backendConfigured} className="w-full">
             {busy ? "Envoi en cours…" : "Recevoir un code de récupération"}
           </Button>
-          <div className="text-center text-sm"><Link to={params.get("source") === "bureau" ? "/bureau/connexion" : "/connexion"} className="text-primary underline">Retour à la connexion</Link></div>
+          <div className="text-center text-sm"><Link to={params.get("source") === "bureau" ? "/team/login" : "/login"} className="text-primary underline">Retour à la connexion</Link></div>
         </form>
       )}
     </AuthAwareLayout>
