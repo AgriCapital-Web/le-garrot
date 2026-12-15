@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setS({
           user,
           roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
-          forcePasswordChange: !result.error && (result.data ?? []).some((r) => Boolean(r.force_password_change)),
+          forcePasswordChange: !result.error && !(result.data ?? []).some((r) => String(r.role) === "super_admin") && (result.data ?? []).some((r) => Boolean(r.force_password_change)),
           pret: true,
         });
       } catch {

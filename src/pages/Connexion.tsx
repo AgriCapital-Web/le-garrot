@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { SiteLayout } from "@/components/site/SiteLayout";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
@@ -54,11 +54,14 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   };
 
   return <SiteLayout>
-    <PageTitre
-      titre={bureau ? "Connexion Bureau" : "Connexion Membre"}
-      sous={bureau ? "Accès réservé à l’équipe de gestion." : "Retrouvez votre espace avec votre identifiant membre et l’un de vos numéros enregistrés."}
-    />
-    <form onSubmit={envoyer} className="container max-w-md space-y-4 py-10 sm:py-12">
+    <section className="bg-[#10275a] text-white">
+      <div className="container py-10 text-center sm:py-12">
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-300">Mutuelle d’assistance LE GARROT</p>
+        <h1 className="mx-auto mt-4 max-w-3xl text-balance text-3xl font-extrabold leading-tight sm:text-4xl">{bureau ? "Connexion membre du Bureau" : "Connexion membre"}</h1>
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">{bureau ? "Accès réservé à l’équipe de gestion." : "Retrouvez votre espace avec votre identifiant membre et l’un de vos numéros enregistrés."}</p>
+      </div>
+    </section>
+    <form onSubmit={envoyer} className="container mx-auto max-w-md space-y-4 py-10 text-left sm:py-12">
       <div className="rounded-xl border border-[#244b7d]/15 bg-[#f4f7fb] p-4 text-sm text-slate-700">
         {bureau
           ? "Accès sécurisé réservé aux membres du bureau."

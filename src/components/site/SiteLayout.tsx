@@ -20,7 +20,7 @@ export const PageTitre = ({ titre, sous }: { titre: string; sous?: string }) => 
     <div className="container relative py-12 sm:py-14 md:py-16">
       <p className="text-xs font-bold uppercase tracking-[.16em] text-orange-400">Mutuelle d’Assistance LE GARROT</p>
       <h1 className="mt-4 max-w-4xl text-balance text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">{titre}</h1>
-      {sous && <p className="mt-4 max-w-2xl text-sm leading-7 text-white/75 sm:text-base sm:leading-8">{sous}</p>}
+      {sous && <p className="mt-4 max-w-4xl text-sm leading-7 text-white/75 sm:text-base sm:leading-8">{sous}</p>}
     </div>
   </section>
 );

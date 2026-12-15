@@ -1,8 +1,17 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { ActualitesTeaser } from "@/components/site/ActualitesTeaser";
 import { ArrowRight, ArrowUpRight, HeartHandshake, ShieldCheck, Users, GraduationCap, Gift, PartyPopper, Sun, Clock3, FileCheck2, HandHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { FORMULES, formatFCFA } from "@/lib/mutuelle";
+
+const heroSlides = [
+  { image: "/1797287425961.png", alt: "Le siège de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797287466519.png", alt: "Un accueil au sein de la mutuelle" },
+  { image: "/1797287526727.png", alt: "Des proches réunis autour de la solidarité" },
+  { image: "/1797287532997.png", alt: "Les membres de la mutuelle réunis" },
+];
 
 const prestations = [
   { icon: HeartHandshake, titre: "Assistance décès", texte: "Un dispositif d’assistance financière encadré par les règles de la mutuelle et lié à l’ancienneté du membre.", image: "/1797287526727.png", alt: "Des proches réunis pour soutenir une famille", lien: "/services" },
@@ -17,10 +26,12 @@ const tempsForts = [
 ];
 
 export default function Index() {
+  const [heroIndex, setHeroIndex] = useState(0);
+  useEffect(() => { const timer = window.setInterval(() => setHeroIndex((v) => (v + 1) % heroSlides.length), 5600); return () => window.clearInterval(timer); }, []);
   return (
     <SiteLayout>
       <section className="garrot-hero relative isolate overflow-hidden text-white">
-        <img src="/1797287425961.png" alt="Le siège de la Mutuelle d’Assistance LE GARROT" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" fetchPriority="high" decoding="async" />
+        <img key={heroSlides[heroIndex].image} src={heroSlides[heroIndex].image} alt={heroSlides[heroIndex].alt} className="absolute inset-0 -z-20 h-full w-full animate-[heroFade_.9s_ease] object-cover object-center" fetchPriority="high" decoding="async" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071b4b]/95 via-[#0b2860]/85 to-[#0b2860]/30" />
         <div className="container relative grid min-h-[620px] items-center gap-12 py-20 lg:grid-cols-[1.05fr_.95fr] lg:py-24">
           <div className="max-w-2xl">
@@ -41,7 +52,8 @@ export default function Index() {
                 <Link to="/about">Découvrir la mutuelle</Link>
               </Button>
             </div>
-            <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-white/85">
+            <div className="mt-7 flex items-center gap-2" aria-label="Choisir une image de présentation">{heroSlides.map((slide, i) => <button key={slide.image} type="button" onClick={() => setHeroIndex(i)} aria-label={"Afficher l’image " + (i + 1)} aria-pressed={heroIndex === i} className={"h-1.5 rounded-full transition-all " + (heroIndex === i ? "w-9 bg-orange-400" : "w-3 bg-white/50 hover:bg-white")} />)}</div>
+            <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-white/85">
               <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-orange-300" /> Des règles définies</span>
               <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-orange-300" /> Une communauté</span>
               <span className="inline-flex items-center gap-2"><HeartHandshake className="h-4 w-4 text-orange-300" /> L’entraide organisée</span>
@@ -113,6 +125,8 @@ export default function Index() {
           <Button asChild className="mt-8 bg-[#10275a] hover:bg-[#193b7e]"><Link to="/about">En savoir plus <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
         </div>
       </section>
+
+      <ActualitesTeaser />
 
       <section className="bg-[#10275a] py-20 text-white">
         <div className="container grid items-center gap-10 lg:grid-cols-[1fr_420px]">

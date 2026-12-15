@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, Download, FileText, Home, LogOut, MoreHorizontal, Settings, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, Download, FileText, Home, LogOut, MoreHorizontal, Newspaper, Settings, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
@@ -25,6 +25,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const base = area === "bureau" ? "/team" : "/me";
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home },
+    { label: "Actualités", href: "/team/actualites", icon: Newspaper },
     { label: "Adhésions", href: base + "#adhesions", icon: ClipboardList },
     { label: "Adhérents", href: base + "#adherents", icon: Users },
     { label: "Paiements", href: base + "#paiements", icon: CreditCard },

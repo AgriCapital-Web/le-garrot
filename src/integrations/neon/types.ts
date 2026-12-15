@@ -544,6 +544,73 @@ export type Database = {
         }
         Relationships: []
       }
+      actualites: {
+        Row: {
+          id: string
+          titre: string
+          slug: string
+          chapeau: string
+          categorie: string
+          contenu: Json
+          image_couverture: string | null
+          image_alt: string
+          auteur: string
+          statut: string
+          a_la_une: boolean
+          meta_titre: string | null
+          meta_description: string | null
+          temps_lecture: number
+          publie_le: string | null
+          cree_par: string | null
+          modifie_par: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          titre: string
+          slug: string
+          chapeau?: string
+          categorie?: string
+          contenu?: Json
+          image_couverture?: string | null
+          image_alt?: string
+          auteur?: string
+          statut?: string
+          a_la_une?: boolean
+          meta_titre?: string | null
+          meta_description?: string | null
+          temps_lecture?: number
+          publie_le?: string | null
+          cree_par?: string | null
+          modifie_par?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          titre?: string
+          slug?: string
+          chapeau?: string
+          categorie?: string
+          contenu?: Json
+          image_couverture?: string | null
+          image_alt?: string
+          auteur?: string
+          statut?: string
+          a_la_une?: boolean
+          meta_titre?: string | null
+          meta_description?: string | null
+          temps_lecture?: number
+          publie_le?: string | null
+          cree_par?: string | null
+          modifie_par?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
