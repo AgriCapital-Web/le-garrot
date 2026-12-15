@@ -24,16 +24,16 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const [moreOpen, setMoreOpen] = useState(false);
   const base = area === "bureau" ? "/team" : "/me";
   const items: Item[] = area === "bureau" ? [
-    { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
+    { label: "Vue d’ensemble", href: base + "?module=overview", icon: Home, permission: "dashboard.view" },
     { label: "Actualités", href: "/team/actualites", icon: Newspaper, permission: "communication.manage" },
-    { label: "Adhésions", href: base + "#adhesions", icon: ClipboardList, permission: "adhesions.view" },
+    { label: "Adhésions", href: base + "?module=adhesions", icon: ClipboardList, permission: "adhesions.view" },
     { label: "Adhérents", href: base + "#adherents", icon: Users, permission: "members.view" },
-    { label: "Paiements", href: base + "#paiements", icon: CreditCard, permission: "payments.view" },
-    { label: "Dossiers décès", href: base + "#deces", icon: FileText, permission: "deaths.view" },
-    { label: "Prêts", href: base + "#prets", icon: CreditCard, permission: "loans.view" },
-    { label: "Relances", href: base + "#relances", icon: Bell, permission: "contributions.manage" },
-    { label: "Notifications", href: base + "#notifications", icon: Bell, permission: "communication.manage" },
-    { label: "Comptes et accès", href: base + "#acces", icon: Settings, permission: "users.view" },
+    { label: "Paiements", href: base + "?module=payments", icon: CreditCard, permission: "payments.view" },
+    { label: "Dossiers décès", href: base + "?module=deaths", icon: FileText, permission: "deaths.view" },
+    { label: "Prêts", href: base + "?module=loans", icon: CreditCard, permission: "loans.view" },
+    { label: "Relances", href: base + "?module=contributions", icon: Bell, permission: "contributions.manage" },
+    { label: "Notifications", href: base + "?module=notifications", icon: Bell, permission: "communication.manage" },
+    { label: "Comptes et accès", href: base + "?module=users", icon: Settings, permission: "users.view" },
   ] : [
     { label: "Mon espace", href: base, icon: Home },
     { label: "Carences", href: base + "#carences", icon: ClipboardList },
@@ -49,8 +49,11 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   };
   const nom = user?.name || user?.email || (area === "bureau" ? "Équipe" : "Adhérent");
   const actif = (href: string) => {
-    const [path, hash] = href.split("#");
-    return location.pathname === path && (hash ? location.hash === "#" + hash : !location.hash);
+    const [pathAndQuery, hash] = href.split("#");
+    const [path, query] = pathAndQuery.split("?");
+    return location.pathname === path
+      && (query ? location.search === "?" + query : !location.search)
+      && (hash ? location.hash === "#" + hash : !location.hash);
   };
   const quickItems = visibleItems.slice(0, 4);
   const extraItems = visibleItems.slice(4);
