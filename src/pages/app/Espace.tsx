@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MemberAppLayout } from "@/components/app/AppLayout";
 import { FORMULES, formatFCFA, carenceMensuelle, plafondPret, type Formule } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ouvrirFicheAdhesion, ErreurMetier, type TypePaiement } from "@/lib/store";
-import { payer } from "@/lib/kkiapay";
+import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
 import { neon } from "@/integrations/neon/client";
@@ -15,9 +15,17 @@ const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
   const { user } = useAuth(); const [params] = useSearchParams(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
+  const [paiementDisponible, setPaiementDisponible] = useState(false);
+  const [modeReconstitutions, setModeReconstitutions] = useState<"integral" | "partiel">("integral");
+  const [montantReconstitutions, setMontantReconstitutions] = useState("");
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
+  useEffect(() => {
+    let actif = true;
+    void verifierDisponibilitePaiement().then((disponible) => { if (actif) setPaiementDisponible(disponible); });
+    return () => { actif = false; };
+  }, []);
   useEffect(() => {
     if (!adhesionId) { setNotifications([]); setDecesValides([]); return; }
     let actif = true;
@@ -67,22 +75,26 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
         </section>}
       </div>
       <div className="container grid gap-6 pb-10 lg:grid-cols-2">
-        {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button></section>}
+        {a.statut === "attente_paiement" && <section className={carte}><h2 className="text-xl font-bold">Adhésion</h2><Button disabled={!paiementDisponible} className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button></section>}
         <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
           <p className={s.retardCarences > 0 ? "rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700" : "text-sm text-slate-600"}>
             {s.retardCarences > 0 ? "Carence en retard : " + formatFCFA(s.retardCarences) + ". Régularisez les échéances pour conserver vos droits." : s.sits.every((x) => x.terminees) ? "Les huit échéances de carence sont réglées." : "Une échéance de 2 000 FCFA par personne est prévue tous les 30 jours, pendant huit échéances."}
           </p>
           {a.membres.filter((m) => m.statut === "actif").map((m, i) => <p key={m.id}>{m.prenoms} {m.nom} : {s.sits[i].moisPayes}/8 mois {s.sits[i].retardMois > 0 && <b className="text-destructive">· retard {formatFCFA(s.sits[i].montantRetard)}</b>}</p>)}
-          <Button disabled={a.statut !== "active" || s.sits.every((x) => x.moisPayes >= 8)} onClick={() => regler(carenceMensuelle(a.formule, a.effectifTotal), "carence")}>Payer une échéance ({formatFCFA(carenceMensuelle(a.formule, a.effectifTotal))})</Button>
+          <Button disabled={!paiementDisponible || a.statut !== "active" || s.sits.every((x) => x.moisPayes >= 8)} onClick={() => regler(carenceMensuelle(a.formule, a.effectifTotal), "carence")}>Payer une échéance ({formatFCFA(carenceMensuelle(a.formule, a.effectifTotal))})</Button>
           <div className="border-t pt-3">
             <h3 className="font-semibold">Reconstitutions à régler</h3>
             <p className={s.retardRecons > 0 ? "text-sm font-bold text-destructive" : "text-sm text-muted-foreground"}>
               {s.retardRecons > 0 ? "Montant total en attente : " + formatFCFA(s.retardRecons) + ". L’assistance reste suspendue jusqu’au règlement complet." : "Aucune reconstitution impayée."}
             </p>
-            {s.recons.map((r) => <p key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm">
-              <span>Appel de reconstitution : {formatFCFA(r.montantRestant ?? r.montantParAdherent)}</span>
-              <Button size="sm" variant="outline" onClick={() => regler(r.montantRestant ?? r.montantParAdherent, "reconstitution", r.id)}>Payer</Button>
-            </p>)}
+            {s.retardRecons > 0 && <div className="space-y-3 rounded-xl border p-3">
+              <label className="flex items-center gap-2 text-sm"><input type="radio" name="mode-reconstitution" checked={modeReconstitutions === "integral"} onChange={() => setModeReconstitutions("integral")} /> Paiement intégral — {formatFCFA(s.retardRecons)}</label>
+              <label className="flex items-center gap-2 text-sm"><input type="radio" name="mode-reconstitution" checked={modeReconstitutions === "partiel"} onChange={() => setModeReconstitutions("partiel")} /> Paiement partiel</label>
+              {modeReconstitutions === "partiel" && <Input type="number" min={1} max={s.retardRecons} value={montantReconstitutions} onChange={(e) => setMontantReconstitutions(e.target.value)} placeholder="Montant à régler en FCFA" />}
+              <Button disabled={!paiementDisponible || (modeReconstitutions === "partiel" && (!Number.isFinite(Number(montantReconstitutions)) || Number(montantReconstitutions) <= 0 || Number(montantReconstitutions) > s.retardRecons))}>Payer les reconstitutions</Button>
+              {!paiementDisponible && <p className="text-xs text-destructive">Le paiement Mobile Money n’est pas encore configuré. Les appels restent visibles et dus.</p>}
+            </div>}
+            {s.recons.map((r) => <p key={r.id} className="border-t py-2 text-sm">Appel de reconstitution : {formatFCFA(r.montantRestant ?? r.montantParAdherent)}</p>)}
           </div>
         </section>
         <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts scolaires</h2>
