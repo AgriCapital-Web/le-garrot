@@ -6,7 +6,7 @@ import { FORMULES, formatFCFA } from "@/lib/mutuelle";
 
 const prestations = [
   { icon: HeartHandshake, titre: "Assistance décès", texte: "Un dispositif d’assistance financière encadré par les règles de la mutuelle et lié à l’ancienneté du membre.", image: "/1797287526727.png", alt: "Des proches réunis pour soutenir une famille", lien: "/services" },
-  { icon: GraduationCap, titre: "Prêt", texte: "Une possibilité de prêt destinée à accompagner les besoins des membres, selon les conditions et la validation du Bureau.", image: "/1797287501145.png", alt: "Un parent accompagne son enfant dans ses devoirs", lien: "/services" },
+  { icon: GraduationCap, titre: "Prêt", texte: "Une possibilité de prêt destinée à accompagner les besoins des membres, selon les conditions et la validation de la mutuelle.", image: "/1797287501145.png", alt: "Un parent accompagne son enfant dans ses devoirs", lien: "/services" },
   { icon: Users, titre: "Vie communautaire", texte: "Des rencontres et des activités qui entretiennent les liens entre les membres et leurs familles.", image: "/1797287532997.png", alt: "Une réunion de membres de la mutuelle", lien: "/about" },
 ];
 
@@ -82,7 +82,7 @@ export default function Index() {
           {[
             { icon: ShieldCheck, titre: "Des règles claires", texte: "Les droits, les obligations et les conditions des prestations sont définis et accessibles." },
             { icon: HandHeart, titre: "Une entraide organisée", texte: "La solidarité repose sur un cadre collectif et un suivi des situations individuelles." },
-            { icon: Users, titre: "Une proximité réelle", texte: "Le Bureau accompagne les membres dans leurs démarches et le suivi de leurs dossiers." },
+            { icon: Users, titre: "Une proximité réelle", texte: "La mutuelle accompagne les membres dans leurs démarches et le suivi de leurs dossiers." },
           ].map((item) => <article key={item.titre} className="rounded-2xl border border-slate-200 bg-white p-7 transition hover:-translate-y-1 hover:shadow-lg"><span className="grid h-12 w-12 place-items-center rounded-xl bg-orange-50 text-orange-600"><item.icon className="h-6 w-6" /></span><h3 className="mt-5 text-xl font-bold text-[#10275a]">{item.titre}</h3><p className="mt-3 text-sm leading-7 text-slate-600">{item.texte}</p></article>)}
         </div>
       </section>
