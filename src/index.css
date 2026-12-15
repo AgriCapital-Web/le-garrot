@@ -53,8 +53,8 @@
   .bg-orange-50, .bg-orange-100 { background-color: #edf3fa !important; }
   .bg-orange-300, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700 { background-color: #244b7d !important; }
   .border-orange-100, .border-orange-200, .border-orange-300, .border-orange-400 { border-color: #d6e1ef !important; }
-  .hover\\:bg-orange-600:hover, .hover\\:bg-orange-700:hover { background-color: #193b68 !important; }
-  .hover\\:text-orange-600:hover, .hover\\:text-orange-700:hover { color: #193b68 !important; }
+  .hover\:bg-orange-600:hover, .hover\:bg-orange-700:hover { background-color: #193b68 !important; }
+  .hover\:text-orange-600:hover, .hover\:text-orange-700:hover { color: #193b68 !important; }
 }
 
 .garrot-hero { background: #10275a; }
