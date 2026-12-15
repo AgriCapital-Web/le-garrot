@@ -41,9 +41,9 @@ export default function GestionRoles() {
 
   const load = async () => {
     const [pr, rr, ar] = await Promise.all([
-      neon.from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
-      neon.rpc("lister_roles_autorises", {}),
-      neon.rpc("lister_comptes_bureau", {})
+      (neon as any).from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
+      (neon as any).rpc("lister_roles_autorises", {}),
+      (neon as any).rpc("lister_comptes_bureau", {})
     ]);
     if (pr.error) throw pr.error;
     if (rr.error) throw rr.error;
@@ -69,7 +69,7 @@ export default function GestionRoles() {
     setBusy(true); setError(""); setNotice("");
     try {
       const normalized = key.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
-      const { error: e } = await neon.rpc("enregistrer_role", {
+      const { error: e } = await (neon as any).rpc("enregistrer_role", {
         _role_key: normalized, _name: name.trim(), _description: description.trim(), _permissions: selectedPermissions
       });
       if (e) throw e;
@@ -86,7 +86,7 @@ export default function GestionRoles() {
     if (!assignUser || !assignRole) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await neon.rpc("attribuer_role_personnalise", { _user_id: assignUser, _role_id: assignRole });
+      const { error: e } = await (neon as any).rpc("attribuer_role_personnalise", { _user_id: assignUser, _role_id: assignRole });
       if (e) throw e;
       await load();
       setNotice("Rôle attribué au compte.");
@@ -97,7 +97,7 @@ export default function GestionRoles() {
   const remove = async (userId: string, roleId: string) => {
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await neon.rpc("retirer_role_personnalise", { _user_id: userId, _role_id: roleId });
+      const { error: e } = await (neon as any).rpc("retirer_role_personnalise", { _user_id: userId, _role_id: roleId });
       if (e) throw e;
       await load(); setNotice("Rôle retiré.");
     } catch (e) { setError(e instanceof Error ? e.message : "Retrait impossible."); }
