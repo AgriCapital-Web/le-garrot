@@ -215,6 +215,12 @@ export default function Adhesion() {
   const [adhesionId, setAdhesionId] = useState<string>(() => crypto.randomUUID());
   const [brouillonCharge, setBrouillonCharge] = useState(false);
   const [brouillonSauve, setBrouillonSauve] = useState(false);
+  useEffect(() => {
+    // Précharger le moteur OCR dès l’ouverture du formulaire pour que la
+    // première lecture commence sans attendre l’initialisation des modèles.
+    const moteur = moteurOCR ?? (moteurOCR = creerMoteurOCR());
+    void moteur.catch(() => { moteurOCR = null; });
+  }, []);
   const effectifTotal = personnes.length + 1;
   const formule = formulePourEffectif(effectifTotal);
   const tarifs = tarifsPourEffectif(effectifTotal);
