@@ -8,7 +8,7 @@ import { isPwaInstallAvailable, promptPwaInstall, subscribePwaInstall } from "@/
 import { SiteLayout } from "@/components/site/SiteLayout";
 
 type Area = "member" | "bureau";
-type Item = { label: string; href: string; icon: typeof Home };
+type Item = { label: string; href: string; icon: typeof Home; permission?: string };
 
 function InstallButton() {
   const [available, setAvailable] = useState(isPwaInstallAvailable());
@@ -18,22 +18,22 @@ function InstallButton() {
 }
 
 export function AppLayout({ area, children }: { area: Area; children: ReactNode }) {
-  const { user, roles } = useAuth();
+  const { user, roles, permissions } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const base = area === "bureau" ? "/team" : "/me";
   const items: Item[] = area === "bureau" ? [
-    { label: "Vue d’ensemble", href: base, icon: Home },
-    { label: "Actualités", href: "/team/actualites", icon: Newspaper },
-    { label: "Adhésions", href: base + "#adhesions", icon: ClipboardList },
-    { label: "Adhérents", href: base + "#adherents", icon: Users },
-    { label: "Paiements", href: base + "#paiements", icon: CreditCard },
-    { label: "Dossiers décès", href: base + "#deces", icon: FileText },
-    { label: "Prêts", href: base + "#prets", icon: CreditCard },
-    { label: "Relances", href: base + "#relances", icon: Bell },
-    { label: "Notifications", href: base + "#notifications", icon: Bell },
-    { label: "Comptes et accès", href: base + "#acces", icon: Settings },
+    { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
+    { label: "Actualités", href: "/team/actualites", icon: Newspaper, permission: "communication.manage" },
+    { label: "Adhésions", href: base + "#adhesions", icon: ClipboardList, permission: "adhesions.view" },
+    { label: "Adhérents", href: base + "#adherents", icon: Users, permission: "members.view" },
+    { label: "Paiements", href: base + "#paiements", icon: CreditCard, permission: "payments.view" },
+    { label: "Dossiers décès", href: base + "#deces", icon: FileText, permission: "deaths.view" },
+    { label: "Prêts", href: base + "#prets", icon: CreditCard, permission: "loans.view" },
+    { label: "Relances", href: base + "#relances", icon: Bell, permission: "contributions.manage" },
+    { label: "Notifications", href: base + "#notifications", icon: Bell, permission: "communication.manage" },
+    { label: "Comptes et accès", href: base + "#acces", icon: Settings, permission: "users.view" },
   ] : [
     { label: "Mon espace", href: base, icon: Home },
     { label: "Carences", href: base + "#carences", icon: ClipboardList },
@@ -42,6 +42,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Paiements", href: base + "#paiements", icon: CreditCard },
   ];
   if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/team/roles", icon: ShieldCheck });
+  const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
   const deconnecter = async () => {
     await neon.auth.signOut();
     navigate(area === "bureau" ? "/team/login" : "/login", { replace: true });
@@ -51,8 +52,8 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     const [path, hash] = href.split("#");
     return location.pathname === path && (hash ? location.hash === "#" + hash : !location.hash);
   };
-  const quickItems = items.slice(0, 4);
-  const extraItems = items.slice(4);
+  const quickItems = visibleItems.slice(0, 4);
+  const extraItems = visibleItems.slice(4);
 
   return <div className="app-shell min-h-screen bg-slate-50 text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -74,7 +75,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <aside className="sticky top-[68px] hidden h-[calc(100dvh-68px)] w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5 lg:flex">
         <p className="mb-4 truncate px-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">{nom}</p>
         <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation équipe" : "Navigation membre"}>
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             return <Link key={item.href} to={item.href} className={"flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors " + (actif(item.href) ? "bg-[#10275a] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-[#10275a]")}>
               <Icon className="h-[18px] w-[18px] shrink-0" /><span className="min-w-0">{item.label}</span>
