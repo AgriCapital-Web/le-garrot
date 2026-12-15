@@ -31,6 +31,12 @@
 - Les clés, URL, identifiants de compte et paramètres d'appairage seront fournis séparément et stockés exclusivement côté serveur.
 - Les notifications e-mail et les notifications push doivent respecter les préférences et les événements réellement validés.
 
+## Retrait et archivage des dossiers
+
+- Une demande non validée, sans paiement ni dossier décès, peut être archivée avec un motif obligatoire. L’archivage est réversible et conserve les documents.
+- Une personne couverte peut être retirée d’une demande en attente uniquement avant tout paiement ou dossier décès. Le tuteur ne peut pas être retiré seul.
+- Pour une adhésion validée ou ayant un historique financier, utiliser le remplacement de membre ; aucune suppression physique n’est autorisée.
+
 ## État du raccordement
 
 Le formulaire public enregistre le dossier dans Neon avant de lancer la génération du PDF. Après création du compte et rattachement par référence + l’un des numéros enregistrés, le membre est redirigé vers son tableau de bord. La connexion courante reste fondée sur e-mail et mot de passe ; l’authentification par téléphone/OTP nécessite un fournisseur SMS raccordé et n’est pas activée.

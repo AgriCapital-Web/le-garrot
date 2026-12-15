@@ -52,5 +52,5 @@ Date : 15 décembre 2026
 ## Points restant à clôturer
 - Recette manuelle dans un navigateur réel, dont l’OCR sur des documents réels et le parcours d’activation complet.
 - Neon Auth reste e-mail + mot de passe. WhatsApp et téléphone secondaire sont acceptés pour rattacher le dossier, pas pour se connecter seuls. Le login ID + téléphone/OTP nécessite un choix sécurisé et un fournisseur SMS raccordé.
-- Le CRUD actuel couvre création, lecture, mise à jour/remplacement, consultation et export PDF. Le retrait/suppression n’est pas encore exposé ; ajouter un archivage réversible protégé pour préserver les historiques financiers.
+- Retrait/archivage réversibles ajoutés et testés sur la branche isolée : retrait d’une personne couverte uniquement avant paiement et sans dossier décès ; archivage d’une demande en attente sans historique financier. Le tuteur ne peut pas être retiré seul. Les adhésions validées suivent le remplacement. Aucun effacement physique.
 - L’audit CRUD/export et performance globale doit être achevé avant de déclarer la livraison complète.

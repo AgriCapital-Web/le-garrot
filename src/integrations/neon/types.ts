@@ -47,6 +47,9 @@ export type Database = {
           validation_statut: string
           valide_le: string | null
           valide_par: string | null
+          archive_at: string | null
+          archive_par: string | null
+          motif_archive: string | null
           whatsapp: string
         }
         ComputedFields: never
@@ -82,6 +85,9 @@ export type Database = {
           validation_statut?: string
           valide_le?: string | null
           valide_par?: string | null
+          archive_at?: string | null
+          archive_par?: string | null
+          motif_archive?: string | null
           whatsapp?: string
         }
         Update: {
@@ -116,6 +122,9 @@ export type Database = {
           validation_statut?: string
           valide_le?: string | null
           valide_par?: string | null
+          archive_at?: string | null
+          archive_par?: string | null
+          motif_archive?: string | null
           whatsapp?: string
         }
         Relationships: []
@@ -243,6 +252,9 @@ export type Database = {
           prenoms: string
           remplace_id: string | null
           statut: string
+          retire_at: string | null
+          retire_par: string | null
+          motif_retrait: string | null
         }
         ComputedFields: never
         Insert: {
@@ -261,6 +273,9 @@ export type Database = {
           prenoms: string
           remplace_id?: string | null
           statut?: string
+          retire_at?: string | null
+          retire_par?: string | null
+          motif_retrait?: string | null
         }
         Update: {
           adhesion_id?: string
@@ -278,6 +293,9 @@ export type Database = {
           prenoms?: string
           remplace_id?: string | null
           statut?: string
+          retire_at?: string | null
+          retire_par?: string | null
+          motif_retrait?: string | null
         }
         Relationships: [
           {
@@ -593,6 +611,14 @@ export type Database = {
       remplacer_membre: {
         Args: { _adhesion_id: string; _ancien_id: string; _membre: Json }
         Returns: undefined
+      }
+      archiver_adhesion: {
+        Args: { _adhesion_id: string; _raison: string }
+        Returns: boolean
+      }
+      retirer_membre: {
+        Args: { _membre_id: string; _raison: string }
+        Returns: boolean
       }
       valider_adhesion: {
         Args: { _adhesion_id: string; _decision: string; _note?: string; _object_key?: string | null; _file_name?: string | null }

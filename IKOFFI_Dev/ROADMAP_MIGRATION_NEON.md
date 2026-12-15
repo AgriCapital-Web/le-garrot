@@ -433,5 +433,5 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 ### Points restant à clôturer
 - Recette manuelle dans un navigateur réel : dépôt d’un dossier, OCR sur une vraie CNI/passeport, activation, connexion et affichage du tableau de bord.
 - La connexion reste e-mail + mot de passe. Le rattachement accepte le WhatsApp ou le téléphone secondaire ; un login ID + téléphone/OTP n’est pas activé.
-- Le retrait/suppression des adhésions et membres n’est pas encore exposé en CRUD. Les données financières doivent être archivées, pas effacées sans contrôle ; définir et implémenter le flux d’archivage réversible.
+- Le retrait et l’archivage réversibles sont ajoutés : les demandes en attente sans paiement peuvent être archivées ; les personnes couvertes peuvent être retirées avant paiement. Les membres tuteurs et les dossiers ayant un historique financier sont protégés ; le remplacement reste obligatoire pour une adhésion validée.
 - Terminer l’audit CRUD/export et la performance globale avant de déclarer l’ensemble du projet clôturé.

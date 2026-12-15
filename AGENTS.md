@@ -31,6 +31,7 @@
 - Le numéro de pièce est prérempli par OCR (TextDetector natif en priorité, Tesseract.js en secours, français/anglais), avec correction manuelle possible.
 - L’ayant droit renseigne uniquement nom complet, filiation/lien de parenté, adresse, téléphone WhatsApp et téléphone secondaire. Aucun document, portrait ou e-mail n’est demandé.
 - Les montants sont recalculés automatiquement à partir de l’effectif total, tuteur compris, et enregistrés en instantané dans le dossier.
+- Le retrait d’un membre ou l’archivage d’une demande est réversible et journalisé. Aucune suppression physique d’un dossier avec historique financier. Le tuteur ne peut pas être retiré seul ; une adhésion validée suit la procédure de remplacement.
 
 ## Accès et confidentialité
 - Rôles applicatifs : adhérent, bureau et administrateur.

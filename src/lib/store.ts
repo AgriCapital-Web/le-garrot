@@ -3,10 +3,10 @@ import { neon, backendConfigured } from "@/integrations/neon/client";
 import { FORMULES, cleIdentite, situationCarences, ageAns, issueDeces, tarifsPourEffectif, type Formule } from "./mutuelle";
 import { televerserDocument, ouvrirDocument } from "./storage";
 
-export type StatutAdhesion = "attente_paiement" | "active" | "suspendue";
+export type StatutAdhesion = "attente_paiement" | "active" | "suspendue" | "archivee";
 export interface Membre {
   id: string; nom: string; prenoms: string; dateNaissance: string | null; lien: string; typePiece?: string; numeroPiece?: string;
-  statut: "actif" | "decede" | "remplace"; carenceDebut: string; carencesPayees: number; inscritLe: string; remplaceId?: string;
+  statut: "actif" | "decede" | "remplace" | "retire"; retireAt?: string; motifRetrait?: string; carenceDebut: string; carencesPayees: number; inscritLe: string; remplaceId?: string;
 }
 export type TypePaiement = "adhesion" | "carence" | "reconstitution" | "remboursement_pret";
 export interface Paiement { id: string; adhesionId: string; type: TypePaiement; montant: number; date: string; ref: string; lieA?: string }
@@ -16,7 +16,7 @@ export interface Adhesion {
   adresse?: string; telephoneSecondaire?: string; ayantDroitNom?: string; ayantDroitAdresse?: string;
   ayantDroitWhatsapp?: string; ayantDroitSecondaire?: string; ayantDroitEmail?: string;
   tuteurTypePiece?: string; tuteurNumeroPiece?: string; residenceType?: "ci" | "diaspora"; departement?: string; paysResidence?: string;
-  validationStatut?: "en_attente" | "valide" | "refuse"; validationNote?: string;
+  validationStatut?: "en_attente" | "valide" | "refuse"; validationNote?: string; archiveAt?: string; archiveReason?: string;
   effectifTotal?: number; montantAdhesion?: number; montantCarences?: number; ayantDroitFiliation?: string;
 }
 export type EtapeDossier = "soumis" | "verification" | "valide" | "refuse" | "paye";
@@ -49,9 +49,9 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
     ids.length ? neon.from("reconstitutions").select("*").order("created_at", { ascending: false }) : Promise.resolve(empty),
     estBureau && ids.length ? neon.from("relances").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
   ]);
-  const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance ?? null, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
+  const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance ?? null, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], retireAt: x.retire_at ?? undefined, motifRetrait: x.motif_retrait ?? undefined, carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
-    adhesions: a.map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitFiliation: x.ayant_droit_filiation ?? "", ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, residenceType: (x.residence_type ?? "ci") as Adhesion["residenceType"], departement: x.departement ?? "", paysResidence: x.pays_residence ?? "Côte d’Ivoire", validationStatut: (["en_attente", "valide", "refuse"].includes(x.validation_statut) ? x.validation_statut : "en_attente") as Adhesion["validationStatut"], validationNote: x.validation_note ?? "", effectifTotal: x.effectif_total == null ? undefined : Number(x.effectif_total), montantAdhesion: x.montant_adhesion == null ? undefined : Number(x.montant_adhesion), montantCarences: x.montant_carences == null ? undefined : Number(x.montant_carences), formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
+    adhesions: a.map((x) => ({ id: x.id, userId: x.user_id, numero: x.numero, nom: x.nom, prenoms: x.prenoms, telephone: x.telephone, whatsapp: x.whatsapp, email: x.email ?? undefined, commune: x.commune, adresse: x.adresse, telephoneSecondaire: x.telephone_secondaire, ayantDroitNom: x.ayant_droit_nom, ayantDroitFiliation: x.ayant_droit_filiation ?? "", ayantDroitAdresse: x.ayant_droit_adresse, ayantDroitWhatsapp: x.ayant_droit_whatsapp, ayantDroitSecondaire: x.ayant_droit_secondaire, ayantDroitEmail: x.ayant_droit_email, tuteurTypePiece: x.tuteur_type_piece, tuteurNumeroPiece: x.tuteur_numero_piece, residenceType: (x.residence_type ?? "ci") as Adhesion["residenceType"], departement: x.departement ?? "", paysResidence: x.pays_residence ?? "Côte d’Ivoire", validationStatut: (["en_attente", "valide", "refuse"].includes(x.validation_statut) ? x.validation_statut : "en_attente") as Adhesion["validationStatut"], validationNote: x.validation_note ?? "", archiveAt: x.archive_at ?? undefined, archiveReason: x.motif_archive ?? undefined, effectifTotal: x.effectif_total == null ? undefined : Number(x.effectif_total), montantAdhesion: x.montant_adhesion == null ? undefined : Number(x.montant_adhesion), montantCarences: x.montant_carences == null ? undefined : Number(x.montant_carences), formule: x.formule as Formule, statut: x.statut as StatutAdhesion, createdAt: x.created_at, membres: membres.filter((y) => y.adhesionId === x.id) })),
     paiements: ok(p, "Lecture des paiements").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, type: x.type as TypePaiement, montant: Number(x.montant), date: x.created_at, ref: x.transaction_id, lieA: x.lie_a ?? undefined })),
     dossiers: ok(d, "Lecture des dossiers").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, membreId: x.membre_id, dateDeces: x.date_deces, declarant: x.declarant, telephoneDeclarant: x.telephone_declarant, pieces: x.pieces, commentaire: x.commentaire, etape: x.etape as EtapeDossier, historique: (x.historique as Dossier["historique"]) ?? [], createdAt: x.created_at })),
     prets: ok(pr, "Lecture des prêts").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, montant: Number(x.montant), mois: x.mois, motif: x.motif, statut: x.statut as Pret["statut"], createdAt: x.created_at })),
@@ -128,6 +128,14 @@ export async function avancerDossier(x: Dossier, etape: EtapeDossier, note = "")
   ok(await neon.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id), "Mise à jour du dossier");
 }
 /** Remplacement du défunt : pas de nouvelle adhésion, carences à zéro. */
+export async function archiverAdhesion(adhesionId: string, raison: string) {
+  const { error } = await neon.rpc("archiver_adhesion", { _adhesion_id: adhesionId, _raison: raison });
+  if (error) throw new ErreurMetier(error.message);
+}
+export async function retirerMembre(membreId: string, raison: string) {
+  const { error } = await neon.rpc("retirer_membre", { _membre_id: membreId, _raison: raison });
+  if (error) throw new ErreurMetier(error.message);
+}
 export async function remplacerMembre(adhesionId: string, ancienId: string, n: NouveauMembre) {
   const { error } = await neon.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Cette personne est déjà inscrite à la mutuelle." : error.message);
