@@ -172,7 +172,6 @@ export async function remplacerMembre(adhesionId: string, ancienId: string, n: N
   const { error } = await neon.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Cette personne est déjà inscrite à la mutuelle." : error.message);
 }
-export const lancerReconstitution = async (dossierId: string, montant: number) => { ok(await neon.from("reconstitutions").insert({ dossier_id: dossierId, montant_par_adherent: montant }), "Création de la reconstitution"); };
 export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await neon.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif }), "Création de la demande de prêt"); };
 export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await neon.from("prets").update({ statut }).eq("id", id), "Mise à jour du prêt"); };
 export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await neon.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif }), "Enregistrement de la relance"); };
