@@ -144,7 +144,7 @@ export function GestionDonnees({ data, onRefresh, onMessage }: {
           </button>)}
       </div>
       <div className="min-w-0 rounded-xl border p-4">
-        {!adhesion ? <div className="flex min-h-48 flex-col items-center justify-center text-center text-sm text-muted-foreground"><Eye className="mb-2 h-6 w-6"/><p>Sélectionnez un dossier pour consulter sa fiche, ses membres et ses documents.</p></div> : <>
+        {!adhesion ? <div className="flex min-h-48 flex-col items-center justify-center text-center text-sm text-muted-foreground"><Eye className="mb-2 h-6 w-6"/></div> : <>
           <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
             <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dossier {adhesion.numero}</p><h3 className="text-lg font-bold">{adhesion.prenoms} {adhesion.nom}</h3><p className="text-sm text-muted-foreground">{adhesion.telephone} · {adhesion.statut} · {adhesion.validationStatut}</p></div>
             <div className="flex flex-wrap gap-2">
@@ -192,9 +192,9 @@ export function GestionDonnees({ data, onRefresh, onMessage }: {
       </div>
     </div>
     <div className="rounded-xl border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Journal des opérations</h3><p className="text-xs text-muted-foreground">Les modifications, retraits, archivages, restaurations et annulations sont tracés.</p></div><span className="text-xs text-muted-foreground">{journal.length} opérations récentes</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Journal des opérations</h3></div><span className="text-xs text-muted-foreground">{journal.length} opérations récentes</span></div>
       {journal.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Aucune opération administrative enregistrée.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Action</th><th className="py-2 pr-3">Élément</th><th className="py-2">Motif</th></tr></thead><tbody>{journal.map((entry) => <tr key={entry.id} className="border-b last:border-0"><td className="whitespace-nowrap py-2 pr-3">{new Date(entry.created_at).toLocaleString("fr-FR")}</td><td className="py-2 pr-3 font-medium">{entry.action}</td><td className="py-2 pr-3">{entry.entite} · {entry.entite_id.slice(0,8).toUpperCase()}</td><td className="py-2">{entry.motif || "—"}</td></tr>)}</tbody></table></div>}
     </div>
-    <p className="text-xs text-muted-foreground">Les paiements et les reconstitutions constituent des historiques comptables : ils sont consultables et exportables, mais ne sont jamais supprimés ou modifiés depuis le registre. Les suppressions de dossiers sont remplacées par un archivage traçable.</p>
+    
   </section>;
 }
