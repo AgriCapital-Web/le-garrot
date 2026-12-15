@@ -37,7 +37,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Mon espace", href: base, icon: Home },
     { label: "Carences", href: base + "#carences", icon: ClipboardList },
     { label: "Prêts", href: base + "#prets", icon: CreditCard },
-    { label: "Dossiers", href: base + "#deces", icon: FileText },
+    { label: "Déclarer un décès", href: base + "#deces", icon: FileText },
     { label: "Paiements", href: base + "#paiements", icon: CreditCard },
   ];
   const deconnecter = async () => {
