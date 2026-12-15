@@ -17,7 +17,7 @@ export default function InscriptionMembre() {
   const [confirmation, setConfirmation] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  if (estBureau) return <Navigate to="/admin" replace />;
+  if (estBureau) return <Navigate to="/team" replace />;
   const envoyer = async (event: React.FormEvent) => {
     event.preventDefault(); setMessage("");
     if (!backendConfigured) { setMessage("Le service d’adhésion est momentanément indisponible."); return; }
@@ -60,7 +60,7 @@ export default function InscriptionMembre() {
       </>}
       {message && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{message}</p>}
       <Button type="submit" disabled={busy || !backendConfigured} className="w-full">{busy ? "Enregistrement…" : user ? "Rattacher mon adhésion" : "Créer mon espace adhérent"}</Button>
-      {!user && <p className="text-center text-sm text-muted-foreground">Vous avez déjà un compte ? <Link to="/connexion" className="text-primary underline">Se connecter</Link></p>}
+      {!user && <p className="text-center text-sm text-muted-foreground">Vous avez déjà un compte ? <Link to="/login" className="text-primary underline">Se connecter</Link></p>}
     </form>
   </AuthAwareLayout>;
 }
