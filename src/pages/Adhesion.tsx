@@ -207,6 +207,7 @@ export default function Adhesion() {
     e.preventDefault();
     if (envoi || !validerEtape()) return;
     setEnvoi(true); setMessage("");
+    let sessionAnonyme = false;
     try {
       const adhesionId = crypto.randomUUID();
       const { photo, identite, ...tuteurInfos } = tuteur;
@@ -247,7 +248,6 @@ export default function Adhesion() {
       }));
       // La Data API Neon exige une session (même anonyme) pour appliquer le rôle SQL public.
       // La session anonyme est retirée immédiatement après la création avant l’ouverture du compte membre.
-      let sessionAnonyme = false;
       const sessionExistante = await neon.auth.getSession();
       if (!sessionExistante.data.session) {
         const connexionAnonyme = await neon.auth.signInAnonymously();
@@ -263,10 +263,7 @@ export default function Adhesion() {
         _ayant_droit: payload.ayantDroit,
         _documents: documents,
       });
-      if (error) {
-        if (sessionAnonyme) await neon.auth.signOut();
-        throw error;
-      }
+      if (error) throw error;
       if (sessionAnonyme) {
         await neon.auth.signOut();
         sessionAnonyme = false;
@@ -313,7 +310,12 @@ export default function Adhesion() {
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
-    } finally { setEnvoi(false); }
+    } finally {
+      if (sessionAnonyme) {
+        try { await neon.auth.signOut(); } catch (signOutError) { console.warn("Fermeture de la session temporaire :", signOutError); }
+      }
+      setEnvoi(false);
+    }
   };
 
   return (
