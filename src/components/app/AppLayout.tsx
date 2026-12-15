@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, Download, FileText, Home, LogOut, MoreHorizontal, Newspaper, Settings, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, Download, FileText, Home, LogOut, MoreHorizontal, Newspaper, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
@@ -18,7 +18,7 @@ function InstallButton() {
 }
 
 export function AppLayout({ area, children }: { area: Area; children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -41,6 +41,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Déclarer un décès", href: base + "#deces", icon: FileText },
     { label: "Paiements", href: base + "#paiements", icon: CreditCard },
   ];
+  if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/team/roles", icon: ShieldCheck });
   const deconnecter = async () => {
     await neon.auth.signOut();
     navigate(area === "bureau" ? "/team/login" : "/login", { replace: true });
