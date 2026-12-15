@@ -58,14 +58,17 @@ export function GestionDonnees({ data, onRefresh, onMessage }: {
     if (!selection) { setDocuments([]); return; }
     let actif = true;
     setChargementDocuments(true);
-    void neon.from("adhesion_documents").select("id,document_type,object_key,file_name,content_type")
-      .eq("adhesion_id", selection).order("created_at", { ascending: true })
-      .then(({ data: rows, error }) => {
+    void (async () => {
+      try {
+        const { data: rows, error } = await neon.from("adhesion_documents").select("id,document_type,object_key,file_name,content_type")
+          .eq("adhesion_id", selection).order("created_at", { ascending: true });
         if (!actif) return;
         if (error) { onMessage("Impossible de charger les pièces du dossier : " + error.message); setDocuments([]); }
         else setDocuments((rows ?? []) as DocumentAdhesion[]);
-      })
-      .finally(() => { if (actif) setChargementDocuments(false); });
+      } finally {
+        if (actif) setChargementDocuments(false);
+      }
+    })();
     return () => { actif = false; };
   }, [selection, onMessage]);
 
