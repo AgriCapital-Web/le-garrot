@@ -181,7 +181,7 @@ export default function Adhesion() {
   const [reference, setReference] = useState("");
   const [fichePdfUrl, setFichePdfUrl] = useState("");
   const [envoi, setEnvoi] = useState(false);
-  const [adhesionId, setAdhesionId] = useState(() => crypto.randomUUID());
+  const [adhesionId, setAdhesionId] = useState<string>(() => crypto.randomUUID());
   const [brouillonCharge, setBrouillonCharge] = useState(false);
   const [brouillonSauve, setBrouillonSauve] = useState(false);
   const effectifTotal = personnes.length + 1;
