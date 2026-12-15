@@ -58,3 +58,24 @@ $$;
 DROP TRIGGER IF EXISTS push_subscriptions_updated_at ON public.push_subscriptions;
 CREATE TRIGGER push_subscriptions_updated_at BEFORE UPDATE ON public.push_subscriptions
 FOR EACH ROW EXECUTE FUNCTION public.push_set_updated_at();
+
+
+-- Inscription publique sans exposer les adresses ni accorder de droit UPDATE anonyme.
+CREATE OR REPLACE FUNCTION public.inscrire_newsletter(_email text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE v_email text := lower(trim(coalesce(_email,'')));
+BEGIN
+  IF length(v_email) NOT BETWEEN 6 AND 254 OR v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' THEN
+    RAISE EXCEPTION 'Adresse e-mail invalide.';
+  END IF;
+  INSERT INTO public.newsletter_abonnes(email,source,statut)
+  VALUES(v_email,'actualites','actif')
+  ON CONFLICT (lower(email)) DO UPDATE SET statut='actif',updated_at=now();
+END;
+$$;
+REVOKE ALL ON FUNCTION public.inscrire_newsletter(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.inscrire_newsletter(text) TO anonymous, authenticated;
