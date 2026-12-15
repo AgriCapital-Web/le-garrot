@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, Loader2, Plus, Save, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, Check, Plus, Save, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
@@ -18,7 +18,7 @@ const MODULES: Record<string,string> = {
 };
 
 export default function GestionRoles() {
-  const { user, roles: authRoles } = useAuth();
+  const { roles: authRoles } = useAuth();
   const isSuperAdmin = authRoles.includes("super_admin");
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
