@@ -424,16 +424,19 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 - Le périmètre complet CRUD/export, l’audit global des performances, la vérification TypeScript/lint/build et la recette navigateur restent à terminer avant de déclarer la livraison complète.
 
 ### Vérifications de livraison
-- Commit applicatif final : `0f8f76c59b54817d720fada7e18e94e37bade712`.
+- Commit applicatif final : `bf9d1664dbad286258f24b6039f4bc4344f28688`.
 - Le script de build exécute désormais les tests, le contrôle TypeScript `tsc -b --pretty false`, la génération OG puis Vite.
 - Résultat Vercel : 16 tests réussis, TypeScript sans erreur, build Vite réussi, déploiement production READY : `dpl_2ZgXudtn4WYgcUNrVjmJNVFgQczT`.
 - Alias actifs : `legarrot.ci`, `www.legarrot.ci`, `legarrot.agricapital.ci`.
 - Aucun runtime error détecté dans les 15 minutes suivant le déploiement.
 - Migration 0009 vérifiée en production : colonnes d’archivage/retrait, contraintes de statut et RPC présents.
+- Migration 0010 appliquée : backfill des tuteurs dans les anciens dossiers en attente, rattachement des documents et recalcul des tarifs avec le tuteur inclus.
+- Dossier historique `GAR-00003` corrigé : 2 fiches membres dont 1 tuteur, 4 documents liés, formule duo, 15 000 FCFA d’adhésion et 8 000 FCFA de carences.
 
 ### Points restant à clôturer
 - Recette manuelle dans un navigateur réel : dépôt d’un dossier, OCR sur une vraie CNI/passeport, activation, connexion et affichage du tableau de bord.
-- La connexion reste e-mail + mot de passe. Le rattachement accepte le WhatsApp ou le téléphone secondaire ; un login ID + téléphone/OTP n’est pas activé.
+- La connexion reste e-mail + mot de passe. Le rattachement accepte le WhatsApp ou le téléphone secondaire. La connexion ID + OTP WhatsApp via Senndo n’est pas encore activée : le projet Vercel LE GARROT ne contient actuellement aucune variable Senndo. Aucun fallback SMS ne doit être ajouté.
 - Le retrait et l’archivage réversibles sont ajoutés par la migration 0009, appliquée en production : les demandes en attente sans paiement peuvent être archivées ; les personnes couvertes peuvent être retirées avant paiement. Les membres tuteurs et les dossiers ayant un historique financier sont protégés ; le remplacement reste obligatoire pour une adhésion validée.
+- Le backfill 0010 rend les anciennes demandes cohérentes avec la règle actuelle : le tuteur est désormais une fiche membre et fait partie de l’effectif tarifé.
 - Tests isolés des deux RPC d’archivage/retrait : succès sur une demande sans paiement ni dossier, historique conservé et statuts mis à jour.
 - Terminer l’audit CRUD/export et la performance globale avant de déclarer l’ensemble du projet clôturé.

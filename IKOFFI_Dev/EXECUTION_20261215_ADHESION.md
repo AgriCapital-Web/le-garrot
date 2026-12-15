@@ -43,10 +43,16 @@ Date : 15 décembre 2026
 - Message de bienvenue sur le tableau de bord après rattachement.
 
 ## Archivage et retrait réversibles
-- Migration `0009_archivage_adhesions.sql` appliquée et vérifiée sur Neon production.
+- Migrations `0009_archivage_adhesions.sql` et `0010_backfill_legacy_tuteur.sql` appliquées et vérifiées sur Neon production.
 - RPC `archiver_adhesion` : réservé au bureau ; archive uniquement une demande en attente, non validée, sans paiement, dossier ni prêt ; conserve les documents et retire les fiches associées.
 - RPC `retirer_membre` : réservé au bureau ; retrait d’une personne couverte uniquement avant paiement et sans dossier décès ; le tuteur ne peut pas être retiré seul.
 - Tests exécutés sur environnement isolé avec un compte bureau : archivage et retrait confirmés, motifs conservés, aucune suppression physique.
+
+## Backfill des dossiers historiques
+- Le tuteur est créé comme fiche membre dans les anciens dossiers en attente qui n’en possédaient pas.
+- Les pièces tuteur sont rattachées à cette fiche.
+- Si le numéro de pièce tuteur est déjà utilisé par une autre fiche, il reste dans `adhesions.tuteur_numero_piece` et n’est pas dupliqué dans `membres.numero_piece`.
+- Le dossier `GAR-00003` est désormais cohérent : 2 membres dont 1 tuteur, 4 documents liés, formule duo, 15 000 FCFA d’adhésion et 8 000 FCFA de carences.
 
 ## Vérifications de build et de déploiement
 - 16 tests Vitest réussis (2 fichiers).
@@ -57,6 +63,6 @@ Date : 15 décembre 2026
 
 ## Points restant à clôturer
 - Recette manuelle dans un navigateur réel, dont l’OCR sur des documents réels et le parcours d’activation complet.
-- Neon Auth reste e-mail + mot de passe. WhatsApp et téléphone secondaire sont acceptés pour rattacher le dossier, pas pour se connecter seuls. Le login ID + téléphone/OTP nécessite un choix sécurisé et un fournisseur SMS raccordé.
+- Neon Auth reste e-mail + mot de passe. WhatsApp et téléphone secondaire sont acceptés pour rattacher le dossier, pas pour se connecter seuls. Le login ID + OTP WhatsApp via Senndo n’est pas encore raccordé à LE GARROT ; le projet Vercel n’a pas de variables Senndo. Respecter la règle existante : session Senndo connectée, jamais de fallback SMS.
 - Retrait/archivage réversibles ajoutés et testés sur la branche isolée : retrait d’une personne couverte uniquement avant paiement et sans dossier décès ; archivage d’une demande en attente sans historique financier. Le tuteur ne peut pas être retiré seul. Les adhésions validées suivent le remplacement. Aucun effacement physique.
 - L’audit CRUD/export et performance globale doit être achevé avant de déclarer la livraison complète.
