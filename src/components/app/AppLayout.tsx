@@ -49,8 +49,8 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     const [path, hash] = href.split("#");
     return location.pathname === path && (hash ? location.hash === "#" + hash : !location.hash);
   };
-  const quickItems = area === "bureau" ? items.slice(0, 4) : items;
-  const extraItems = area === "bureau" ? items.slice(4) : [];
+  const quickItems = items.slice(0, 4);
+  const extraItems = items.slice(4);
 
   return <div className="app-shell min-h-screen bg-slate-50 text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -97,7 +97,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         </button>}
       </div>
     </nav>
-    {moreOpen && extraItems.length > 0 && <div className="fixed inset-x-3 bottom-[86px] z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl lg:hidden">
+    {moreOpen && extraItems.length > 0 && <div className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 max-h-[min(60dvh,28rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl lg:hidden">
       <div className="mb-2 flex items-center justify-between px-2"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Tous les modules</p><button type="button" onClick={() => setMoreOpen(false)} aria-label="Fermer"><X className="h-4 w-4 text-slate-500" /></button></div>
       <div className="grid grid-cols-2 gap-2">{extraItems.map((item) => { const Icon = item.icon; return <Link key={item.href} to={item.href} onClick={() => setMoreOpen(false)} className={"flex items-center gap-2 rounded-xl p-3 text-sm font-semibold " + (actif(item.href) ? "bg-blue-50 text-[#10275a]" : "bg-slate-50 text-slate-700")}><Icon className="h-4 w-4 shrink-0" />{item.label}</Link>; })}</div>
     </div>}
