@@ -538,7 +538,7 @@ export type Database = {
           prenoms: string
           statut: string
           telephone: string
-          user_id: string
+          user_id: string | null
           whatsapp: string
         }
         SetofOptions: {
@@ -547,6 +547,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      creer_adhesion_publique: {
+        Args: { _id: string; _tuteur: Json; _membres: Json; _ayant_droit: Json; _documents: Json }
+        Returns: Json
+      }
+      enregistrer_fiche_adhesion_publique: {
+        Args: { _adhesion_id: string; _object_key: string; _file_name: string }
+        Returns: undefined
       }
       enregistrer_paiement: {
         Args: {
@@ -561,11 +569,12 @@ export type Database = {
       }
       est_bureau: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
+        Args: { _role: Database["public"]["Enums"]["app_role"]; _user_id: string }
         Returns: boolean
+      }
+      lier_compte_adhesion: {
+        Args: { _numero: string; _telephone: string }
+        Returns: string
       }
       lister_comptes_bureau: {
         Args: Record<PropertyKey, never>
@@ -585,19 +594,6 @@ export type Database = {
         Args: { _adhesion_id: string; _ancien_id: string; _membre: Json }
         Returns: undefined
       }
-    }
-      creer_adhesion_publique: {
-        Args: { _id: string; _tuteur: Json; _membres: Json; _ayant_droit: Json; _documents: Json }
-        Returns: Json
-      }
-      enregistrer_fiche_adhesion_publique: {
-        Args: { _adhesion_id: string; _object_key: string; _file_name: string }
-        Returns: undefined
-      }
-      lier_compte_adhesion: {
-        Args: { _numero: string; _telephone: string }
-        Returns: string
-      }
       valider_adhesion: {
         Args: { _adhesion_id: string; _decision: string; _note?: string; _object_key?: string | null; _file_name?: string | null }
         Returns: undefined
@@ -606,6 +602,7 @@ export type Database = {
         Args: { _membre_id: string }
         Returns: Json
       }
+    }
     Enums: {
       app_role: "admin" | "bureau" | "adherent" | "super_admin"
     }
