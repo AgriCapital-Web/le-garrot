@@ -1,33 +1,30 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { ArrowUpRight, MapPin, Phone, Mail } from "lucide-react";
+import { Phone, MessageCircle } from "lucide-react";
 import { CONTACTS, WHATSAPP } from "@/lib/mutuelle";
 import { Logo } from "./Logo";
 
 export const SiteFooter = () => (
-  <footer className="bg-[#091b45] text-white">
-    <div className="container grid gap-12 py-14 md:grid-cols-2 lg:grid-cols-[1.3fr_.8fr_.9fr] lg:py-16">
-      <div>
-        <div className="inline-flex rounded-xl bg-white px-3 py-2"><Logo className="h-14" /></div>
-        <p className="mt-5 max-w-sm text-sm leading-7 text-white/70">La solidarité qui vous relève, la mutuelle qui vous soutient. Une organisation d’assistance au service de ses membres et de leurs familles.</p>
-        <Link to="/notre-mutuelle" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-orange-300 hover:text-orange-200">Découvrir LE GARROT <ArrowUpRight className="h-4 w-4" /></Link>
+  <footer className="bg-[#0b1e45] text-white">
+    <div className="container grid gap-8 py-10 md:grid-cols-[1.2fr_.8fr] md:items-center md:py-12">
+      <div className="min-w-0">
+        <Link to="/" aria-label="Accueil LE GARROT" className="inline-flex rounded-lg bg-white px-3 py-1.5"><Logo className="h-11" /></Link>
+        <p className="mt-3 max-w-md text-sm leading-6 text-white/65">Mutuelle d’Assistance et de Solidarité. Une organisation au service de ses membres et de leurs familles.</p>
       </div>
-      <div>
-        <p className="text-xs font-extrabold uppercase tracking-[.18em] text-orange-300">Explorer</p>
-        <div className="mt-5 grid gap-3 text-sm text-white/75">
-          <Link className="hover:text-white" to="/notre-mutuelle">La mutuelle</Link><Link className="hover:text-white" to="/piliers">Prestations</Link><Link className="hover:text-white" to="/fonctionnement">Fonctionnement</Link><Link className="hover:text-white" to="/faq">Questions fréquentes</Link><Link className="hover:text-white" to="/simulateur">Repères et estimations</Link>
+      <div className="flex flex-col gap-3 md:items-end">
+        <p className="text-xs font-semibold uppercase tracking-[.14em] text-white/50">Nous joindre</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-3">
+          {CONTACTS.map((c) => <a key={c} href={`tel:${c.replace(/\\s/g, "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white"><Phone className="h-4 w-4" />{c}</a>)}
+          <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white"><MessageCircle className="h-4 w-4" />WhatsApp</a>
         </div>
-      </div>
-      <div>
-        <p className="text-xs font-extrabold uppercase tracking-[.18em] text-orange-300">Nous joindre</p>
-        <div className="mt-5 space-y-4 text-sm text-white/75">
-          {CONTACTS.map((c) => <a key={c} href={`tel:${c.replace(/\s/g, "")}`} className="flex items-center gap-3 hover:text-white"><Phone className="h-4 w-4 text-orange-300" />{c}</a>)}
-          <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-white"><Mail className="h-4 w-4 text-orange-300" />Écrire au Bureau</a>
-          <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />Côte d’Ivoire</p>
+        <div className="flex flex-wrap gap-4 text-xs text-white/55">
+          <Link to="/about" className="hover:text-white">La mutuelle</Link>
+          <Link to="/services" className="hover:text-white">Prestations</Link>
+          <Link to="/faq" className="hover:text-white">FAQ</Link>
+          <Link to="/contact" className="hover:text-white">Contact</Link>
+          <Link to="/login" className="hover:text-white">Espace membre</Link>
         </div>
-        <Button asChild className="mt-6 bg-orange-500 font-bold text-white hover:bg-orange-600"><Link to="/contact">Page contact <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
       </div>
     </div>
-    <div className="border-t border-white/10"><div className="container flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} Mutuelle d’Assistance LE GARROT. Tous droits réservés.</p><p>Solidarité · Respect · Confiance · Proximité</p></div></div>
+    <div className="border-t border-white/10"><div className="container py-4 text-xs text-white/45">© {new Date().getFullYear()} LE GARROT. Tous droits réservés.</div></div>
   </footer>
 );
