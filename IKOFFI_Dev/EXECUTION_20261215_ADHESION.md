@@ -42,11 +42,17 @@ Date : 15 décembre 2026
 - Rattachement d’un compte possible avec le WhatsApp ou le téléphone secondaire.
 - Message de bienvenue sur le tableau de bord après rattachement.
 
+## Archivage et retrait réversibles
+- Migration `0009_archivage_adhesions.sql` appliquée et vérifiée sur Neon production.
+- RPC `archiver_adhesion` : réservé au bureau ; archive uniquement une demande en attente, non validée, sans paiement, dossier ni prêt ; conserve les documents et retire les fiches associées.
+- RPC `retirer_membre` : réservé au bureau ; retrait d’une personne couverte uniquement avant paiement et sans dossier décès ; le tuteur ne peut pas être retiré seul.
+- Tests exécutés sur environnement isolé avec un compte bureau : archivage et retrait confirmés, motifs conservés, aucune suppression physique.
+
 ## Vérifications de build et de déploiement
 - 16 tests Vitest réussis (2 fichiers).
 - `tsc -b --pretty false` réussi sans erreur.
 - Génération OG et build Vite réussis.
-- Déploiement production READY : `dpl_2ZgXudtn4WYgcUNrVjmJNVFgQczT`.
+- Déploiement production READY : `dpl_4NsVd2YuRLBKPhxukorwQaMTC9v6` (commit `006c12e8e2e40929d2b96c7bf24ad35456b23563`).
 - Aucun runtime error relevé dans les 15 minutes de contrôle.
 
 ## Points restant à clôturer

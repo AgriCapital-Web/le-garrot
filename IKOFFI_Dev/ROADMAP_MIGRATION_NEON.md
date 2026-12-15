@@ -429,9 +429,11 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 - Résultat Vercel : 16 tests réussis, TypeScript sans erreur, build Vite réussi, déploiement production READY : `dpl_2ZgXudtn4WYgcUNrVjmJNVFgQczT`.
 - Alias actifs : `legarrot.ci`, `www.legarrot.ci`, `legarrot.agricapital.ci`.
 - Aucun runtime error détecté dans les 15 minutes suivant le déploiement.
+- Migration 0009 vérifiée en production : colonnes d’archivage/retrait, contraintes de statut et RPC présents.
 
 ### Points restant à clôturer
 - Recette manuelle dans un navigateur réel : dépôt d’un dossier, OCR sur une vraie CNI/passeport, activation, connexion et affichage du tableau de bord.
 - La connexion reste e-mail + mot de passe. Le rattachement accepte le WhatsApp ou le téléphone secondaire ; un login ID + téléphone/OTP n’est pas activé.
-- Le retrait et l’archivage réversibles sont ajoutés : les demandes en attente sans paiement peuvent être archivées ; les personnes couvertes peuvent être retirées avant paiement. Les membres tuteurs et les dossiers ayant un historique financier sont protégés ; le remplacement reste obligatoire pour une adhésion validée.
+- Le retrait et l’archivage réversibles sont ajoutés par la migration 0009, appliquée en production : les demandes en attente sans paiement peuvent être archivées ; les personnes couvertes peuvent être retirées avant paiement. Les membres tuteurs et les dossiers ayant un historique financier sont protégés ; le remplacement reste obligatoire pour une adhésion validée.
+- Tests isolés des deux RPC d’archivage/retrait : succès sur une demande sans paiement ni dossier, historique conservé et statuts mis à jour.
 - Terminer l’audit CRUD/export et la performance globale avant de déclarer l’ensemble du projet clôturé.
