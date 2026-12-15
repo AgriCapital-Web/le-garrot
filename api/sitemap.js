@@ -1,7 +1,4 @@
-const routes = [
-  "/", "/notre-mutuelle", "/piliers", "/fonctionnement",
-  "/faq", "/simulateur", "/contact", "/adhesion"
-];
+const routes = ["/", "/about", "/services", "/how", "/faq", "/sim", "/contact", "/join"];
 
 export default function handler(req, res) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;
