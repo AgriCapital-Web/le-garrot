@@ -90,7 +90,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             {s.retardRecons > 0 && <div className="space-y-3 rounded-xl border p-3">
               <label className="flex items-center gap-2 text-sm"><input type="radio" name="mode-reconstitution" checked={modeReconstitutions === "integral"} onChange={() => setModeReconstitutions("integral")} /> Paiement intégral — {formatFCFA(s.retardRecons)}</label>
               <label className="flex items-center gap-2 text-sm"><input type="radio" name="mode-reconstitution" checked={modeReconstitutions === "partiel"} onChange={() => setModeReconstitutions("partiel")} /> Paiement partiel</label>
-              {modeReconstitutions === "partiel" && <Input type="number" min={1} max={s.retardRecons} value={montantReconstitutions} onChange={(e) => setMontantReconstitutions(e.target.value)} placeholder="Montant à régler en FCFA" />}
+              {modeReconstitutions === "partiel" && <input className="w-full rounded-lg border px-3 py-2 text-sm" type="number" min={1} max={s.retardRecons} value={montantReconstitutions} onChange={(e) => setMontantReconstitutions(e.target.value)} placeholder="Montant à régler en FCFA" />}
               <Button disabled={!paiementDisponible || (modeReconstitutions === "partiel" && (!Number.isFinite(Number(montantReconstitutions)) || Number(montantReconstitutions) <= 0 || Number(montantReconstitutions) > s.retardRecons))}>Payer les reconstitutions</Button>
               {!paiementDisponible && <p className="text-xs text-destructive">Le paiement Mobile Money n’est pas encore configuré. Les appels restent visibles et dus.</p>}
             </div>}
