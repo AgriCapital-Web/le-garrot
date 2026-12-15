@@ -477,6 +477,9 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 
 ### Statut
 - Migration SQL : appliquée et vérifiée sur la production.
-- Code applicatif : préparé, en attente du commit unique sur `main`, des contrôles CI et du déploiement.
-- Recette des parcours authentifiés (modification, retrait, restauration, export et accès aux pièces) : à effectuer après déploiement avec un compte Bureau réel.
+- Code applicatif : fusionné sur `main` (commit `940f9e4f4de3b41e4eb46e2dc430c004ad922a17`).
+- CI GitHub : succès complet sur le commit final ; lint, 20 tests et build de production réussis.
+- Une première construction Vercel a signalé un usage de `.finally()` non disponible sur le type `PromiseLike` ; correction intégrée dans le commit final et validée par la CI.
+- Déploiement Vercel de production : bloqué par la limite de 100 déploiements par jour (HTTP 402, nouvelle tentative indiquée après 24 h). La version publiée n’intègre donc pas encore ce cycle ; le dernier déploiement READY observé sert toujours l’ancien commit `7fe218f632b5e1fa789e5608594727cd1df67dbb`.
+- Recette des parcours authentifiés (modification, retrait, restauration, export et accès aux pièces) : à effectuer dès que le commit final est déployé avec succès.
 - Aucun paiement, dossier décès ou autre historique financier n’a été supprimé ou modifié pendant cette intervention.
