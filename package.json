@@ -74,6 +74,7 @@
     "zod": "^3.25.76",
     "jspdf": "^3.0.1",
     "sharp": "^0.34.5",
+    "tesseract.js": "^6.0.1",
     "postgres": "^4.2.0"
   },
   "devDependencies": {

@@ -28,7 +28,7 @@
 - Pour chaque personne couverte : nom complet, type de pièce, numéro de pièce, recto et verso lorsque le document en comporte. Aucune photo portrait ni date de naissance n’est demandée.
 - Le passeport utilise une seule page d’identité.
 - Le tuteur fournit sa photo et ses documents d’identité.
-- Le numéro de pièce est prérempli par lecture automatique lorsque le navigateur le permet, avec correction manuelle possible.
+- Le numéro de pièce est prérempli par OCR (TextDetector natif en priorité, Tesseract.js en secours, français/anglais), avec correction manuelle possible.
 - L’ayant droit renseigne uniquement nom complet, filiation/lien de parenté, adresse, téléphone WhatsApp et téléphone secondaire. Aucun document, portrait ou e-mail n’est demandé.
 - Les montants sont recalculés automatiquement à partir de l’effectif total, tuteur compris, et enregistrés en instantané dans le dossier.
 

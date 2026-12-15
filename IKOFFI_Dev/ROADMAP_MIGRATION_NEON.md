@@ -420,7 +420,7 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 ### Limites à ne pas masquer
 - La connexion Neon Auth reste basée sur e-mail et mot de passe. Les deux numéros sont acceptés pour le rattachement de l’adhésion, mais pas comme mot de passe de connexion.
 - Le plugin OTP téléphonique Neon Auth est désactivé et aucun webhook SMS n’est configuré. Ne pas présenter une connexion ID + téléphone comme opérationnelle tant qu’un mode d’authentification sécurisé n’a pas été choisi et raccordé.
-- La lecture OCR repose actuellement sur l’API native `TextDetector` lorsqu’elle est disponible ; la saisie manuelle reste possible. Une solution OCR multiplateforme n’est pas encore intégrée.
+- La lecture OCR utilise `TextDetector` lorsqu’il est disponible, avec un repli Tesseract.js en français/anglais ; la saisie manuelle reste possible si la lecture échoue. Le moteur OCR est chargé à la demande.
 - Le périmètre complet CRUD/export, l’audit global des performances, la vérification TypeScript/lint/build et la recette navigateur restent à terminer avant de déclarer la livraison complète.
 
 ### Prochaine étape obligatoire

@@ -44,7 +44,7 @@ Date : 15 décembre 2026
 
 ## Points restant à valider avant clôture
 - Authentification : Neon Auth est actuellement e-mail + mot de passe. Les numéros sont acceptés pour rattacher le dossier, pas comme mot de passe. Le login ID + téléphone nécessite un choix sécurisé (mot de passe membre ou OTP SMS avec fournisseur raccordé).
-- OCR : TextDetector natif uniquement lorsqu’il est pris en charge ; pas encore d’OCR universel multiplateforme.
+- OCR : TextDetector natif en priorité, puis Tesseract.js en français/anglais chargé à la demande ; saisie manuelle conservée en secours.
 - Vérifier le build et les tests du dépôt après commit.
 - Vérifier le parcours réel dans un navigateur sur legarrot.ci.
 - Compléter l’audit CRUD/export et les performances globales.

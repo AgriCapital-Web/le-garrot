@@ -28,36 +28,51 @@ const identiteVide = (): Identite => ({ typePiece: "cni", numeroPiece: "", recto
 const tuteurVide: Tuteur = { nom: "", prenoms: "", adresse: "", email: "", whatsapp: "", secondaire: "", photo: null, identite: identiteVide(), residenceType: "ci", departement: "", paysResidence: "Côte d’Ivoire" };
 const ayantDroitVide: AyantDroit = { nomComplet: "", filiation: "", adresse: "", whatsapp: "", secondaire: "" };
 
+function extraireCandidatNumero(texte: string): string {
+  const normalise = texte.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const etiquettes = [
+    /(?:N[°O]|NUM(?:E|É)RO)\s*(?:DE\s*)?(?:PIECE|CARTE|IDENTITE|DOCUMENT)\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
+    /(?:IDENTITY|DOCUMENT|CARD)\s*(?:NO|NUMBER|N[°O])\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
+    /\b(?:CNI|NIN|ID)\s*[:#-]\s*([A-Z0-9-]{6,24})/,
+  ];
+  for (const pattern of etiquettes) {
+    const match = normalise.match(pattern);
+    if (match?.[1]) return match[1].replace(/[^A-Z0-9-]/g, "");
+  }
+  const candidats = normalise.match(/\b[A-Z0-9][A-Z0-9-]{7,19}\b/g) ?? [];
+  const filtres = candidats.filter((value) => /\d/.test(value) && !/^(?:COTE|IVOIRE|REPUBLIQUE|IDENTITE|NATIONALE|PASSEPORT)$/.test(value));
+  return filtres.sort((x, y) => y.length - x.length)[0] ?? "";
+}
+
 async function extraireNumeroPiece(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) return "";
+  let texte = "";
   const TextDetectorCtor = (window as unknown as {
     TextDetector?: new () => { detect: (image: HTMLImageElement) => Promise<Array<{ rawValue?: string }>> };
   }).TextDetector;
-  if (!TextDetectorCtor) return "";
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const blocs = await new TextDetectorCtor().detect(image);
-    const texte = blocs.map((bloc) => bloc.rawValue ?? "").join("\n");
-    const normalise = texte.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const etiquettes = [
-      /(?:N[°O]|NUM(?:E|É)RO)\s*(?:DE\s*)?(?:PIECE|CARTE|IDENTITE|DOCUMENT)\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
-      /(?:IDENTITY|DOCUMENT|CARD)\s*(?:NO|NUMBER|N[°O])\s*[:#-]?\s*([A-Z0-9-]{6,24})/,
-      /\b(?:CNI|NIN|ID)\s*[:#-]\s*([A-Z0-9-]{6,24})/,
-    ];
-    for (const pattern of etiquettes) {
-      const match = normalise.match(pattern);
-      if (match?.[1]) return match[1].replace(/[^A-Z0-9-]/g, "");
+  if (TextDetectorCtor) {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const blocs = await new TextDetectorCtor().detect(image);
+      texte = blocs.map((bloc) => bloc.rawValue ?? "").join("\n");
+      const numeroRapide = extraireCandidatNumero(texte);
+      if (numeroRapide) return numeroRapide;
+    } catch {
+      texte = "";
+    } finally {
+      URL.revokeObjectURL(url);
     }
-    const candidats = normalise.match(/\b[A-Z0-9][A-Z0-9-]{7,19}\b/g) ?? [];
-    const filtres = candidats.filter((value) => /\d/.test(value) && !/^(?:COTE|IVOIRE|REPUBLIQUE|IDENTITE|NATIONALE|PASSEPORT)$/.test(value));
-    return filtres.sort((a, b) => b.length - a.length)[0] ?? "";
-  } catch {
-    return "";
+  }
+  const { createWorker } = await import("tesseract.js");
+  const worker = await createWorker("fra+eng");
+  try {
+    const resultat = await worker.recognize(file);
+    return extraireCandidatNumero(resultat.data.text ?? texte);
   } finally {
-    URL.revokeObjectURL(url);
+    await worker.terminate();
   }
 }
 
@@ -94,7 +109,9 @@ function PieceIdentite({ value, onChange, prefix }: {
   const choisirRecto = async (file: File | null) => {
     if (!file) { onChange({ ...value, recto: null, numeroPiece: "", lecture: "" }); return; }
     onChange({ ...value, recto: file, lecture: "Lecture du document…" });
-    const numero = await extraireNumeroPiece(file);
+    onChange({ ...value, recto: file, lecture: "Lecture du document…" });
+    let numero = "";
+    try { numero = await extraireNumeroPiece(file); } catch (error) { console.warn("Lecture OCR indisponible:", error); }
     onChange({ ...value, recto: file, numeroPiece: numero || value.numeroPiece, lecture: numero ? "Numéro détecté automatiquement" : "Lecture automatique indisponible. Saisissez le numéro." });
   };
   return (
