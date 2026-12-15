@@ -49,8 +49,8 @@ export const useAuth = () => {
   return { ...c, estBureau: estAdmin || c.roles.includes("bureau"), estAdmin, hasPermission: (permission: string) => c.roles.includes("super_admin") || c.permissions.includes(permission) };
 };
 
-export function Protege({ children, bureau = false, membre = false }: { children: ReactNode; bureau?: boolean; membre?: boolean }) {
-  const { user, pret, estBureau, forcePasswordChange } = useAuth();
+export function Protege({ children, bureau = false, membre = false, permission }: { children: ReactNode; bureau?: boolean; membre?: boolean; permission?: string }) {
+  const { user, pret, estBureau, forcePasswordChange, hasPermission } = useAuth();
   const loc = useLocation();
   if (!backendConfigured) return <p className="p-10 text-center text-destructive">Service d’authentification indisponible. Réessayez ultérieurement.</p>;
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
@@ -58,5 +58,6 @@ export function Protege({ children, bureau = false, membre = false }: { children
   if (forcePasswordChange && loc.pathname !== "/reset") return <Navigate to="/reset" replace />;
   if (bureau && !estBureau) return <Navigate to="/me" replace />;
   if (membre && estBureau) return <Navigate to="/team" replace />;
+  if (permission && !hasPermission(permission)) return <p className="p-10 text-center text-destructive">Accès non autorisé pour votre rôle.</p>;
   return <>{children}</>;
 }
