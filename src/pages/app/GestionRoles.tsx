@@ -134,7 +134,7 @@ export default function GestionRoles() {
         </section>
       </div>
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2"><Users className="h-5 w-5 text-[#10275a]"/><div><h2 className="font-bold text-[#10275a]">Attribution des rôles</h2><p className="text-xs text-slate-500">Attribuez un ou plusieurs rôles aux comptes déjà créés.</p></div></div>
+        <div className="flex items-center gap-2"><Users className="h-5 w-5 text-[#10275a]"/><div><h2 className="font-bold text-[#10275a]">Attribution des rôles</h2><p className="text-xs text-slate-500">Attribuez un rôle métier à chaque compte. Une nouvelle attribution remplace le rôle précédent.</p></div></div>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <select value={assignUser} onChange={e=>setAssignUser(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="">Choisir un compte</option>{accounts.map(a=><option key={a.user_id} value={a.user_id}>{a.username||a.email} — {a.email}</option>)}</select>
           <select value={assignRole} onChange={e=>setAssignRole(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="">Choisir un rôle</option>{roles.filter(r=>r.role_key!=="super_admin").map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
