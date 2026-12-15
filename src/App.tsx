@@ -82,6 +82,14 @@ const App = () => (
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
               <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/adhesions" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/adherents" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/paiements" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/deces" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/prets" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/relances" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/notifications" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/team/comptes" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/team/roles" element={<Protege bureau><GestionRoles /></Protege>} />
               <Route path="/team/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
               <Route path="/admin" element={<LegacyRedirect to="/team" />} />
