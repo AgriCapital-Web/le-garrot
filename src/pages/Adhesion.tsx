@@ -11,6 +11,8 @@ import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
 import { ouvrirAccesMembre } from "@/lib/member-access";
+import { majuscules, premiereLettreMajuscule } from "@/lib/form-format";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
@@ -210,9 +212,24 @@ export default function Adhesion() {
       const { photo, identite, ...tuteurInfos } = tuteur;
       const payload = {
         formule,
-        tuteur: { ...tuteurInfos, formule, identite: { typePiece: identite.typePiece, numeroPiece: identite.numeroPiece } },
-        personnes: personnes.map(({ identite: piece, ...personne }) => ({ ...personne, identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece } })),
-        ayantDroit,
+        tuteur: {
+          ...tuteurInfos,
+          nom: majuscules(tuteurInfos.nom),
+          prenoms: majuscules(tuteurInfos.prenoms),
+          adresse: premiereLettreMajuscule(tuteurInfos.adresse),
+          formule,
+          identite: { typePiece: identite.typePiece, numeroPiece: identite.numeroPiece },
+        },
+        personnes: personnes.map(({ identite: piece, ...personne }) => ({
+          ...personne,
+          nomComplet: majuscules(personne.nomComplet),
+          identite: { typePiece: piece.typePiece, numeroPiece: piece.numeroPiece },
+        })),
+        ayantDroit: {
+          ...ayantDroit,
+          nomComplet: majuscules(ayantDroit.nomComplet),
+          adresse: premiereLettreMajuscule(ayantDroit.adresse),
+        },
       };
       const fichiers: Array<{ file: File | null; memberIndex: number | null; type: string }> = [
         { file: photo, memberIndex: null, type: "photo_tuteur" },
@@ -228,6 +245,17 @@ export default function Adhesion() {
         const key = await televerserDocumentPublic(adhesionId, uploaded);
         return { memberIndex, type, key, fileName: uploaded.name, contentType: uploaded.type };
       }));
+      // La Data API Neon exige une session (même anonyme) pour appliquer le rôle SQL public.
+      // La session anonyme est retirée immédiatement après la création avant l’ouverture du compte membre.
+      let sessionAnonyme = false;
+      const sessionExistante = await neon.auth.getSession();
+      if (!sessionExistante.data.session) {
+        const connexionAnonyme = await neon.auth.signInAnonymously();
+        if (connexionAnonyme.error || !connexionAnonyme.data.session) {
+          throw new Error(connexionAnonyme.error?.message || "La connexion sécurisée au service d’adhésion a échoué. Réessayez.");
+        }
+        sessionAnonyme = true;
+      }
       const { data, error } = await neon.rpc("creer_adhesion_publique", {
         _id: adhesionId,
         _tuteur: payload.tuteur,
@@ -235,7 +263,14 @@ export default function Adhesion() {
         _ayant_droit: payload.ayantDroit,
         _documents: documents,
       });
-      if (error) throw error;
+      if (error) {
+        if (sessionAnonyme) await neon.auth.signOut();
+        throw error;
+      }
+      if (sessionAnonyme) {
+        await neon.auth.signOut();
+        sessionAnonyme = false;
+      }
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
       setReference(numero);
@@ -298,9 +333,9 @@ export default function Adhesion() {
             {etape === 1 && <>
               <Bloc titre="Coordonnées du tuteur" >
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1"><Label htmlFor="tuteur-nom">Nom *</Label><Input id="tuteur-nom" required value={tuteur.nom} onChange={(e) => modifierTuteur({ nom: e.target.value })} /></div>
-                  <div className="space-y-1"><Label htmlFor="tuteur-prenoms">Prénoms *</Label><Input id="tuteur-prenoms" required value={tuteur.prenoms} onChange={(e) => modifierTuteur({ prenoms: e.target.value })} /></div>
-                  <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-adresse">Adresse complète *</Label><Input id="tuteur-adresse" required value={tuteur.adresse} onChange={(e) => modifierTuteur({ adresse: e.target.value })} placeholder="Adresse complète" /></div>
+                  <div className="space-y-1"><Label htmlFor="tuteur-nom">Nom *</Label><Input id="tuteur-nom" required value={tuteur.nom} onChange={(e) => modifierTuteur({ nom: majuscules(e.target.value) })} /></div>
+                  <div className="space-y-1"><Label htmlFor="tuteur-prenoms">Prénoms *</Label><Input id="tuteur-prenoms" required value={tuteur.prenoms} onChange={(e) => modifierTuteur({ prenoms: majuscules(e.target.value) })} /></div>
+                  <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-adresse">Adresse complète *</Label><Input id="tuteur-adresse" required value={tuteur.adresse} onChange={(e) => modifierTuteur({ adresse: premiereLettreMajuscule(e.target.value) })} placeholder="Adresse complète" /></div>
                   <div className="space-y-1"><Label htmlFor="tuteur-email">E-mail (facultatif)</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value })} /></div>
                   <div className="space-y-1 sm:col-span-2"><Label>Lieu de résidence *</Label><div className="flex gap-2">
                     <Button type="button" size="sm" variant={tuteur.residenceType === "ci" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "ci", paysResidence: "Côte d’Ivoire" })}>Côte d’Ivoire</Button>
@@ -348,7 +383,7 @@ export default function Adhesion() {
                       </Button>
                     )}
                   </div>
-                  <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: e.target.value })} placeholder="Nom et prénoms" /></div>
+                  <div className="space-y-1"><Label htmlFor={`personne-${p.id}`}>Nom complet *</Label><Input id={`personne-${p.id}`} required value={p.nomComplet} onChange={(e) => modifierPersonne(i, { nomComplet: majuscules(e.target.value) })} placeholder="Nom et prénoms" /></div>
                   <PieceIdentite prefix={`personne-${p.id}`} value={p.identite} onChange={(identite) => modifierIdentitePersonne(i, identite)} />
                 </details>
               ))}
@@ -366,9 +401,9 @@ export default function Adhesion() {
 
             {etape === 3 && <Bloc titre="Ayant droit" >
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-nom">Nom complet *</Label><Input id="ayant-nom" required value={ayantDroit.nomComplet} onChange={(e) => setAyantDroit({ ...ayantDroit, nomComplet: e.target.value })} /></div>
-                <div className="space-y-1"><Label htmlFor="ayant-filiation">Filiation / lien de parenté *</Label><Input id="ayant-filiation" required value={ayantDroit.filiation} onChange={(e) => setAyantDroit({ ...ayantDroit, filiation: e.target.value })} placeholder="Conjoint, enfant, frère, sœur…" /></div>
-                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-adresse">Adresse complète *</Label><Input id="ayant-adresse" required value={ayantDroit.adresse} onChange={(e) => setAyantDroit({ ...ayantDroit, adresse: e.target.value })} /></div>
+                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-nom">Nom complet *</Label><Input id="ayant-nom" required value={ayantDroit.nomComplet} onChange={(e) => setAyantDroit((current) => ({ ...current, nomComplet: majuscules(e.target.value) }))} /></div>
+                <div className="space-y-1"><Label htmlFor="ayant-filiation">Filiation / lien de parenté *</Label><Select value={ayantDroit.filiation} onValueChange={(filiation) => setAyantDroit((current) => ({ ...current, filiation }))}><SelectTrigger id="ayant-filiation" aria-label="Filiation / lien de parenté"><SelectValue placeholder="Sélectionner le lien de parenté" /></SelectTrigger><SelectContent><SelectItem value="Conjoint(e)">Conjoint(e)</SelectItem><SelectItem value="Enfant">Enfant</SelectItem><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Frère">Frère</SelectItem><SelectItem value="Sœur">Sœur</SelectItem><SelectItem value="Grand-parent">Grand-parent</SelectItem><SelectItem value="Petit-enfant">Petit-enfant</SelectItem><SelectItem value="Autre membre de la famille">Autre membre de la famille</SelectItem><SelectItem value="Autre">Autre</SelectItem></SelectContent></Select></div>
+                <div className="space-y-1 sm:col-span-2"><Label htmlFor="ayant-adresse">Adresse complète *</Label><Input id="ayant-adresse" required value={ayantDroit.adresse} onChange={(e) => setAyantDroit((current) => ({ ...current, adresse: premiereLettreMajuscule(e.target.value) }))} /></div>
                 <Telephone label="Téléphone WhatsApp *" required onChange={(whatsapp) => setAyantDroit((current) => ({ ...current, whatsapp }))} />
                 <Telephone label="Téléphone secondaire (facultatif)" onChange={(secondaire) => setAyantDroit((current) => ({ ...current, secondaire }))} />
               </div>
