@@ -10,7 +10,7 @@ import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
-import { genererFicheAdhesionPdf, blobVersDataUrl } from "@/lib/adhesionPdf";
+
 import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
 type TypePiece = "cni" | "passeport" | "sejour" | "permis" | "autre";
@@ -242,6 +242,7 @@ export default function Adhesion() {
       setMessage("Votre demande est enregistrée. Le bureau va examiner votre dossier.");
       void (async () => {
         try {
+          const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
           const fiche = await genererFicheAdhesionPdf({
             numero, formule: FORMULES[formule].label, statut: "en_attente",
             photoDataUrl: await blobVersDataUrl(photo),
