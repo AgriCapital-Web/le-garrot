@@ -36,7 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
-      queueMicrotask(() => void maj((session?.user as User | undefined) ?? null));
+      const nextUser = (session?.user as User | undefined) ?? null;
+      // Publish identity immediately while protected routes wait for role hydration.
+      setS((previous) => ({ ...previous, user: nextUser, pret: false }));
+      queueMicrotask(() => void maj(nextUser));
     });
     void neon.auth.getSession()
       .then(({ data }) => maj((data.session?.user as User | undefined) ?? null))
