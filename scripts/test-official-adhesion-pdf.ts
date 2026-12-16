@@ -58,6 +58,7 @@ try {
   const officialBytes = new Uint8Array(await officialBlob.arrayBuffer());
   const officialPdf = await PDFDocument.load(officialBytes);
   assert.equal(officialPdf.getPageCount(), 2, "Les personnes supplémentaires doivent être placées sur une annexe.");
+  assert.ok(officialBytes.length > pendingBytes.length, "L'annexe doit être incluse dans le fichier final.");
   await writeFile("/tmp/garrot-pdf-official-test.pdf", officialBytes);
 
   console.log("ADHESION_PDF_TEMPLATE_TEST_OK", {
