@@ -57,9 +57,8 @@ export async function ouvrirAccesMembre(numero: string, telephone: string): Prom
         signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
         if (signIn.error) throw new Error(messageAuth(signIn.error, "Connexion impossible. Vérifiez vos informations."));
       } else if (!signUp.data.session) {
-        // Les comptes membres utilisent une adresse technique : leur identité a déjà
-        // été vérifiée par le couple identifiant + téléphone côté serveur.
-        await verifierIdentite(reference, phone);
+        // L'identité vient d'être vérifiée par l'API sécurisée juste avant signUp.
+        // Ne pas refaire le même aller-retour réseau : cela ralentit inutilement l'accès.
         signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
         if (signIn.error) throw new Error(messageAuth(signIn.error, "Le compte membre existe mais sa session n'a pas pu être ouverte."));
       }
