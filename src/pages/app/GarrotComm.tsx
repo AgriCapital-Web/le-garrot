@@ -125,7 +125,7 @@ export default function GarrotComm() {
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const drawRef=useRef<{active:boolean;points:{x:number;y:number}[]}>({active:false,points:[]});
   const scrollRef=useRef<HTMLDivElement>(null);
-  const knownMeetings=useRef<Set<string>>(new Set());
+  const knownMeetings=useRef<Map<string,string>>(new Map());
   const lastMessageId=useRef<string|null>(null);
   const ringInterval=useRef<number|undefined>(undefined);
 
@@ -138,7 +138,7 @@ export default function GarrotComm() {
     ]);
     if(channelRes.error)throw channelRes.error;
     setChannelId(channelRes.data.id);
-    setMeetings(meetingRes.data??[]);knownMeetings.current=new Set((meetingRes.data??[]).map((m:Meeting)=>m.id));
+    setMeetings(meetingRes.data??[]);knownMeetings.current=new Map((meetingRes.data??[]).map((m:Meeting)=>[m.id,m.status]));
     setProfiles(profileRes.data??[]);
   },[userId]);
 
@@ -166,18 +166,19 @@ export default function GarrotComm() {
   useEffect(()=>{
     if(!channelId)return;
     void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
-    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(!knownMeetings.current.has(m.id)&&m.status==="live"&&m.created_by!==userId){setIncomingMeeting(m);}knownMeetings.current.add(m.id);}setMeetings(rows);});},1800);
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
     return()=>window.clearInterval(timer);
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
 
+  const waitingForAnswer=!!activeMeeting&&participants.every(p=>p.user_id===userId);
   useEffect(()=>{
-    const shouldRing=!!incomingMeeting||!!(activeMeeting&&participants.filter(p=>p.user_id!==userId).length===0);
+    const shouldRing=!!incomingMeeting||waitingForAnswer;
     if(!shouldRing){if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);return;}
     const pulse=()=>{garrotTone(incomingMeeting?760:620,0.34);window.setTimeout(()=>garrotTone(incomingMeeting?980:820,0.34),390);garrotVibrate([280,130,280]);};
     pulse();ringInterval.current=window.setInterval(pulse,1900);
     return()=>{if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);};
-  },[incomingMeeting,activeMeeting,participants,userId]);
+  },[incomingMeeting?.id,waitingForAnswer]);
 
   const activerNotifications=async()=>{
     if(!("Notification" in window)){toast.error("Les notifications ne sont pas prises en charge par ce navigateur.");return;}
@@ -473,6 +474,7 @@ export default function GarrotComm() {
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b px-4 py-3"><div><h2 className="font-bold text-[#10275a]">Réunion en direct</h2><p className="text-[11px] text-slate-400">{activeMeeting?activeMeeting.title:"Aucune réunion active"}</p></div><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(activeMeeting?"bg-emerald-100 text-emerald-700":"bg-slate-100 text-slate-500")}>{activeMeeting?"EN DIRECT":"HORS LIGNE"}</span></div>
             {activeMeeting?<div className="space-y-3 bg-[#0b1732] p-3">
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-center"><p className="text-xs font-bold text-white">{waitingForAnswer?"Appel sortant · vous appelez le Bureau Exécutif":activeMeeting.created_by===userId?"Appel lancé par vous · Bureau Exécutif":"Appel de "+profileName(activeMeeting.created_by)}</p><p className="mt-1 text-[10px] text-blue-200">{waitingForAnswer?"Sonnerie en cours · en attente de réponse":participants.length+" participant(s) connecté(s)"}</p></div>
               <div className="grid grid-cols-2 gap-2"><VideoTile name={displayName} stream={localStream??undefined} muted local videoOff={!cameraOn} hand={raised}/>{remotePeers.map(p=><VideoTile key={p.userId} name={profileName(p.userId)} stream={p.stream} videoOff={!p.stream.getVideoTracks().length} hand={hands.includes(p.userId)} onModerate={()=>void moderer(p.userId,"audio")}/>)}{screenOn&&screenStreamRef.current&&<VideoTile name="Votre écran partagé" stream={screenStreamRef.current} muted local/>}{remoteScreens.map(p=><VideoTile key={"screen-"+p.userId} name={profileName(p.userId)+" · Écran partagé"} stream={p.stream}/>) }</div>
               <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={()=>toggleTrack("audio")} className={"grid h-10 w-10 place-items-center rounded-xl "+(micOn?"bg-white/15 text-white":"bg-red-500 text-white")} title="Microphone">{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button>
