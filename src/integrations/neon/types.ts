@@ -703,6 +703,18 @@ export type Database = {
           date_validation: string
           nombre_reconstitutions: number
         }[]
+      },
+      lister_deces_annonces_publics_v2: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          membre_id: string
+          nom: string
+          prenoms: string
+          date_deces: string
+          date_validation: string
+          nombre_reconstitutions: number
+        }[]
       }
       preparer_notifications_carence: {
         Args: Record<PropertyKey, never>
