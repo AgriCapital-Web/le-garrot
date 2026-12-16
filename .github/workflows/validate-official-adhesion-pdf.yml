@@ -29,9 +29,9 @@ jobs:
           python -m pip install --quiet pymupdf
           python - <<'PY'
           import pymupdf as fitz
-          for path, expected_pages in [
-              ("/tmp/garrot-pdf-pending-test.pdf", 1),
-              ("/tmp/garrot-pdf-official-test.pdf", 2),
+          for path, expected_pages, preview in [
+              ("/tmp/garrot-pdf-pending-test.pdf", 1, "/tmp/garrot-pdf-pending-preview.png"),
+              ("/tmp/garrot-pdf-official-test.pdf", 2, "/tmp/garrot-pdf-official-preview.png"),
           ]:
               doc = fitz.open(path)
               assert len(doc) == expected_pages, (path, len(doc))
@@ -40,10 +40,9 @@ jobs:
               assert "KOFFI" in text, path
               assert "Personne test 6" in text or expected_pages == 1, path
               assert "DIDO" not in text, path
+              doc[0].get_pixmap(dpi=120, alpha=False).save(preview)
               print("PDF_CONTENT_OK", path, "pages", len(doc))
           PY
-          pdftoppm -png -r 120 -f 1 -singlefile /tmp/garrot-pdf-pending-test.pdf /tmp/garrot-pdf-pending-preview
-          pdftoppm -png -r 120 -f 1 -singlefile /tmp/garrot-pdf-official-test.pdf /tmp/garrot-pdf-official-preview
       - name: Run lint, tests, typecheck and production build
         run: |
           bun run lint
