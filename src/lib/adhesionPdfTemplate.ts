@@ -243,7 +243,7 @@ async function svgToPng(svg: string, size = 160): Promise<string> {
 }
 
 async function drawQr(page: PDFPage, pdf: PDFDocument, url: string | undefined, numero: string, fonts: Fonts) {
-  drawRectTop(page, 478, 374, 70, 72, WHITE);
+  drawRectTop(page, 478, 369, 70, 77, WHITE);
   if (!url) return;
   const [{ QRCodeSVG }, { createElement }, { renderToStaticMarkup }] = await Promise.all([
     import("qrcode.react"),
@@ -390,7 +390,8 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
 
   // Le cachet et la signature du Président présents dans le modèle ne sont visibles que sur une fiche validée.
   if (!officielle) {
-    drawRectTop(page, 307, 672, 249, 84, WHITE);
+    drawRectTop(page, 317, 674, 116, 77, WHITE);
+    page.drawCircle({ x: 489.3, y: PAGE_HEIGHT - 712, size: 39.5, color: WHITE });
     drawTextTop(page, "Réservé au Bureau Exécutif", 431.5, 715, 8, fonts.medium, MUTED, "center");
     drawTextTop(page, "Signature", 319.6, 755, 6.5, fonts.light, MUTED);
     drawTextTop(page, "Cachet de la Mutuelle", 472.7, 755, 6.5, fonts.light, MUTED);
