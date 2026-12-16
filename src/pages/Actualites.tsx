@@ -91,7 +91,7 @@ function ArticleMediaSequence({ cover, alt, media = [] }: { cover: string | null
   const [index, setIndex] = useState(0);
   useEffect(() => {
     if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setTimeout(() => setIndex(current => (current + 1) % slides.length), index === 0 ? 5000 : 6000);
+    const timer = window.setTimeout(() => setIndex(current => (current + 1) % slides.length), 5000);
     return () => window.clearTimeout(timer);
   }, [index, slides.length]);
   if (!slides.length) return <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_70%_25%,#31558d,transparent_40%),linear-gradient(130deg,#071735,#10275a)]" />;
@@ -142,14 +142,22 @@ export default function Actualites() {
           <div className="mt-7 flex flex-wrap gap-5 text-sm text-white/75"><span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{dateFr(article.publie_le)}</span><span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4"/>{article.temps_lecture} min de lecture</span></div>
         </div></div>
       </section>
-      {(article.media_diaporama ?? []).length > 0 && <section className="bg-[#071735] py-7 sm:py-9" aria-label="Images et vidéos de l’actualité">
+      {(article.image_couverture || (article.media_diaporama ?? []).length > 0 || (article.contenu ?? []).some((bloc) => bloc.type === "image" && bloc.src)) && <section className="bg-[#071735] py-7 sm:py-9" aria-label="Diaporama des images de l’actualité">
         <div className="container max-w-6xl">
           <p className="mb-4 text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">En images</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(article.media_diaporama ?? []).map((media, index) => <figure key={media.src + index} className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-              {media.type === "video" ? <video src={media.src} controls playsInline preload="metadata" className="h-56 w-full bg-black object-contain sm:h-64" aria-label={media.alt || "Vidéo LE GARROT"} /> : <img src={media.src} alt={media.alt || "Photographie LE GARROT"} className="h-56 w-full object-cover sm:h-64" loading="lazy" />}
-              {media.alt && <figcaption className="px-3 py-2 text-xs text-white/75">{media.alt}</figcaption>}
-            </figure>)}
+          <div className="relative isolate h-[min(62vw,620px)] min-h-[260px] overflow-hidden rounded-2xl border border-white/10 bg-[#071735] shadow-2xl">
+            <ArticleMediaSequence
+              cover={article.image_couverture}
+              alt={article.image_alt}
+              media={[
+                ...(article.media_diaporama ?? []),
+                ...(article.contenu ?? []).filter((bloc) => bloc.type === "image" && bloc.src).map((bloc) => ({ type: "image" as const, src: bloc.src!, alt: bloc.alt })),
+                ...(article.contenu ?? []).filter((bloc) => bloc.type === "video" && bloc.src).map((bloc) => ({ type: "video" as const, src: bloc.src!, alt: bloc.alt })),
+              ]}
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071735]/75 to-transparent px-5 pb-4 pt-12">
+              <p className="text-xs font-semibold text-white/85">Défilement automatique · une image toutes les 5 secondes</p>
+            </div>
           </div>
         </div>
       </section>}
