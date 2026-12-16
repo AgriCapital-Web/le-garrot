@@ -2,7 +2,8 @@
 export const FORMULES = {
   individuelle: { label: "Tuteur + 1 personne", personnes: 2, montant: 11000, carences: 32000, description: "Tuteur et une personne couverte" },
   duo: { label: "Tuteur + 2 personnes", personnes: 3, montant: 16000, carences: 48000, description: "Tuteur et deux personnes couvertes" },
-  famille: { label: "Tuteur + 3 personnes et plus", personnes: 4, montant: 21000, carences: 64000, description: "Tarif ajusté au nombre de personnes couvertes" },
+  famille: { label: "Tuteur + 3 personnes", personnes: 4, montant: 21000, carences: 64000, description: "Tuteur et trois personnes couvertes" },
+  famillePlus: { label: "Tuteur + 4 personnes et plus", personnes: 5, montant: 26000, carences: 80000, description: "Tarif ajusté au nombre de personnes couvertes" },
 } as const;
 export type Formule = keyof typeof FORMULES;
 export const CARENCE_MOIS = 8;
@@ -24,7 +25,7 @@ export function tarifsPourEffectif(effectif: number) {
     mensuel: n * CARENCE_PAR_PERSONNE,
   };
 }
-export const formulePourEffectif = (effectif: number): Formule => effectif <= 2 ? "individuelle" : effectif === 3 ? "duo" : "famille";
+export const formulePourEffectif = (effectif: number): Formule => effectif <= 2 ? "individuelle" : effectif === 3 ? "duo" : effectif === 4 ? "famille" : "famillePlus";
 export const carenceMensuelle = (f: Formule, effectif?: number) => tarifsPourEffectif(effectif ?? FORMULES[f].personnes).mensuel;
 const JOUR = 86400000;
 export const moisEntre = (a: Date, b: Date) => Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0));
