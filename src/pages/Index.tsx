@@ -90,11 +90,11 @@ export default function Index() {
 
       <section className="relative z-10 -mt-8">
         <div className="container">
-          <div className="grid overflow-hidden rounded-2xl border bg-white shadow-xl sm:grid-cols-2">
+          <div className="grid overflow-hidden rounded-2xl border bg-white shadow-xl grid-cols-2 sm:grid-cols-4">
             {Object.entries(FORMULES).map(([key, formule]) => (
-              <div key={key} className="flex items-center justify-between gap-2 p-4 sm:gap-4 sm:p-7">
-                <div><p className="text-xs font-bold uppercase tracking-[.14em] text-orange-600">Formule {formule.label}</p><p className="mt-1 text-sm text-slate-500">Droit d’adhésion</p></div>
-                <p className="shrink-0 whitespace-nowrap font-display text-lg font-extrabold text-[#10275a] sm:text-3xl">{formatFCFA(formule.montant)}</p>
+              <div key={key} className="flex min-w-0 flex-col justify-between gap-2 border-b border-r border-slate-100 p-3 last:border-r-0 sm:border-b-0 sm:p-4 lg:p-5">
+                <div><p className="min-h-[2.5rem] text-[10px] font-extrabold uppercase leading-5 tracking-[.08em] text-orange-600 sm:text-xs">Formule {formule.label}</p><p className="mt-1 text-xs text-slate-500">Droit d’adhésion</p></div>
+                <p className="shrink-0 whitespace-nowrap font-display text-lg font-extrabold text-[#10275a] sm:text-xl lg:text-2xl">{formatFCFA(formule.montant)}</p>
               </div>
             ))}
           </div>
@@ -119,7 +119,7 @@ export default function Index() {
       <section className="bg-[#f3f6fb] py-9 md:py-12">
         <div className="container">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Nos prestations</p><h2 className="mt-3 text-3xl font-extrabold text-[#10275a] sm:text-4xl">Un cadre d’accompagnement pour les membres.</h2><p className="mt-4 leading-7 text-slate-600">Découvrez les principaux dispositifs prévus par la mutuelle et leurs conditions d’application.</p></div>
+            <div className="max-w-none"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Nos prestations</p><h2 className="mt-3 whitespace-nowrap text-3xl font-extrabold text-[#10275a] sm:text-4xl">Un cadre d’accompagnement pour les membres.</h2><p className="mt-4 leading-7 text-slate-600">Découvrez les principaux dispositifs prévus par la mutuelle et leurs conditions d’application.</p></div>
             <Link to="/services" className="inline-flex items-center gap-2 font-bold text-[#10275a] hover:text-orange-600">Toutes les prestations <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="mt-7 grid gap-4 lg:grid-cols-3">
@@ -160,7 +160,7 @@ export default function Index() {
         </div>
         <div className="max-w-xl">
           <p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">La vie de communauté</p>
-          <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#10275a] sm:text-4xl">Au-delà des prestations, cultiver les liens qui nous unissent.</h2>
+          <h2 className="mt-3 max-w-2xl text-balance text-3xl font-extrabold leading-tight text-[#10275a] sm:text-4xl">Au-delà des prestations, cultiver <span className="whitespace-nowrap">les liens</span> qui nous unissent.</h2>
           <p className="mt-5 leading-8 text-slate-600">La mutuelle encourage les moments de rencontre et de partage entre les membres et leurs proches. Ces temps de vie collective contribuent à faire grandir l’esprit de solidarité.</p>
           <div className="mt-7 space-y-4">{tempsForts.map((t) => <div key={t.titre} className="flex gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600"><t.icon className="h-5 w-5" /></span><div><p className="font-bold text-[#10275a]">{t.titre}</p><p className="mt-1 text-sm text-slate-600">{t.texte}</p></div></div>)}</div>
           <Button asChild className="mt-8 bg-[#10275a] hover:bg-[#193b7e]"><Link to="/about">En savoir plus <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
