@@ -27,6 +27,21 @@ export async function ouvrirDocument(adhesionId: string, bucket: "pieces-deces" 
   window.open(signed.url, "_blank", "noopener,noreferrer");
 }
 
+export async function chargerPhotoDecesPublique(dossierId: string): Promise<string> {
+  if (!functionUrl) throw new Error("Service photo indisponible.");
+  const { data } = await neon.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Connexion requise.");
+  const response = await fetch(functionUrl + "/storage/presign-death-photo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ dossierId }),
+  });
+  const result = await response.json() as { url?: string; error?: string };
+  if (!response.ok || !result.url) throw new Error(result.error || "Photo de l’annonce indisponible.");
+  return result.url;
+}
+
 async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: string) {
   for (let tentative = 0; tentative < 3; tentative++) {
     try {
