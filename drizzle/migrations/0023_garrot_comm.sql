@@ -10,7 +10,7 @@ SET module=EXCLUDED.module,label=EXCLUDED.label,description=EXCLUDED.description
 INSERT INTO public.app_role_permissions(role_id,permission_key)
 SELECT id,'garrot_comm.access'
 FROM public.app_roles
-WHERE role_key IN ('admin','bureau','communication','responsable_dossiers','responsable_prets','secretaire','tresorier','auditeur')
+WHERE role_key IN ('admin','bureau','communication','responsable_dossiers','responsable_prets','secretaire','tresorier','auditeur','super_admin')
 ON CONFLICT (role_id,permission_key) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.garrot_comm_can_access()
