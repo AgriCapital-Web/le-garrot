@@ -40,7 +40,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
     if (!bureau || !user || !pret || estBureau) return;
     let actif = true;
     setFermetureSession(true);
-    void neon.auth.signOut().finally(() => { if (actif) setFermetureSession(false); });
+    void neon.auth.signOut({ scope: "local" }).finally(() => { if (actif) setFermetureSession(false); });
     return () => { actif = false; };
   }, [bureau, user, estBureau, pret]);
 
