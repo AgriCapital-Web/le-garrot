@@ -23,7 +23,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Avis visiteurs", href: "/be/avis", icon: MessageSquareText, permission: "feedback.view" },
     { label: "Garrot_Comm", href: "/be/garrot-comm", icon: MessageCircle, permission: "garrot_comm.access" },
     { label: "Adhésions", href: base + "/adhesions", icon: ClipboardList, permission: "adhesions.view" },
-    { label: "Adhérents", href: base + "/adherents", icon: Users, permission: "members.view" },
+    { label: "Membres", href: base + "/adherents", icon: Users, permission: "members.view" },
     { label: "Paiements", href: base + "/paiements", icon: CreditCard, permission: "payments.view" },
     { label: "Dossiers décès", href: base + "/deces", icon: FileText, permission: "deaths.view" },
     { label: "Prêts", href: base + "/prets", icon: CreditCard, permission: "loans.view" },
