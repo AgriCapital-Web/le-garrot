@@ -119,7 +119,7 @@ export default function Index() {
       <section className="bg-[#f3f6fb] py-9 md:py-12">
         <div className="container">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div className="max-w-none"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Nos prestations</p><h2 className="mt-3 whitespace-nowrap text-3xl font-extrabold text-[#10275a] sm:text-4xl">Un cadre d’accompagnement pour les membres.</h2><p className="mt-4 leading-7 text-slate-600">Découvrez les principaux dispositifs prévus par la mutuelle et leurs conditions d’application.</p></div>
+            <div className="max-w-none"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Nos prestations</p><h2 className="mt-3 text-3xl font-extrabold text-[#10275a] sm:text-4xl lg:whitespace-nowrap">Un cadre d’accompagnement pour les membres.</h2><p className="mt-4 leading-7 text-slate-600">Découvrez les principaux dispositifs prévus par la mutuelle et leurs conditions d’application.</p></div>
             <Link to="/services" className="inline-flex items-center gap-2 font-bold text-[#10275a] hover:text-orange-600">Toutes les prestations <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="mt-7 grid gap-4 lg:grid-cols-3">
