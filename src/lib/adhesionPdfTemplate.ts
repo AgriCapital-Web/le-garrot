@@ -288,8 +288,8 @@ function drawAnnexHeader(page: PDFPage, fonts: Fonts, numero: string, date: stri
   drawRectTop(page, 0, 0, 130, 10, ORANGE);
   drawRectTop(page, 0, PAGE_HEIGHT - 6, PAGE_WIDTH, 6, NAVY);
   drawRectTop(page, PAGE_WIDTH - 130, PAGE_HEIGHT - 6, 130, 6, ORANGE);
-  drawTextTop(page, "MUTUELLE D'ASSISTANCE LE GARROT", 38, 55, 15, fonts.bold, NAVY);
-  drawTextTop(page, "Solidarité · Prévoyance · Assistance", 38, 72, 8, fonts.light, MUTED);
+  drawTextTop(page, "MUTUELLE D'ASSISTANCE LE GARROT", 116, 55, 15, fonts.bold, NAVY);
+  drawTextTop(page, "Solidarité · Prévoyance · Assistance", 116, 72, 8, fonts.light, MUTED);
   drawTextTop(page, "ANNEXE — PERSONNES COUVERTES", PAGE_WIDTH / 2, 116, 16, fonts.bold, NAVY, "center");
   drawTextTop(page, "DOSSIER : " + clean(numero), 38, 145, 8, fonts.medium, MUTED);
   drawTextTop(page, "Éditée le " + date, PAGE_WIDTH - 38, 145, 8, fonts.light, MUTED, "right");
@@ -328,15 +328,17 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
     : data.statut === "refuse"
       ? "DOSSIER REFUSÉ"
       : data.statut === "valide"
-        ? "DOSSIER VALIDÉ — EN ATTENTE DU PAIEMENT D'ADHÉSION"
-        : "DEMANDE ENREGISTRÉE — EN ATTENTE DE VALIDATION";
+        ? "VALIDÉ — PAIEMENT D'ADHÉSION EN ATTENTE"
+        : "DEMANDE EN ATTENTE DE VALIDATION";
   const statusKind = officielle || data.statut === "valide" ? "valid" : data.statut === "refuse" ? "refused" : "pending";
 
   // Les textes fixes, les lignes, le logo, le filigrane et la géométrie proviennent du PDF officiel original.
   fitTextTop(page, numero, 419.3, 61.5, 130, fonts.bold, 13.1, 9, NAVY);
   fitTextTop(page, "Établie le " + date, 419.3, 74.5, 135, fonts.light, 7.1, 6, MUTED);
   const title = officielle ? "FICHE OFFICIELLE D'ADHÉSION" : "RÉCÉPISSÉ DE DEMANDE D'ADHÉSION";
-  fitTextTop(page, title, 297.6 - fonts.bold.widthOfTextAtSize(title, 16) / 2, 130.5, 250, fonts.bold, 16, 12, NAVY);
+  let titleSize = 16;
+  while (titleSize > 12 && fonts.bold.widthOfTextAtSize(title, titleSize) > 500) titleSize -= 0.5;
+  drawTextTop(page, title, PAGE_WIDTH / 2, 130.5, titleSize, fonts.bold, NAVY, "center");
   drawStatus(page, fonts, status, statusKind);
 
   // 1. Adhérent principal / tuteur
@@ -352,7 +354,7 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   drawValue(page, fonts, t.numeroPiece, 252.6, 326.2, 190, 11.8);
 
   // Photo : l'image de l'exemplaire est masquée, le cercle et son encadrement d'origine sont conservés.
-  page.drawCircle({ x: 511.2756, y: PAGE_HEIGHT - 240, size: 42, color: WHITE });
+  drawRectTop(page, 468.2756, 197, 86, 86, WHITE);
   if (data.photoDataUrl) {
     const circular = await imageToCircle(data.photoDataUrl);
     const image = await pdf.embedPng(dataUrlBytes(circular));
@@ -388,28 +390,30 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
 
   // Le cachet et la signature du Président présents dans le modèle ne sont visibles que sur une fiche validée.
   if (!officielle) {
-    drawRectTop(page, 310, 674, 243, 72, WHITE);
+    drawRectTop(page, 307, 672, 249, 84, WHITE);
     drawTextTop(page, "Réservé au Bureau Exécutif", 431.5, 715, 8, fonts.medium, MUTED, "center");
+    drawTextTop(page, "Signature", 319.6, 755, 6.5, fonts.light, MUTED);
+    drawTextTop(page, "Cachet de la Mutuelle", 472.7, 755, 6.5, fonts.light, MUTED);
   }
 
   // Référence et pagination du pied de page.
   drawTextTop(page, numero + " · Édité le " + date, 557.2, 802, 6.5, fonts.light, MUTED, "right");
-  drawTextTop(page, "Page 1 / " + (members.length > 4 ? 2 : 1), 557.2, 812, 6.3, fonts.light, MUTED, "right");
 
   // Les personnes supplémentaires sont placées sur une annexe afin d'éviter tout chevauchement.
-  if (members.length > 4) {
+  const annexPageCount = members.length > 4 ? Math.ceil((members.length - 4) / 20) : 0;
+  const totalPages = 1 + annexPageCount;
+  drawTextTop(page, "Page 1 / " + totalPages, 557.2, 812, 6.3, fonts.light, MUTED, "right");
+  if (annexPageCount > 0) {
     const extras = members.slice(4);
     const perPage = 20;
-    const pageCount = Math.ceil(extras.length / perPage);
     const logo = await pdf.embedPng(dataUrlBytes(GARROT_OFFICIAL_ASSETS.logo));
     for (let start = 0; start < extras.length; start += perPage) {
       const annex = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
       const pageNumber = 2 + Math.floor(start / perPage);
-      drawAnnexHeader(annex, fonts, numero, date, pageNumber, pageCount + 1);
+      drawAnnexHeader(annex, fonts, numero, date, pageNumber, totalPages);
       annex.drawImage(logo, { x: 38, y: PAGE_HEIGHT - 24.5 - 67.5, width: 66, height: 67.5 });
       drawAnnexRows(annex, fonts, extras.slice(start, start + perPage));
     }
-    drawTextTop(page, "Page 1 / " + (pageCount + 1), 557.2, 812, 6.3, fonts.light, MUTED, "right");
   }
 
   const bytes = await pdf.save();
