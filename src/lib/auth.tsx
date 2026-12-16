@@ -41,7 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
       eventReceived = true;
-      queueMicrotask(() => { if (active) void maj((session?.user as User | undefined) ?? null); });
+      const nextUser = (session?.user as User | undefined) ?? null;
+      setS((current) => ({ ...current, user: nextUser, roles: [], permissions: [], pret: false, forcePasswordChange: false }));
+      queueMicrotask(() => { if (active) void maj(nextUser); });
     });
     void neon.auth.getSession()
       .then(({ data }) => { if (!eventReceived) void maj((data.session?.user as User | undefined) ?? null); })
