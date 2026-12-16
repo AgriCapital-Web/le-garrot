@@ -2,6 +2,7 @@ name: Validate official adhesion PDF integration
 on:
   push:
     branches:
+      - main
       - pdf-template-fix
     paths:
       - "package.json"
@@ -69,6 +70,7 @@ jobs:
             git config user.email "246775369+adminagricapital@users.noreply.github.com"
             git add bun.lock
             git commit -m "Mettre à jour le verrouillage des dépendances PDF"
-            git pull --rebase origin pdf-template-fix
-            git push origin pdf-template-fix
+            branch="$GITHUB_REF_NAME"
+            git pull --rebase origin "$branch"
+            git push origin "$branch"
           fi
