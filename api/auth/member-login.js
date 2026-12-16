@@ -33,16 +33,25 @@ function setSecurityHeaders(res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
 }
-async function consommerLimite(sql, key, maximum) {
-  const [row] = await sql.unsafe(
-    "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
-    "VALUES ($1,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
-    "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
-    "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
-    "updated_at=now() RETURNING attempt_count",
-    [key],
+async function consommerLimites(sql, entries) {
+  const values = entries.map((entry, index) => `($${index * 3 + 1}, $${index * 3 + 2}, $${index * 3 + 3})`).join(", ");
+  const params = entries.flatMap((entry) => [entry.kind, entry.keyHash, entry.maximum]);
+  const rows = await sql.unsafe(
+    `WITH inputs(kind,key_hash,max_attempts) AS (VALUES ${values}),
+    upserted AS (
+      INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at)
+      SELECT key_hash,now(),1,now() FROM inputs
+      ON CONFLICT (key_hash) DO UPDATE SET
+        attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END,
+        window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END,
+        updated_at=now()
+      RETURNING key_hash,attempt_count
+    )
+    SELECT inputs.kind,upserted.attempt_count,inputs.max_attempts
+    FROM inputs JOIN upserted USING (key_hash)`,
+    params,
   );
-  return Number(row?.attempt_count || 0) <= maximum;
+  return rows.length === entries.length && rows.every((row) => Number(row.attempt_count) <= Number(row.max_attempts));
 }
 
 export default async function handler(req, res) {
@@ -70,10 +79,12 @@ export default async function handler(req, res) {
   try {
     const sql = getDatabase();
     const ip = getClientIp(req);
-    const ipAllowed = await consommerLimite(sql, hash("garrot-member-ip:" + ip), 40);
-    const pairAllowed = await consommerLimite(sql, hash("garrot-member-pair:" + numero + ":" + telephone), 5);
-    const referenceAllowed = await consommerLimite(sql, hash("garrot-member-reference:" + numero), 12);
-    if (!ipAllowed || !pairAllowed || !referenceAllowed) {
+    const limitesRespectees = await consommerLimites(sql, [
+      { kind: "ip", keyHash: hash("garrot-member-ip:" + ip), maximum: 40 },
+      { kind: "pair", keyHash: hash("garrot-member-pair:" + numero + ":" + telephone), maximum: 5 },
+      { kind: "reference", keyHash: hash("garrot-member-reference:" + numero), maximum: 12 },
+    ]);
+    if (!limitesRespectees) {
       console.warn("[GARROT_AUTH_RATE_LIMIT] member-login", { ipHash: hash(ip).slice(0, 12), referenceHash: hash(numero).slice(0, 12) });
       res.setHeader("Retry-After", "900");
       return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
