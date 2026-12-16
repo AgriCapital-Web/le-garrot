@@ -53,7 +53,7 @@ export function Garrot() {
     <>
       <button type="button" onClick={() => setOpen(!open)} aria-label={open ? "Fermer Garrot" : "Parler à Garrot"}
         aria-expanded={open}
-        className="fixed bottom-5 right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-[#173b69] px-5 font-semibold text-white shadow-lg transition hover:bg-[#102b50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6b91bd] focus-visible:ring-offset-2">
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-[#173b69] px-5 font-semibold text-white shadow-lg transition hover:bg-[#102b50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6b91bd] focus-visible:ring-offset-2 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:right-5">
         {open ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}<span className="hidden sm:inline">Garrot</span>
       </button>
       {open && (
