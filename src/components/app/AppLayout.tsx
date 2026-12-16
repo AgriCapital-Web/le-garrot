@@ -55,9 +55,9 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 
   return <div className="app-shell min-h-screen bg-slate-50 text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-[60px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
-          <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
+          <img src="/logo-le-garrot.png" alt="" className="h-10 w-10 shrink-0 bg-white object-contain" />
           <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
@@ -69,12 +69,12 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     </header>
 
     <div className="mx-auto flex max-w-[1680px]">
-      <aside className="sticky top-[68px] hidden h-[calc(100dvh-68px)] w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5 lg:flex">
+      <aside className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-[220px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-4 lg:flex">
         <p className="mb-4 truncate px-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">{nom}</p>
         <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation du Bureau Exécutif" : "Navigation membre"}>
           {visibleItems.map((item) => {
             const Icon = item.icon;
-            return <Link key={item.href} to={item.href} className={"flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors " + (actif(item.href) ? "bg-[#10275a] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-[#10275a]")}>
+            return <Link key={item.href} to={item.href} className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors " + (actif(item.href) ? "bg-[#10275a] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-[#10275a]")}>
               <Icon className="h-[18px] w-[18px] shrink-0" /><span className="min-w-0">{item.label}</span>
             </Link>;
           })}
