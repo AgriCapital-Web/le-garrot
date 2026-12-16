@@ -1,0 +1,30 @@
+name: Inspect LE GARROT PDF fonts and objects
+on:
+  push:
+    branches:
+      - pdf-template-inspection-fonts
+    paths:
+      - ".github/workflows/inspect-pdf-template-fonts.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDF inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+      - name: Inspect fonts and positioned objects
+        run: |
+          pdffonts "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          pdftohtml -xml -hidden "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template-layout.xml
+          cat /tmp/garrot-template-layout.xml
+          pdfimages -list "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+      - name: Save layout artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: garrot-pdf-template-layout
+          path: /tmp/garrot-template-layout.xml
+          retention-days: 2
