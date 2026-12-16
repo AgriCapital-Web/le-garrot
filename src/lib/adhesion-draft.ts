@@ -5,6 +5,7 @@ export type BrouillonAdhesion<Tuteur, Personne, AyantDroit> = {
   personnes: Personne[];
   ayantDroit: AyantDroit;
   sectionsOuvertes: number[];
+  signature?: string;
   savedAt: number;
 };
 const DATABASE = "le-garrot-local";
@@ -29,7 +30,7 @@ export async function chargerBrouillonAdhesion<Tuteur, Personne, AyantDroit>(): 
       const request = transaction.objectStore(STORE).get(DRAFT_KEY);
       request.onsuccess = () => {
         const record = request.result as ({ key: string } & BrouillonAdhesion<Tuteur, Personne, AyantDroit>) | undefined;
-        resolve(record ? { adhesionId: record.adhesionId, etape: record.etape, tuteur: record.tuteur, personnes: record.personnes, ayantDroit: record.ayantDroit, sectionsOuvertes: record.sectionsOuvertes ?? [1], savedAt: record.savedAt } : null);
+        resolve(record ? { adhesionId: record.adhesionId, etape: record.etape, tuteur: record.tuteur, personnes: record.personnes, ayantDroit: record.ayantDroit, sectionsOuvertes: record.sectionsOuvertes ?? [1], signature: record.signature ?? "", savedAt: record.savedAt } : null);
       };
       request.onerror = () => reject(request.error ?? new Error("Lecture du brouillon impossible."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Lecture du brouillon interrompue."));

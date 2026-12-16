@@ -5,12 +5,12 @@ import { SiteFooter } from "./SiteFooter";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { Garrot } from "./Garrot";
 
-const APP_ACCESS_PATHS = new Set(["/join", "/signup", "/login", "/be/login", "/reset"]);
+const APP_ACCESS_PATHS = new Set(["/join", "/adhesion", "/signup", "/login", "/be/login", "/reset"]);
 const AppAccessFooter = () => (
   <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-4 text-center">
     <p className="text-sm font-extrabold tracking-wide text-[#10275a]">LE GARROT 2.0</p>
     <p className="mt-1 text-xs font-medium text-slate-600">
-      Support · <a className="whitespace-nowrap hover:text-[#10275a]" href="tel:+2250502022805">(+225) 05 02 02 28 05</a>
+      Support - <a className="whitespace-nowrap hover:text-[#10275a]" href="tel:+2250502022805">(+225) 05 02 02 28 05</a>
       <span aria-hidden="true"> / </span>
       <a className="whitespace-nowrap hover:text-[#10275a]" href="tel:+2250709253090">07 09 25 30 90</a>
     </p>

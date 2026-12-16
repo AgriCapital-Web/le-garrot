@@ -202,10 +202,35 @@ function Bloc({ titre, description, children }: { titre: string; description?: s
   </section>;
 }
 
+function SignaturePad({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    const ratio = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+    canvas.height = Math.round(170 * ratio);
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.lineWidth = 2.4; context.lineCap = "round"; context.lineJoin = "round"; context.strokeStyle = "#163f78";
+    context.clearRect(0, 0, bounds.width, 170);
+    if (value) { const image = new Image(); image.onload = () => context.drawImage(image, 0, 0, bounds.width, 170); image.src = value; }
+  }, [value]);
+  return <canvas ref={canvasRef} aria-label="Zone de signature manuscrite" className="h-[170px] w-full touch-none rounded-xl border border-dashed border-slate-300 bg-white"
+    onPointerDown={(event) => { const canvas=event.currentTarget, context=canvas.getContext("2d"); if(!context)return; const bounds=canvas.getBoundingClientRect(); canvas.setPointerCapture(event.pointerId); drawing.current=true; context.beginPath(); context.moveTo(event.clientX-bounds.left,event.clientY-bounds.top); }}
+    onPointerMove={(event) => { if(!drawing.current)return; const canvas=event.currentTarget, context=canvas.getContext("2d"); if(!context)return; const bounds=canvas.getBoundingClientRect(); context.lineTo(event.clientX-bounds.left,event.clientY-bounds.top); context.stroke(); }}
+    onPointerUp={(event) => { if(!drawing.current)return; drawing.current=false; onChange(event.currentTarget.toDataURL("image/png")); }}
+    onPointerCancel={() => { drawing.current=false; }} />;
+}
+
 export default function Adhesion() {
   const { user, estBureau } = useAuth();
   const navigate = useNavigate();
   const [etape, setEtape] = useState(1);
+  const [signature, setSignature] = useState("");
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
   const [sectionsOuvertes, setSectionsOuvertes] = useState<number[]>([1]);
   useEffect(() => { document.getElementById("adhesion-workflow")?.scrollIntoView({ block: "start", behavior: "instant" }); }, [etape]);
@@ -226,8 +251,8 @@ export default function Adhesion() {
     const moteur = moteurOCR ?? (moteurOCR = creerMoteurOCR());
     void moteur.catch(() => { moteurOCR = null; });
   }, []);
-  const brouillonCourant = useRef({ adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes });
-  brouillonCourant.current = { adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes };
+  const brouillonCourant = useRef({ adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes, signature });
+  brouillonCourant.current = { adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes, signature };
   useEffect(() => {
     const sauvegarder = () => {
       if (!brouillonCharge || prepare) return;
@@ -262,7 +287,8 @@ export default function Adhesion() {
           setTuteur(brouillon.tuteur);
           setPersonnes(brouillon.personnes);
           setAyantDroit(brouillon.ayantDroit);
-          setEtape(Math.min(4, Math.max(1, brouillon.etape)));
+          setSignature(brouillon.signature ?? "");
+          setEtape(Math.min(5, Math.max(1, brouillon.etape)));
           setSectionsOuvertes(brouillon.sectionsOuvertes?.length ? brouillon.sectionsOuvertes : [1]);
           setMessage("Votre brouillon précédent a été restauré.");
           setBrouillonEtat("enregistre");
@@ -274,12 +300,12 @@ export default function Adhesion() {
   }, []);
 
   useEffect(() => {
-    const contientDonnees = Boolean(tuteur.nom || tuteur.prenoms || tuteur.adresse || tuteur.email || tuteur.whatsapp || tuteur.secondaire || tuteur.photo || tuteur.identite.numeroPiece || tuteur.identite.recto || personnes.some((p) => p.nomComplet || p.identite.numeroPiece || p.identite.recto) || ayantDroit.nomComplet || ayantDroit.adresse || ayantDroit.whatsapp || ayantDroit.secondaire);
+    const contientDonnees = Boolean(tuteur.nom || tuteur.prenoms || tuteur.adresse || tuteur.email || tuteur.whatsapp || tuteur.secondaire || tuteur.photo || tuteur.identite.numeroPiece || tuteur.identite.recto || personnes.some((p) => p.nomComplet || p.identite.numeroPiece || p.identite.recto) || ayantDroit.nomComplet || ayantDroit.adresse || ayantDroit.whatsapp || ayantDroit.secondaire || signature);
     if (!brouillonCharge || prepare || !contientDonnees) return;
     setBrouillonEtat("enregistrement");
     const timer = window.setTimeout(() => {
       void enregistrerBrouillonAdhesion({
-        adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes,
+        adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes, signature,
       }).then(() => setBrouillonEtat("enregistre"))
         .catch((error) => {
           console.warn("Enregistrement automatique du brouillon impossible :", error);
@@ -287,8 +313,17 @@ export default function Adhesion() {
         });
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [brouillonCharge, prepare, adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes]);
+  }, [brouillonCharge, prepare, adhesionId, etape, tuteur, personnes, ayantDroit, sectionsOuvertes, signature]);
 
+  const importerSignature = (file?: File) => {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setMessage("Choisissez une image PNG, JPG ou WebP pour votre signature."); return; }
+    if (file.size > 5 * 1024 * 1024) { setMessage("La signature ne doit pas dépasser 5 Mo."); return; }
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === "string") { setSignature(reader.result); setMessage(""); } };
+    reader.onerror = () => setMessage("Impossible de lire ce fichier de signature.");
+    reader.readAsDataURL(file);
+  };
   const modifierPersonne = (index: number, patch: Partial<PersonneCouverte>) => {
     setPersonnes((current) => current.map((p, i) => i === index ? { ...p, ...patch } : p));
   };
@@ -326,6 +361,7 @@ export default function Adhesion() {
       if (!ayantDroit.adresse.trim()) manquants.push("adresse de l'ayant droit");
       if (!telephoneValide(ayantDroit.whatsapp)) manquants.push("numéro WhatsApp de l'ayant droit (au moins 8 chiffres)");
     }
+    if (etapeCible === 4 && !signature) manquants.push("signature du demandeur");
     if (manquants.length) {
       setMessage("À compléter : " + manquants.join(" ; ") + ".");
       return false;
@@ -333,10 +369,10 @@ export default function Adhesion() {
     setMessage("");
     return true;
   };
-  const suivant = () => { if (validerEtape()) setEtape((n) => Math.min(4, n + 1)); };
+  const suivant = () => { if (validerEtape()) setEtape((n) => Math.min(5, n + 1)); };
   const preparerDossier = async (e: FormEvent) => {
     e.preventDefault();
-    if (envoi || ![1, 2, 3].every((numeroEtape) => validerEtape(numeroEtape))) return;
+    if (envoi || ![1, 2, 3, 4].every((numeroEtape) => validerEtape(numeroEtape))) return;
     setEnvoi(true); setMessage("");
     try {
       const idDossier = adhesionId;
@@ -362,7 +398,10 @@ export default function Adhesion() {
           adresse: premiereLettreMajuscule(ayantDroit.adresse),
         },
       };
+      const signatureBlob = await (await fetch(signature)).blob();
+      const signatureFile = new File([signatureBlob], "signature-demandeur.png", { type: signatureBlob.type || "image/png" });
       const fichiers: Array<{ file: File | null; memberIndex: number | null; type: string }> = [
+        { file: signatureFile, memberIndex: null, type: "signature_demandeur" },
         { file: photo, memberIndex: null, type: "photo_tuteur" },
         { file: identite.recto, memberIndex: null, type: "identite_tuteur_recto" },
         { file: identite.verso, memberIndex: null, type: "identite_tuteur_verso" },
@@ -404,6 +443,7 @@ export default function Adhesion() {
       setTuteur(tuteurVide);
       setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
       setAyantDroit(ayantDroitVide);
+      setSignature("");
       setEtape(1);
       setSectionsOuvertes([1]);
       setBrouillonEtat("enregistre");
@@ -413,6 +453,7 @@ export default function Adhesion() {
           const fiche = await genererFicheAdhesionPdf({
             numero, formule: FORMULES[formule].label, statut: "en_attente",
             photoDataUrl: await blobVersDataUrl(photo),
+            signatureDataUrl: signature,
             dateDemande: new Date().toLocaleDateString("fr-FR"),
             tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece, departement: payload.tuteur.departement, paysResidence: payload.tuteur.paysResidence },
             membres: payload.personnes.map((personne, index) => ({
@@ -454,8 +495,8 @@ export default function Adhesion() {
       <PageTitre titre="Demande d’adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
       <div className="container max-w-5xl py-8 sm:py-12">
         {!prepare && <p className="mb-3 text-right text-xs text-muted-foreground" role="status">{brouillonEtat === "enregistre" ? "Brouillon enregistré automatiquement sur cet appareil." : brouillonEtat === "erreur" ? "Sauvegarde locale impossible. Vérifiez le stockage de votre navigateur." : brouillonEtat === "enregistrement" ? "Enregistrement du brouillon…" : "Préparation du brouillon…"}</p>}
-        <div className="mb-6 grid grid-cols-4 gap-2" aria-label="Étapes du formulaire">
-          {["Tuteur", "Personnes", "Ayant droit", "Récapitulatif"].map((label, i) => (
+        <div className="mb-6 grid grid-cols-5 gap-2" aria-label="Étapes du formulaire">
+          {["Tuteur", "Personnes", "Ayant droit", "Signature", "Récap"].map((label, i) => (
             <div key={label} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold sm:text-sm ${etape === i + 1 ? "bg-primary text-primary-foreground" : etape > i + 1 ? "bg-accent/15 text-foreground" : "bg-muted text-muted-foreground"}`}>
               <span className="block text-[10px] opacity-70">ÉTAPE {i + 1}</span>{label}
             </div>
@@ -544,7 +585,18 @@ export default function Adhesion() {
               </div>
             </Bloc>}
 
-            {etape === 4 && <Bloc titre="Vérification du dossier" >
+            {etape === 4 && <Bloc titre="Signature du demandeur" description="Signez directement dans la zone ou ajoutez une image de votre signature depuis vos fichiers ou votre appareil photo.">
+              <div className="space-y-4">
+                <div className="rounded-xl border bg-slate-50 p-3"><p className="mb-2 text-sm font-semibold text-slate-700">Signer à l’écran</p><SignaturePad value={signature} onChange={setSignature}/><p className="mt-2 text-xs text-slate-500">Utilisez votre doigt sur téléphone ou votre souris sur ordinateur.</p></div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-sm font-semibold text-[#10275a] transition hover:border-orange-400"><span>Importer une signature</span><span className="text-xs font-normal text-slate-500">Choisir une image dans vos fichiers</span><input type="file" accept="image/png,image/jpeg,image/webp" className="block w-full text-xs text-slate-600" onChange={(event) => importerSignature(event.target.files?.[0])}/></label>
+                  <label className="flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-sm font-semibold text-[#10275a] transition hover:border-orange-400"><span>Prendre une photo</span><span className="text-xs font-normal text-slate-500">Photographier votre signature avec l’appareil</span><input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="block w-full text-xs text-slate-600" onChange={(event) => importerSignature(event.target.files?.[0])}/></label>
+                </div>
+                {signature && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3"><div><p className="text-sm font-semibold text-[#163f78]">Signature prête</p><p className="text-xs text-slate-600">Elle sera jointe au dossier et à la fiche PDF.</p></div><Button type="button" variant="outline" onClick={() => setSignature("")}>Effacer la signature</Button></div>}
+              </div>
+            </Bloc>}
+
+            {etape === 5 && <Bloc titre="Récap" >
               <div className="space-y-3 text-sm">
                 <p><b>Tuteur :</b> {tuteur.nom} {tuteur.prenoms}</p>
                 <p><b>Adresse :</b> {tuteur.adresse}</p>
@@ -571,7 +623,7 @@ export default function Adhesion() {
             </div>}
             {!prepare && <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
-              {etape < 4
+              {etape < 5
                 ? <Button type="button" onClick={suivant} className="bg-accent text-accent-foreground">Continuer</Button>
                 : <Button type="submit" disabled={envoi} className="bg-accent text-accent-foreground">{envoi ? "Transmission…" : "Transmettre la demande"}</Button>}
             </div>}
