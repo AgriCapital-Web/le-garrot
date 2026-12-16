@@ -60,9 +60,9 @@ export default function Gestion() {
         const { data: signatureDocument, error: signatureError } = await neon.from("adhesion_documents")
           .select("object_key").eq("adhesion_id", a.id).eq("document_type", "signature_demandeur").maybeSingle();
         if (signatureError) throw signatureError;
-        const signatureDataUrl = signatureDocument?.object_key
-          ? await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key))
-          : undefined;
+        // Ne jamais écraser une fiche officielle si la signature originale n'est pas archivée.
+        if (!signatureDocument?.object_key) continue;
+        const signatureDataUrl = await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key));
         const pdf = await genererFicheAdhesionPdf({
           numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl, signatureDataUrl,
           dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
