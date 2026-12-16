@@ -39,7 +39,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
   const deconnecter = async () => {
     try {
-      const { error } = await neon.auth.signOut();
+      const { error } = await neon.auth.signOut({ scope: "local" });
       if (error) throw error;
     } finally {
       // Recharge sur la page publique pour éliminer immédiatement tout état
