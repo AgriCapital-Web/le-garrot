@@ -287,6 +287,12 @@ export default function GarrotComm() {
   };
 
   const accepterAppel=async()=>{if(!incomingMeeting)return;const meeting=incomingMeeting;setIncomingMeeting(null);await rejoindre(meeting);};
+  useEffect(()=>{
+    if(!incomingMeeting)return;
+    const params=new URLSearchParams(window.location.search);
+    if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void accepterAppel();}
+    else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));refuserAppel();}
+  },[incomingMeeting?.id]);
 
   useEffect(()=>{
     if(!activeMeeting||!userId)return;
