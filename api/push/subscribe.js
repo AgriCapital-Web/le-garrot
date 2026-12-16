@@ -1,4 +1,4 @@
-import { authenticateRequest, isAllowedPushEndpoint, withDatabase } from "../_lib/push.js";
+import { authenticateRequest, isAllowedPushEndpoint, withDatabase } from "../../server/push.js";
 
 export const config = { maxDuration: 15 };
 
