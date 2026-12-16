@@ -4,7 +4,7 @@ import { MessageCircle, Send, X, LoaderCircle } from "lucide-react";
 import { CONTACTS, FORMULES, CARENCE_MOIS, PRET, formatFCFA } from "@/lib/mutuelle";
 
 type Msg = { de: "garrot" | "moi"; texte: string; lien?: { to: string; label: string } };
-const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt scolaire", "Contact"];
+const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Reconstitutions", "Assistance décès", "Prêt scolaire", "Comment adhérer ?", "Actualités", "Contact"];
 
 function reponseLocale(question: string): string | null {
   const q = question.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
