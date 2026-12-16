@@ -15,4 +15,4 @@ ALTER FUNCTION public.prochain_numero_adhesion() SET search_path TO public, pg_t
 ALTER FUNCTION public.preparer_notifications_carence() SET search_path TO public, pg_temp;
 
 COMMENT ON TABLE public.adhesion_numero_counter IS
-  'Compteur interne des références d’adhésion ; accès réservé aux fonctions SECURITY DEFINER.';
+  'Compteur interne des références d’adhésion - accès réservé aux fonctions SECURITY DEFINER.';
