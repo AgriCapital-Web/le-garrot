@@ -47,7 +47,7 @@ function VideoTile({name,stream,muted,local,hand,videoOff,onModerate}:{
   name:string;stream?:MediaStream;muted?:boolean;local?:boolean;hand?:boolean;videoOff?:boolean;onModerate?:()=>void;
 }) {
   const ref=useRef<HTMLVideoElement>(null);
-  useEffect(()=>{if(ref.current&&stream){ref.current.srcObject=stream;void ref.current.play().catch(()=>undefined);}return()=>{if(ref.current)ref.current.srcObject=null;}},[stream]);
+  useEffect(()=>{const element=ref.current;if(element&&stream){element.srcObject=stream;void element.play().catch(()=>undefined);}return()=>{if(element)element.srcObject=null;}},[stream]);
   return <div className="relative min-h-[150px] overflow-hidden rounded-2xl border border-white/10 bg-[#0b1732]">
     {stream&&!videoOff?<video ref={ref} autoPlay playsInline muted={muted} className="h-full min-h-[150px] w-full object-cover"/>:<div className="grid min-h-[150px] place-items-center text-white"><div className="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl font-bold">{name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div></div>}
     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-8 text-xs font-semibold text-white">
@@ -197,7 +197,7 @@ export default function GarrotComm() {
     if(!activeMeeting||!userId)return;
     const result=await db.from("garrot_comm_signals").insert({meeting_id:activeMeeting.id,from_user:userId,to_user:toUser,kind,payload});
     if(result.error)console.warn("Garrot_Comm signal:",result.error.message);
-  },[activeMeeting,userId,profileName]);
+  },[activeMeeting,userId]);
 
   const ensurePeer=useCallback((peerId:string)=>{
     const existing=peers.current.get(peerId);if(existing)return existing;
@@ -214,7 +214,7 @@ export default function GarrotComm() {
       void pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>db.from("garrot_comm_signals").insert({meeting_id:activeMeeting?.id,from_user:userId,to_user:peerId,kind:"offer",payload:{description:pc.localDescription?.toJSON()}})).catch(e=>console.warn(e));
     }
     return pc;
-  },[activeMeeting,userId]);
+  },[activeMeeting,userId,profileName]);
 
   const rejoindre=async(meeting:Meeting)=>{
     if(!userId||activeMeeting)return;
@@ -265,11 +265,12 @@ export default function GarrotComm() {
             peers.current.get(peerId)?.close();peers.current.delete(peerId);channels.current.delete(peerId);setRemotePeers(old=>old.filter(p=>p.userId!==peerId));
           }else if(s.kind==="moderate"){
             const action=String(s.payload.action||"");
+            const muted=s.payload.muted!==false;
             const track=action==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
-            track?.forEach(t=>t.enabled=false);
-            if(action==="audio"||action==="video")setLocked(old=>({...old,[action]:true}));
-            if(action==="audio")setMicOn(false);if(action==="video")setCameraOn(false);
-            toast.info(profileName(peerId)+" a coupé votre "+(action==="audio"?"micro":"caméra")+".");
+            track?.forEach(t=>t.enabled=!muted);
+            if(action==="audio"||action==="video")setLocked(old=>({...old,[action]:muted}));
+            if(action==="audio")setMicOn(!muted);if(action==="video")setCameraOn(!muted);
+            toast.info(profileName(peerId)+(muted?" a coupé votre ":" a réactivé votre ")+(action==="audio"?"micro":"caméra")+".");
           }else if(s.kind==="hand"){
             setHands(old=>s.payload.raised?[...new Set([...old,peerId])]:old.filter(x=>x!==peerId));
           }else if(s.kind==="reaction"){
@@ -277,7 +278,7 @@ export default function GarrotComm() {
           }else if(s.kind==="annotation"){
             const canvas=canvasRef.current;const ctx=canvas?.getContext("2d");
             const points=s.payload.points as {x:number;y:number}[]|undefined;
-            if(canvas&&ctx&&points?.length){ctx.strokeStyle=String(s.payload.color||"#f97316");ctx.lineWidth=3;ctx.beginPath();points.forEach((p,i)=>{const x=p.x*canvas.width,y=p.y*canvas.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+            if(canvas&&ctx&&points?.length){ctx.strokeStyle=String(s.payload.color||"#f97316");ctx.lineWidth=3;ctx.beginPath();points.forEach((p,i)=>{const x=p.x*canvas.width,y=p.y*canvas.height;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
           }else if(s.kind==="screen"&&s.payload.renegotiate&&userId.localeCompare(peerId)<0){
             const pc=ensurePeer(peerId);if(pc.signalingState==="stable")try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await signal("offer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn(e);}
           }
@@ -297,10 +298,10 @@ export default function GarrotComm() {
     if(kind==="audio")setMicOn(next);else setCameraOn(next);
   };
 
-  const moderer=async(peerId:string,kind:"audio"|"video")=>{
+  const moderer=async(peerId:string,kind:"audio"|"video",muted=true)=>{
     if(!activeMeeting)return;
-    await signal("moderate",{action:kind},peerId);
-    setActivity(old=>[...old.slice(-5),"Commande de coupure envoyée à "+profileName(peerId)+"."]);
+    await signal("moderate",{action:kind,muted},peerId);
+    setActivity(old=>[...old.slice(-5),(muted?"Coupure":"Réactivation")+" demandée pour "+profileName(peerId)+"."]);
   };
   const quitter=async()=>{
     if(!activeMeeting)return;
