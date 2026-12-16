@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
@@ -9,8 +9,7 @@ type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home; permission?: string };
 
 export function AppLayout({ area, children }: { area: Area; children: ReactNode }) {
-  const { user, roles, permissions } = useAuth();
-  const navigate = useNavigate();
+  const { roles, permissions } = useAuth();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const base = area === "bureau" ? "/be" : "/me";
