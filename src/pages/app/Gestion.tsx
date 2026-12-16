@@ -91,9 +91,9 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const lignesRegistreAdhesions = d.adhesions.filter((a) => [a.numero, a.nom, a.prenoms, a.telephone, a.formule, a.statut, a.validationStatut].join(" ").toLocaleLowerCase("fr").includes(rechercheRegistreAdhesions.toLocaleLowerCase("fr"))).slice(0, 200);
   const ficheMembreActive = lignesRegistreMembres.find(({ m }) => m.id === ficheRegistreMembre);
   const ficheAdhesionActive = d.adhesions.find((a) => a.id === ficheRegistreAdhesion);
-  const carte = "rounded-2xl border bg-card p-6 space-y-3";
+  const carte = "rounded-2xl border bg-card p-4 space-y-2";
   return (
-    <BureauAppLayout><div className="border-b bg-white px-6 py-4"><h1 className="text-xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-xs font-medium text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} membres · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
+    <BureauAppLayout><div className="border-b bg-white px-6 py-3"><h1 className="text-xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-xs font-medium text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} membres · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}{msg && <p role="status" className="mt-2 rounded-lg bg-secondary px-3 py-2 text-xs font-semibold">{msg}</p>}</div>
       <div className="container space-y-4 py-5">
         {can("dashboard.view") && showModule("overview") && (
         <section id="overview" className="grid gap-3 xl:h-[calc(100dvh-172px)] xl:min-h-0 xl:grid-rows-[auto_minmax(0,1fr)]">
@@ -137,10 +137,10 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         </section>
       )}
         </div>
-      <div className="container py-4 space-y-3">{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{can("members.view") && showModule("members") && (
+      <div className={activeModule === "members" ? "container py-4 space-y-3" : "hidden"}>{can("members.view") && showModule("members") && (
         <section id="recherche" className="scroll-mt-24 rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Rechercher un membre, numéro ou ID" value={rechercheMembre} onChange={(e) => setRechercheMembre(e.target.value)}/></div><Button type="button" onClick={() => setScanOpen(true)} aria-label="Scanner un membre"><ScanLine className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Scanner un membre</span></Button></div>{rechercheMembre && <div className="mt-2 divide-y rounded-lg border">{d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).filter(({m,a}) => [m.id,a.numero,m.nom,m.prenoms,a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0,8).map(({m,a})=><button type="button" key={m.id} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted" onClick={() => setMembreSelectionne(m.id)}><span className="font-semibold">{m.prenoms} {m.nom}</span><span className="text-xs text-muted-foreground">{a.numero} · {m.id.slice(0,8).toUpperCase()}</span></button>)}</div>}{(() => { const row=d.adhesions.flatMap((a) => a.membres.map((m) => ({m,a}))).find(({m})=>m.id===membreSelectionne); return row ? <article className="mt-4 rounded-xl border bg-secondary/40 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-accent">Fiche membre</p><h3 className="text-lg font-bold">{row.m.prenoms} {row.m.nom}</h3><p className="text-sm text-muted-foreground">{row.a.numero} · ID {row.m.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => window.open(`/verify/${row.m.id}`, "_blank", "noopener,noreferrer")}>Fiche publique</Button></div><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><p><b>Pièce :</b> {row.m.typePiece ?? "—"} · {row.m.numeroPiece ?? "—"}</p><p><b>Statut :</b> {row.m.statut}</p><p><b>Adhérent principal :</b> {row.a.prenoms} {row.a.nom}</p><p><b>Téléphone :</b> {row.a.telephone}</p><p><b>Adresse :</b> {row.a.adresse || row.a.commune}</p><p><b>Résidence :</b> {row.a.residenceType === "diaspora" ? row.a.paysResidence : `Côte d’Ivoire · ${row.a.departement || "—"}`}</p><p><b>Ayant droit :</b> {row.a.ayantDroitNom || "—"}</p><p><b>Contact ayant droit :</b> {row.a.ayantDroitWhatsapp || "—"}</p><p><b>Adresse ayant droit :</b> {row.a.ayantDroitAdresse || "—"}</p><p><b>Téléphone secondaire ayant droit :</b> {row.a.ayantDroitSecondaire || "—"}</p><p><b>Filiation ayant droit :</b> {row.a.ayantDroitFiliation || "—"}</p><p><b>E-mail adhérent :</b> {row.a.email || "—"}</p><p><b>Téléphone secondaire adhérent :</b> {row.a.telephoneSecondaire || "—"}</p><p><b>Pièce du tuteur :</b> {row.a.tuteurTypePiece || "—"} · {row.a.tuteurNumeroPiece || "—"}</p><p><b>Formule :</b> {row.a.formule}</p><p><b>Validation :</b> {row.a.validationStatut}</p></div>{row.a.statut === "attente_paiement" && row.m.lien !== "Tuteur" && row.m.statut === "actif" && <Button type="button" size="sm" variant="destructive" className="mt-4" disabled={!can("members.update")} onClick={() => { const raison = window.prompt("Motif du retrait (obligatoire) :"); if (!raison?.trim()) return; if (!window.confirm("Retirer cette personne du dossier ? L’historique sera conservé.")) return; void act(() => retirerMembre(row.m.id, raison.trim())); }}>Retirer du dossier</Button>}</article> : null; })()}<MemberScanner open={scanOpen} onClose={() => setScanOpen(false)} onResult={(value) => { setScanOpen(false); if (value === "CAMERA_UNAVAILABLE") { setMsg("La caméra n’est pas accessible sur cet appareil."); return; } const id=value.match(/[0-9a-f]{8}-[0-9a-f-]{27,}/i)?.[0] ?? value.trim(); setMembreSelectionne(id); const row=d.adhesions.flatMap((a)=>a.membres.map((m)=>({m}))).find(({m})=>m.id===id); if(row) setRechercheMembre([row.m.prenoms,row.m.nom].filter(Boolean).join(" ")); }}/></section>
       )}</div>
-      <div className="container pb-6">{can("adhesions.view") && showModule("adhesions") && (
+      <div className={activeModule === "adhesions" ? "container pb-4" : "hidden"}>{can("adhesions.view") && showModule("adhesions") && (
         <section id="adhesions" className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
         {d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length === 0
@@ -152,7 +152,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           </div>)}
       </section>
       )}</div>
-      <div className="container pb-6">
+      <div className={activeModule === "adhesions" || activeModule === "payments" ? "container pb-4" : "hidden"}>
         {can("adhesions.view") && showModule("adhesions") && (
         <section id="archives" className={carte}>
         <h2 className="text-lg font-bold">Demandes archivées</h2>
@@ -185,7 +185,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         </section>
       )}
       </div>
-      <div className="container grid gap-6 pb-10 lg:grid-cols-2">
+      <div className={activeModule === "notifications" || activeModule === "users" ? "container grid gap-4 pb-4 lg:grid-cols-2" : "hidden"}>
         {can("communication.view") && showModule("notifications") && (
         <section id="notifications" className="scroll-mt-24 rounded-2xl border bg-card p-6">
           <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Notifications envoyées et reçues</h2><span className="text-xs text-muted-foreground">{notifications.length} récentes</span></div>
@@ -210,7 +210,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         </section>
       )}
       </div>
-      <div className="container grid gap-6 pb-10 lg:grid-cols-2">
+      <div className={activeModule === "contributions" || activeModule === "deaths" || activeModule === "loans" ? "container grid gap-4 pb-4 lg:grid-cols-2" : "hidden"}>
         {can("contributions.manage") && showModule("contributions") && (
         <section id="relances" className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
           {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
