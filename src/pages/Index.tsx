@@ -73,10 +73,10 @@ export default function Index() {
               Une organisation de solidarité qui rassemble les membres, accompagne les familles et met en place des mécanismes d’assistance dans les moments importants de la vie.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="h-12 bg-orange-500 px-6 font-bold text-white hover:bg-orange-600">
+              <Button asChild size="lg" className="h-12 w-full min-w-0 max-w-full justify-center bg-orange-500 px-4 font-bold text-white hover:bg-orange-600 sm:w-auto sm:px-6">
                 <Link to="/join">Adhérer <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 border-white/60 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white">
+              <Button asChild size="lg" variant="outline" className="h-12 w-full min-w-0 max-w-full justify-center whitespace-normal border-white/60 bg-white/5 px-4 text-center text-white hover:bg-white/15 hover:text-white sm:w-auto sm:px-6">
                 <Link to="/about">Découvrir la mutuelle</Link>
               </Button>
             </div>
