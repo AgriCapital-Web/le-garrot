@@ -1,18 +1,150 @@
 {
-  "headers":[
-    {"source":"/(.*)","headers":[
-      {"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains; preload"},
-      {"key":"X-Content-Type-Options","value":"nosniff"},
-      {"key":"X-Frame-Options","value":"DENY"},
-      {"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},
-      {"key":"Permissions-Policy","value":"camera=(self), microphone=(), geolocation=()"},
-      {"key":"X-Permitted-Cross-Domain-Policies","value":"none"}
-    ]},
-    {"source":"/og-image-share-v4.jpg","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"},{"key":"Content-Type","value":"image/jpeg"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Robots-Tag","value":"index, follow"},{"key":"Access-Control-Allow-Origin","value":"*"}]},
-    {"source":"/logo-le-garrot.png","headers":[{"key":"Cache-Control","value":"public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"},{"key":"Content-Type","value":"image/png"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Access-Control-Allow-Origin","value":"*"}]},
-    {"source":"/","headers":[{"key":"Cache-Control","value":"public, max-age=0, must-revalidate"}]}
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=()"
+        },
+        {
+          "key": "X-Permitted-Cross-Domain-Policies",
+          "value": "none"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        }
+      ]
+    },
+    {
+      "source": "/og-image-share-v4.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Type",
+          "value": "image/jpeg"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "index, follow"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/logo-le-garrot.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
+        },
+        {
+          "key": "Content-Type",
+          "value": "image/png"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
   ],
-  "functions":{"api/share.js":{"includeFiles":"dist/index.html"}},
-  "routes":[{"src":"^/$","dest":"/api/share?path=/"},{"src":"^/robots\\.txt$","dest":"/api/robots"},{"src":"^/sitemap\\.xml$","dest":"/api/sitemap"},{"handle":"filesystem"},{"src":"^/(.*)$","dest":"/api/share?path=/$1"}],
-  "crons":[{"path":"/api/cron/carences","schedule":"0 0 * * *"}]
+  "functions": {
+    "api/share.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "routes": [
+    {
+      "src": "^/$",
+      "dest": "/api/share?path=/"
+    },
+    {
+      "src": "^/robots\\.txt$",
+      "dest": "/api/robots"
+    },
+    {
+      "src": "^/sitemap\\.xml$",
+      "dest": "/api/sitemap"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/(.*)$",
+      "dest": "/api/share?path=/$1"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/carences",
+      "schedule": "0 0 * * *"
+    }
+  ]
 }
