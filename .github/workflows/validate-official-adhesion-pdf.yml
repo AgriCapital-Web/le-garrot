@@ -7,6 +7,7 @@ on:
       - "package.json"
       - "src/lib/adhesionPdf.ts"
       - "src/lib/adhesionPdfTemplate.ts"
+      - "scripts/test-official-adhesion-pdf.ts"
       - "public/Fiche_Adhesion_Modele_Vierge.pdf"
       - "public/fonts/**"
 permissions:
@@ -22,12 +23,43 @@ jobs:
       - name: Synchronize dependencies and lockfile
         run: |
           CI=false bun install
+      - name: Generate sample PDFs from the official template
+        run: |
+          bun run scripts/test-official-adhesion-pdf.ts
+          python -m pip install --quiet pymupdf
+          python - <<'PY'
+          import pymupdf as fitz
+          for path, expected_pages in [
+              ("/tmp/garrot-pdf-pending-test.pdf", 1),
+              ("/tmp/garrot-pdf-official-test.pdf", 2),
+          ]:
+              doc = fitz.open(path)
+              assert len(doc) == expected_pages, (path, len(doc))
+              text = "\n".join(page.get_text() for page in doc)
+              assert "GAR-TEST-001" in text, path
+              assert "KOFFI" in text, path
+              assert "Personne test 6" in text or expected_pages == 1, path
+              assert "DIDO" not in text, path
+              print("PDF_CONTENT_OK", path, "pages", len(doc))
+          PY
+          pdftoppm -png -r 120 -f 1 -singlefile /tmp/garrot-pdf-pending-test.pdf /tmp/garrot-pdf-pending-preview
+          pdftoppm -png -r 120 -f 1 -singlefile /tmp/garrot-pdf-official-test.pdf /tmp/garrot-pdf-official-preview
       - name: Run lint, tests, typecheck and production build
         run: |
           bun run lint
           bun run test
           bun run typecheck
           bun run build
+      - name: Save generated PDF previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: garrot-generated-adhesion-pdf-previews
+          path: |
+            /tmp/garrot-pdf-pending-test.pdf
+            /tmp/garrot-pdf-official-test.pdf
+            /tmp/garrot-pdf-pending-preview.png
+            /tmp/garrot-pdf-official-preview.png
+          retention-days: 2
       - name: Commit the synchronized Bun lockfile
         run: |
           if ! git diff --quiet -- bun.lock; then
