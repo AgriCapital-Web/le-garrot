@@ -81,6 +81,26 @@ const handler = {
       try{return reply(request,{url:presign("pieces-adhesion",member.photo_key,"GET",180)});}
       catch{return reply(request,{error:"Photo indisponible."},503);}
     }
+    if(request.method==="POST"&&path==="/storage/presign-death-photo") {
+      const authorization=request.headers.get("authorization");
+      const body=await request.json() as {dossierId?:string};
+      if(!authorization||!body.dossierId||!/^[0-9a-f-]{36}$/i.test(body.dossierId))return reply(request,{error:"Annonce introuvable."},404);
+      const dataUrl=process.env.NEON_DATA_API_URL;
+      if(!dataUrl)return reply(request,{error:"Service photo indisponible."},503);
+      try {
+        const checked=await fetch(dataUrl.replace(/\/$/,"")+"/rpc/photo_deces_publique",{
+          method:"POST",
+          headers:{Authorization,"Content-Type":"application/json",Accept:"application/json"},
+          body:JSON.stringify({_dossier_id:body.dossierId}),
+        });
+        if(!checked.ok)return reply(request,{error:"Photo indisponible."},404);
+        const key=await checked.json() as string|null;
+        if(!key)return reply(request,{error:"Photo indisponible."},404);
+        return reply(request,{url:presign("pieces-deces",key,"GET",180)});
+      } catch {
+        return reply(request,{error:"Photo indisponible."},503);
+      }
+    }
     if((request.method==="POST"||request.method==="GET")&&path==="/cron/carence-notifications") {
       const authUrl=process.env.NEON_AUTH_URL;
       const dataUrl=process.env.NEON_DATA_API_URL;
