@@ -111,6 +111,7 @@ export default function GarrotComm() {
   const processedSignals=useRef<Set<string>>(new Set());
   const localStreamRef=useRef<MediaStream|null>(null);
   const screenStreamRef=useRef<MediaStream|null>(null);
+  const screenStreamIds=useRef<Set<string>>(new Set());
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const drawRef=useRef<{active:boolean;points:{x:number;y:number}[]}>({active:false,points:[]});
   const scrollRef=useRef<HTMLDivElement>(null);
@@ -220,7 +221,7 @@ export default function GarrotComm() {
     const stream=localStreamRef.current;
     stream?.getTracks().forEach(track=>pc.addTrack(track,stream));
     pc.onicecandidate=e=>{if(e.candidate&&activeMeeting)void db.from("garrot_comm_signals").insert({meeting_id:activeMeeting.id,from_user:userId,to_user:peerId,kind:"candidate",payload:{candidate:e.candidate.toJSON()}});};
-    pc.ontrack=e=>{const incoming=e.streams[0]??new MediaStream([e.track]);if(e.track.kind==="video"&&e.track.contentHint==="detail"){setRemoteScreens(old=>[...old.filter(p=>p.userId!==peerId),{userId:peerId,stream:incoming}]);e.track.onended=()=>setRemoteScreens(old=>old.filter(p=>p.userId!==peerId));return;}setRemotePeers(old=>{const found=old.find(p=>p.userId===peerId);if(found){if(!found.stream.getTracks().some(t=>t.id===e.track.id))found.stream.addTrack(e.track);return [...old];}return [...old,{userId:peerId,stream:incoming}];});};
+    pc.ontrack=e=>{const incoming=e.streams[0]??new MediaStream([e.track]);if(e.track.kind==="video"&&screenStreamIds.current.has(incoming.id)){setRemoteScreens(old=>[...old.filter(p=>p.userId!==peerId),{userId:peerId,stream:incoming}]);e.track.onended=()=>setRemoteScreens(old=>old.filter(p=>p.userId!==peerId));return;}setRemotePeers(old=>{const found=old.find(p=>p.userId===peerId);if(found){if(!found.stream.getTracks().some(t=>t.id===e.track.id))found.stream.addTrack(e.track);return [...old];}return [...old,{userId:peerId,stream:incoming}];});};
     pc.ondatachannel=e=>{channels.current.set(peerId,e.channel);};
     pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"||pc.connectionState==="closed"||pc.connectionState==="disconnected"){setActivity(old=>[...old.slice(-5),profileName(peerId)+" : connexion interrompue"]);}};
     if(userId.localeCompare(peerId)<0){
@@ -296,8 +297,11 @@ export default function GarrotComm() {
             const canvas=canvasRef.current;const ctx=canvas?.getContext("2d");
             const points=s.payload.points as {x:number;y:number}[]|undefined;
             if(canvas&&ctx&&points?.length){ctx.strokeStyle=String(s.payload.color||"#f97316");ctx.lineWidth=3;ctx.beginPath();points.forEach((p,i)=>{const x=p.x*canvas.width,y=p.y*canvas.height;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
-          }else if(s.kind==="screen"&&s.payload.renegotiate&&userId.localeCompare(peerId)<0){
-            const pc=ensurePeer(peerId);if(pc.signalingState==="stable")try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await signal("offer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn(e);}
+          }else if(s.kind==="screen"){
+            const streamId=String(s.payload.streamId||"");
+            if(streamId&&s.payload.sharing)screenStreamIds.current.add(streamId);
+            if(streamId&&s.payload.stopped){screenStreamIds.current.delete(streamId);setRemoteScreens(old=>old.filter(p=>p.stream.id!==streamId));}
+            if(s.payload.renegotiate&&userId.localeCompare(peerId)<0){const pc=ensurePeer(peerId);if(pc.signalingState==="stable")try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await signal("offer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn(e);}}
           }
         }
       }
@@ -338,13 +342,12 @@ export default function GarrotComm() {
       const screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
       screenStreamRef.current=screen;setScreenOn(true);
       const track=screen.getVideoTracks()[0];
-      track.contentHint="detail";
-      track.onended=()=>{setScreenOn(false);screenStreamRef.current=null;peers.current.forEach((pc,peerId)=>{const sender=pc.getSenders().find(s=>s.track?.id===track.id);if(sender)pc.removeTrack(sender);if(userId.localeCompare(peerId)<0){if(pc.signalingState==="stable")void pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>signal("offer",{description:pc.localDescription?.toJSON()},peerId)).catch(()=>undefined);}else void signal("screen",{renegotiate:true},peerId);});};
+      track.onended=()=>{setScreenOn(false);screenStreamRef.current=null;peers.current.forEach((pc,peerId)=>{const sender=pc.getSenders().find(s=>s.track?.id===track.id);if(sender)pc.removeTrack(sender);void signal("screen",{stopped:true,streamId:screen.id,renegotiate:userId.localeCompare(peerId)>0},peerId).then(()=>{if(userId.localeCompare(peerId)<0&&pc.signalingState==="stable")return pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>signal("offer",{description:pc.localDescription?.toJSON()},peerId));});});};
       peers.current.forEach((pc,peerId)=>{
         pc.addTrack(track,screen);
-        if(userId.localeCompare(peerId)<0){
-          void pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>signal("offer",{description:pc.localDescription?.toJSON()},peerId)).catch(()=>undefined);
-        }else void signal("screen",{renegotiate:true},peerId);
+        void signal("screen",{sharing:true,streamId:screen.id,renegotiate:userId.localeCompare(peerId)>0},peerId).then(()=>{
+          if(userId.localeCompare(peerId)<0&&pc.signalingState==="stable")return pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>signal("offer",{description:pc.localDescription?.toJSON()},peerId));
+        }).catch(()=>undefined);
       });
     }catch(e){toast.error(e instanceof Error?e.message:"Partage d’écran indisponible sur cet appareil.");}
   };
