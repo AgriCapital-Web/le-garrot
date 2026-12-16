@@ -37,7 +37,7 @@ function timeLabel(value:string) {
 function fileDataUrl(file:File):Promise<string> {
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Lecture du fichier impossible."));reader.readAsDataURL(file);});
 }
-async function downloadFile(file:FileRow) {
+async async function downloadFile(file:FileRow) {
   let payload=file.content_base64;
   if(!payload){
     const result=await db.from("garrot_comm_files").select("content_base64").eq("id",file.id).single();
