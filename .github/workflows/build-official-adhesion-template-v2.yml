@@ -73,21 +73,19 @@ jobs:
                       page.add_redact_annot(rect, fill=(1, 1, 1), text=None)
                       photo_rects.append(list(rect))
           page.apply_redactions(images=2, graphics=0, text=0)
-          # Le QR de démonstration est un dessin vectoriel, pas une image : on neutralise uniquement sa zone.
+          # Le QR de démonstration est un dessin vectoriel : on le couvre avant aplatissement.
           qr_rect = fitz.Rect(478, 369, 548, 446)
-          page.add_redact_annot(qr_rect, fill=(1, 1, 1), text=None)
-          page.apply_redactions(images=0, graphics=1, text=0)
           page.draw_rect(qr_rect, color=(0.88, 0.90, 0.94), fill=(1, 1, 1), width=0.6, overlay=True)
           print("PHOTO_EXAMPLE_REMOVED", photo_rects)
-          print("SAMPLE_QR_REMOVED", list(qr_rect))
+          print("SAMPLE_QR_COVERED", list(qr_rect))
           doc.set_metadata({
               "title": "Fiche officielle d'adhésion — Modèle vierge",
               "author": "Mutuelle d'Assistance Le Garrot",
               "subject": "Modèle officiel vierge destiné au remplissage numérique",
           })
-          output = "public/Fiche_Adhesion_Modele_Vierge.pdf"
-          doc.save(output, garbage=4, deflate=True)
-          clean = fitz.open(output)
+          vector_output = "/tmp/garrot-template-vector.pdf"
+          doc.save(vector_output, garbage=4, deflate=True)
+          clean = fitz.open(vector_output)
           text = clean[0].get_text()
           for forbidden in ["DIDO", "Éric", "Toroguhé", "stephdido07", "384046", "15 décembre 2026", "DOSSIER VALIDÉ"]:
               if forbidden in text:
@@ -97,6 +95,18 @@ jobs:
                   raise SystemExit("Official template label missing: " + required)
           print("REMOVED_SPANS", len(removed))
           print("TEMPLATE_TEXT_VALIDATION_OK")
+          # Aplatir le fond à 300 dpi : aucun ancien QR ou pixel de photo ne reste récupérable dans le PDF public.
+          pix = clean[0].get_pixmap(dpi=300, alpha=False)
+          flat = fitz.open()
+          flat_page = flat.new_page(width=clean[0].rect.width, height=clean[0].rect.height)
+          flat_page.insert_image(flat_page.rect, pixmap=pix)
+          flat.set_metadata({
+              "title": "Fiche officielle d'adhésion — Modèle vierge",
+              "author": "Mutuelle d'Assistance Le Garrot",
+              "subject": "Modèle officiel vierge destiné au remplissage numérique",
+          })
+          output = "public/Fiche_Adhesion_Modele_Vierge.pdf"
+          flat.save(output, garbage=4, deflate=True)
           if source == public_source:
               os.makedirs("docs/reference", exist_ok=True)
               shutil.copyfile(public_source, private_source)
