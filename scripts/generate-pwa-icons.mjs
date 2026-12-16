@@ -29,8 +29,8 @@ async function createIcon(size, output, scale) {
 }
 
 await Promise.all([
-  createIcon(192, "pwa-icon-192.png", 0.78),
-  createIcon(512, "pwa-icon-512.png", 0.78),
-  createIcon(512, "pwa-icon-maskable-512.png", 0.62),
+  createIcon(192, "pwa-icon-192.png", 0.70),
+  createIcon(512, "pwa-icon-512.png", 0.70),
+  createIcon(512, "pwa-icon-maskable-512.png", 0.56),
 ]);
 console.log("PWA PNG icons generated from the official LE GARROT logo.");
