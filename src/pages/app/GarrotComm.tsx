@@ -112,6 +112,7 @@ export default function GarrotComm() {
   const localStreamRef=useRef<MediaStream|null>(null);
   const screenStreamRef=useRef<MediaStream|null>(null);
   const screenStreamIds=useRef<Set<string>>(new Set());
+  const pendingCandidates=useRef<Map<string,RTCIceCandidateInit[]>>(new Map());
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const drawRef=useRef<{active:boolean;points:{x:number;y:number}[]}>({active:false,points:[]});
   const scrollRef=useRef<HTMLDivElement>(null);
@@ -241,6 +242,7 @@ export default function GarrotComm() {
       let media:MediaStream;
       try{media=await navigator.mediaDevices.getUserMedia({audio:true,video:meeting.media_mode!=="audio"});}
       catch{media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});setCameraOn(false);toast.info("Caméra indisponible : vous rejoignez en audio.");}
+      processedSignals.current.clear();pendingCandidates.current.clear();screenStreamIds.current.clear();
       localStreamRef.current=media;setLocalStream(media);setMicOn(true);setCameraOn(media.getVideoTracks().length>0);
       const part=await db.from("garrot_comm_participants").upsert({meeting_id:meeting.id,user_id:userId,left_at:null},{onConflict:"meeting_id,user_id"});
       if(part.error)throw part.error;
@@ -258,7 +260,7 @@ export default function GarrotComm() {
     const poll=async()=>{
       const [pr,sr]=await Promise.all([
         db.from("garrot_comm_participants").select("*").eq("meeting_id",activeMeeting.id).is("left_at",null),
-        db.from("garrot_comm_signals").select("*").eq("meeting_id",activeMeeting.id).order("created_at",{ascending:true}).limit(200),
+        db.from("garrot_comm_signals").select("*").eq("meeting_id",activeMeeting.id).order("created_at",{ascending:false}).limit(200),
       ]);
       if(!active)return;
       if(!pr.error){
@@ -266,7 +268,7 @@ export default function GarrotComm() {
         for(const p of list)if(p.user_id!==userId)ensurePeer(p.user_id);
       }
       if(!sr.error){
-        for(const s of (sr.data??[]) as Signal[]){
+        for(const s of [...((sr.data??[]) as Signal[])].reverse()){
           if(processedSignals.current.has(s.id))continue;
           processedSignals.current.add(s.id);
           if(s.to_user&&s.to_user!==userId)continue;
@@ -274,13 +276,13 @@ export default function GarrotComm() {
           const peerId=s.from_user;
           if(s.kind==="offer"){
             const pc=ensurePeer(peerId);
-            try{await pc.setRemoteDescription(new RTCSessionDescription(s.payload.description as RTCSessionDescriptionInit));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signal("answer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn("WebRTC offer",e);}
+            try{await pc.setRemoteDescription(new RTCSessionDescription(s.payload.description as RTCSessionDescriptionInit));const queued=pendingCandidates.current.get(peerId)??[];pendingCandidates.current.delete(peerId);for(const candidate of queued)await pc.addIceCandidate(new RTCIceCandidate(candidate));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signal("answer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn("WebRTC offer",e);}
           }else if(s.kind==="answer"){
-            const pc=peers.current.get(peerId);if(pc&&pc.signalingState!=="stable")try{await pc.setRemoteDescription(new RTCSessionDescription(s.payload.description as RTCSessionDescriptionInit));}catch(e){console.warn(e);}
+            const pc=peers.current.get(peerId);if(pc&&pc.signalingState!=="stable")try{await pc.setRemoteDescription(new RTCSessionDescription(s.payload.description as RTCSessionDescriptionInit));const queued=pendingCandidates.current.get(peerId)??[];pendingCandidates.current.delete(peerId);for(const candidate of queued)await pc.addIceCandidate(new RTCIceCandidate(candidate));}catch(e){console.warn(e);}
           }else if(s.kind==="candidate"){
-            const pc=ensurePeer(peerId);try{await pc.addIceCandidate(new RTCIceCandidate(s.payload.candidate as RTCIceCandidateInit));}catch{/* Candidate déjà dépassé ou négociation terminée. */}
+            const pc=ensurePeer(peerId);const candidate=s.payload.candidate as RTCIceCandidateInit;if(pc.remoteDescription)try{await pc.addIceCandidate(new RTCIceCandidate(candidate));}catch{/* Candidate dépassé ou incompatible. */}else pendingCandidates.current.set(peerId,[...(pendingCandidates.current.get(peerId)??[]),candidate]);
           }else if(s.kind==="leave"){
-            peers.current.get(peerId)?.close();peers.current.delete(peerId);channels.current.delete(peerId);setRemotePeers(old=>old.filter(p=>p.userId!==peerId));
+            peers.current.get(peerId)?.close();peers.current.delete(peerId);channels.current.delete(peerId);pendingCandidates.current.delete(peerId);setRemotePeers(old=>old.filter(p=>p.userId!==peerId));
           }else if(s.kind==="moderate"){
             const action=String(s.payload.action||"");
             const muted=s.payload.muted!==false;
@@ -328,7 +330,7 @@ export default function GarrotComm() {
     if(!activeMeeting)return;
     await signal("leave",{});
     await db.from("garrot_comm_participants").update({left_at:new Date().toISOString()}).eq("meeting_id",activeMeeting.id).eq("user_id",userId);
-    peers.current.forEach(pc=>pc.close());peers.current.clear();channels.current.clear();
+    peers.current.forEach(pc=>pc.close());peers.current.clear();channels.current.clear();pendingCandidates.current.clear();screenStreamIds.current.clear();processedSignals.current.clear();
     localStreamRef.current?.getTracks().forEach(t=>t.stop());localStreamRef.current=null;setLocalStream(null);
     screenStreamRef.current?.getTracks().forEach(t=>t.stop());screenStreamRef.current=null;
     setRemotePeers([]);setRemoteScreens([]);setParticipants([]);setActiveMeeting(null);setScreenOn(false);setRaised(false);setHands([]);setLocked({audio:false,video:false});
