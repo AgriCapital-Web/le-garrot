@@ -47,7 +47,6 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       window.location.replace(area === "bureau" ? "/be/login" : "/login");
     }
   };
-  const nom = user?.name || (area === "bureau" ? "Bureau Exécutif" : "Mon espace membre");
   const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
   const quickItems = visibleItems.slice(0, 4);
   const extraItems = visibleItems.slice(4);
