@@ -128,6 +128,7 @@ export default function GarrotComm() {
   const knownMeetings=useRef<Map<string,string>>(new Map());
   const lastMessageId=useRef<string|null>(null);
   const ringInterval=useRef<number|undefined>(undefined);
+  const handledCallLinks=useRef<Set<string>>(new Set());
 
   const loadBase=useCallback(async()=>{
     if(!userId)return;
@@ -290,9 +291,9 @@ export default function GarrotComm() {
     if(!userId||activeMeeting)return;
     const params=new URLSearchParams(window.location.search);
     const callId=params.get("answerCall");
-    if(callId){
+    if(callId&&!handledCallLinks.current.has(callId)){
       const meeting=meetings.find(m=>m.id===callId);
-      if(meeting){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void rejoindre(meeting);}
+      if(meeting){handledCallLinks.current.add(callId);params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void rejoindre(meeting);}
     }
     const declineId=params.get("declineCall");
     if(declineId){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));}
