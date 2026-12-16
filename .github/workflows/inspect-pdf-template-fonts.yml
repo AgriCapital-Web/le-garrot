@@ -17,12 +17,28 @@ jobs:
           sudo find /etc/apt/sources.list.d -type f -exec sed -i '/packages.microsoft.com/s/^/#/' {} \;
           sudo apt-get update
           sudo apt-get install -y poppler-utils
-      - name: Inspect fonts and positioned objects
+          python -m pip install --quiet pymupdf
+      - name: Inspect fonts, text spans and image rectangles
         run: |
           pdffonts "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          pdfimages -list "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          python - <<'PY'
+          import fitz, json
+          path = "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          doc = fitz.open(path)
+          page = doc[0]
+          print("PAGE", page.rect)
+          print("FONTS", json.dumps(page.get_fonts(full=True), ensure_ascii=False))
+          for block in page.get_text("dict")["blocks"]:
+              for line in block.get("lines", []):
+                  for span in line.get("spans", []):
+                      print("SPAN", json.dumps({"font":span["font"],"flags":span["flags"],"bbox":span["bbox"],"text":span["text"]},ensure_ascii=False))
+          for image in page.get_images(full=True):
+              xref = image[0]
+              print("IMAGE", json.dumps({"xref":xref,"rects":[list(r) for r in page.get_image_rects(xref, transform=False)]}))
+          PY
           pdftohtml -xml -hidden "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template-layout.xml
           cat /tmp/garrot-template-layout.xml
-          pdfimages -list "public/Fiche_Adhesion_GAR-00003 (1).pdf"
       - name: Save layout artifact
         uses: actions/upload-artifact@v4
         with:
