@@ -61,13 +61,14 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
   const deconnecter = async () => {
+    const retour = area === "bureau" ? "/be/login" : "/login";
+    const fermeture = neon.auth.signOut();
+    navigate(retour, { replace: true });
     try {
-      const { error } = await neon.auth.signOut();
-      if (error) throw error;
-    } finally {
-      // Recharge sur la page publique pour éliminer immédiatement tout état
-      // React ou cache de navigation qui pourrait conserver l'ancien espace.
-      window.location.replace(area === "bureau" ? "/be/login" : "/login");
+      const { error } = await fermeture;
+      if (error) window.location.replace(retour);
+    } catch {
+      window.location.replace(retour);
     }
   };
   const nom = user?.name || String(user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? "").trim() || (area === "bureau" ? "Bureau Exécutif" : "Mon espace membre");
