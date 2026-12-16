@@ -82,7 +82,7 @@ export default function Gestion() {
       if (actif) setMsg("Actualisation des fiches PDF impossible : " + (error instanceof Error ? error.message : "erreur inconnue"));
     });
     return () => { actif = false; };
-  }, [estBureau, d?.adhesions?.length]);
+  }, [estBureau, d]);
   useEffect(() => {
     if (!estBureau) return;
     let actif = true;
