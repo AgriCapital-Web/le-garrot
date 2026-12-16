@@ -1,3 +1,4 @@
+import type { jsPDF } from "jspdf";
 import { GARROT_OFFICIAL_ASSETS } from "@/lib/garrot-official-assets";
 
 export type FicheAdhesion = {
@@ -47,14 +48,14 @@ export function blobVersDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-function addText(pdf: any, value: string, x: number, y: number, size: number, color = COLORS.navy, font = "helvetica", style = "normal", align?: "left" | "center" | "right") {
+function addText(pdf: jsPDF, value: string, x: number, y: number, size: number, color: [number, number, number] = COLORS.navy, font = "helvetica", style = "normal", align?: "left" | "center" | "right") {
   pdf.setFont(font, style);
   pdf.setFontSize(size);
   pdf.setTextColor(...color);
   pdf.text(value, x, y, align ? { align } : undefined);
 }
 
-function fitText(pdf: any, value: unknown, x: number, y: number, width: number, size = 12, color = COLORS.blue) {
+function fitText(pdf: jsPDF, value: unknown, x: number, y: number, width: number, size = 12, color: [number, number, number] = COLORS.blue) {
   const text = clean(value);
   let fontSize = size;
   pdf.setFont("times", "italic");
@@ -67,7 +68,7 @@ function fitText(pdf: any, value: unknown, x: number, y: number, width: number, 
   pdf.text(text, x, y);
 }
 
-function drawField(pdf: any, label: string, value: unknown, x: number, labelY: number, width: number, valueSize = 12.5) {
+function drawField(pdf: jsPDF, label: string, value: unknown, x: number, labelY: number, width: number, valueSize = 12.5) {
   addText(pdf, label.toLocaleUpperCase("fr-FR"), x, labelY, 6.3, COLORS.muted, "helvetica", "bold");
   fitText(pdf, value, x + 3, labelY + 14, width - 7, valueSize);
   pdf.setDrawColor(...COLORS.line);
@@ -75,7 +76,7 @@ function drawField(pdf: any, label: string, value: unknown, x: number, labelY: n
   pdf.line(x, labelY + 17, x + width, labelY + 17);
 }
 
-function drawSection(pdf: any, number: number, label: string, y: number, lineStart: number) {
+function drawSection(pdf: jsPDF, number: number, label: string, y: number, lineStart: number) {
   pdf.setFillColor(...COLORS.navy);
   pdf.roundedRect(38, y - 12, 16, 16, 2, 2, "F");
   addText(pdf, String(number), 46, y - 1.5, 8.5, COLORS.white, "helvetica", "bold", "center");

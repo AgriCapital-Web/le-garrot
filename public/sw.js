@@ -1,7 +1,8 @@
 importScripts("https://progressier.app/i850nzwqxAQXCkTtqbYg/sw.js");
-const CACHE_NAME = "le-garrot-app-v9";
-const APP_SHELL = ["/", "/login", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/favicon.svg", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"];
+const CACHE_NAME = "le-garrot-app-v10";
+const APP_SHELL = ["/", "/login", "/join", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/favicon.svg", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"];
 self.addEventListener("install", (event) => { event.waitUntil((async () => { const cache = await caches.open(CACHE_NAME); await Promise.all(APP_SHELL.map((path) => cache.add(path).catch(() => undefined))); await self.skipWaiting(); })()); });
+self.addEventListener("message", (event) => { if (event.data?.type === "SKIP_WAITING") void self.skipWaiting(); });
 self.addEventListener("activate", (event) => { event.waitUntil((async () => { const keys = await caches.keys(); await Promise.all(keys.filter((key) => key.startsWith("le-garrot-") && key !== CACHE_NAME).map((key) => caches.delete(key))); await self.clients.claim(); })()); });
 self.addEventListener("fetch", (event) => {
   const request = event.request, url = new URL(request.url);

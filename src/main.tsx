@@ -22,12 +22,41 @@ function StartupSplash() {
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<StartupBoundary><><App /><StartupSplash /></></StartupBoundary>);
 if ("serviceWorker" in navigator) {
-  const wasControlled = Boolean(navigator.serviceWorker.controller);
-  if (wasControlled) navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload());
+  let rechargementEnCours = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (rechargementEnCours) return;
+    rechargementEnCours = true;
+    window.location.reload();
+  });
+
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).then((registration) => {
-      void registration.update();
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void registration.update(); });
+    void navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    }).then((registration) => {
+      const verifierMiseAJour = () => {
+        void registration.update().catch((error) => {
+          console.warn("[LE GARROT] Vérification de mise à jour impossible", error);
+        });
+        registration.waiting?.postMessage({ type: "SKIP_WAITING" });
+      };
+
+      registration.addEventListener("updatefound", () => {
+        const worker = registration.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed" && navigator.serviceWorker.controller) {
+            worker.postMessage({ type: "SKIP_WAITING" });
+          }
+        });
+      });
+
+      verifierMiseAJour();
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") verifierMiseAJour();
+      });
+      window.addEventListener("online", verifierMiseAJour);
+      const verificationPeriodique = window.setInterval(verifierMiseAJour, 15 * 60 * 1000);
+      window.addEventListener("pagehide", () => window.clearInterval(verificationPeriodique), { once: true });
     }).catch((error) => console.warn("[LE GARROT] Service worker indisponible", error));
   }, { once: true });
 }
