@@ -148,7 +148,7 @@ export default function GarrotComm() {
     if(res.error)throw res.error;
     const rows=(res.data??[]).reverse() as Message[];
     const newest=rows.at(-1);
-    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&typeof Notification!=="undefined"&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",vibrate:[120,70,120],tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
+    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&typeof Notification!=="undefined"&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
     if(newest)lastMessageId.current=newest.id;
     setMessages(rows);
     const ids=rows.map(x=>x.id);
@@ -286,13 +286,12 @@ export default function GarrotComm() {
     }catch(e){toast.error(e instanceof Error?e.message:"Impossible de rejoindre la réunion. Vérifiez les autorisations du navigateur.");}
   };
 
-  const accepterAppel=async()=>{if(!incomingMeeting)return;const meeting=incomingMeeting;setIncomingMeeting(null);await rejoindre(meeting);};
   useEffect(()=>{
     if(!incomingMeeting)return;
     const params=new URLSearchParams(window.location.search);
-    if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void accepterAppel();}
-    else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));refuserAppel();}
-  },[incomingMeeting,accepterAppel,refuserAppel]);
+    if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);void rejoindre(incomingMeeting);}
+    else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);}
+  },[incomingMeeting,rejoindre]);
 
   useEffect(()=>{
     if(!activeMeeting||!userId)return;
@@ -420,7 +419,7 @@ export default function GarrotComm() {
   };
 
   return <BureauAppLayout>
-    {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>void accepterAppel()} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
+    {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>{if(incomingMeeting){const m=incomingMeeting;setIncomingMeeting(null);void rejoindre(m);}}} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
     <div className="min-h-[calc(100dvh-68px)] bg-[#f4f6fa]">
       <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
