@@ -3,7 +3,7 @@ import {
   hasGarrotCommAccess,
   sendWebPush,
   withDatabase,
-} from "../_lib/push.js";
+} from "../../server/push.js";
 
 export const config = { maxDuration: 30 };
 
