@@ -14,6 +14,7 @@ import { GestionDonnees } from "@/components/app/GestionDonnees";
 import { neon } from "@/integrations/neon/client";
 
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
+type OperationAdmin = { id: string; entite: string; entite_id: string; action: string; motif: string; details: Record<string, unknown>; created_at: string };
 
 export default function Gestion() {
   const { user, estBureau, roles, permissions } = useAuth(); const q = useDataQuery(user?.id, estBureau); const raf = useRafraichir();
@@ -31,6 +32,7 @@ export default function Gestion() {
   const [rechercheMembre, setRechercheMembre] = useState("");
   const [membreSelectionne, setMembreSelectionne] = useState("");
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
+  const [operations, setOperations] = useState<OperationAdmin[]>([]);
   const [rechercheRegistreMembres, setRechercheRegistreMembres] = useState("");
   const [rechercheRegistreAdhesions, setRechercheRegistreAdhesions] = useState("");
   const [ficheRegistreMembre, setFicheRegistreMembre] = useState("");
@@ -40,12 +42,13 @@ export default function Gestion() {
     if (!estBureau) return;
     let actif = true;
     const chargerModules = async () => {
-      const notificationsResult = await neon.from("notifications")
-        .select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at")
-        .order("created_at", { ascending: false })
-        .limit(20);
+      const [notificationsResult, operationsResult] = await Promise.all([
+        neon.from("notifications").select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at").order("created_at", { ascending: false }).limit(20),
+        neon.from("journal_operations").select("id,entite,entite_id,action,motif,details,created_at").order("created_at", { ascending: false }).limit(20),
+      ]);
       if (!actif) return;
       if (!notificationsResult.error) setNotifications(notificationsResult.data ?? []);
+      if (!operationsResult.error) setOperations((operationsResult.data ?? []) as OperationAdmin[]);
     };
     void chargerModules();
     return () => { actif = false; };
@@ -108,7 +111,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
               { label: "Total encaissé", value: formatFCFA(d.paiements.reduce((n,p) => n + p.montant, 0)), href: "/be/paiements" },
               { label: "Notifications non lues", value: notifications.filter(n => !n.lu).length, href: "/be/notifications" },
             ].map((item) => <a key={item.label} href={item.href} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-orange-300 hover:shadow-sm"><p className="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">{item.label}</p><p className="mt-1 truncate text-lg font-extrabold tabular-nums text-[#10275a] sm:text-xl">{item.value}</p></a>)}
-            <div className="col-span-full flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><b className="text-[#10275a]">Journal des opérations</b><span className="text-slate-500">{d.paiements.length} opération(s) récente(s)</span></div>
+            <div className="col-span-full flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><b className="shrink-0 text-[#10275a]">Journal des opérations</b><span className="truncate text-slate-500">{operations.length} opération(s) récente(s){operations[0] ? " · " + operations[0].action + " — " + operations[0].motif : ""}</span></div>
           </div>
           <div className="grid min-h-0 gap-3 xl:grid-cols-2">
             <section className="flex min-h-[320px] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white xl:min-h-0">
