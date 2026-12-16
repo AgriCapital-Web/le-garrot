@@ -48,6 +48,8 @@ const makeData = (members: number) => ({
 try {
   const pendingBlob = await genererFicheAdhesionPdf(makeData(1), false);
   const pendingBytes = new Uint8Array(await pendingBlob.arrayBuffer());
+  assert.equal(String.fromCharCode(...pendingBytes.slice(0, 5)), "%PDF-", "Le fichier produit doit être un vrai PDF.");
+  assert.ok(pendingBytes.length > 500_000, "Le modèle graphique original doit rester intégré au PDF.");
   const pendingPdf = await PDFDocument.load(pendingBytes);
   assert.equal(pendingPdf.getPageCount(), 1, "Une fiche simple doit tenir sur une page.");
   await writeFile("/tmp/garrot-pdf-pending-test.pdf", pendingBytes);
