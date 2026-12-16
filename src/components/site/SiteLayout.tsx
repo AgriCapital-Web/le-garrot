@@ -1,16 +1,35 @@
 import type { ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { Garrot } from "./Garrot";
 
-export const SiteLayout = ({ children, chrome = true }: { children: ReactNode; chrome?: boolean }) => (
-  <div className="flex min-h-screen flex-col bg-white">
-    {chrome && <SiteHeader />}
-    <main className="min-w-0 flex-1">{children}</main>
-    {chrome && <><SiteFooter /><WhatsAppButton /><Garrot /></>}
-  </div>
+const APP_ACCESS_PATHS = new Set(["/join", "/signup", "/login", "/be/login", "/reset"]);
+const AppAccessFooter = () => (
+  <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-4 text-center">
+    <p className="text-sm font-extrabold tracking-wide text-[#10275a]">LE GARROT 2.0</p>
+    <p className="mt-1 text-xs font-medium text-slate-600">
+      Support · <a className="whitespace-nowrap hover:text-[#10275a]" href="tel:+2250502022805">(+225) 05 02 02 28 05</a>
+      <span aria-hidden="true"> / </span>
+      <a className="whitespace-nowrap hover:text-[#10275a]" href="tel:+2250709253090">07 09 25 30 90</a>
+    </p>
+  </footer>
 );
+
+export const SiteLayout = ({ children, chrome = true }: { children: ReactNode; chrome?: boolean }) => {
+  const { pathname } = useLocation();
+  const appAccess = APP_ACCESS_PATHS.has(pathname);
+  const publicChrome = chrome && !appAccess;
+  return (
+    <div className="flex min-h-screen flex-col bg-white">
+      {publicChrome && <SiteHeader />}
+      <main className="min-w-0 flex-1">{children}</main>
+      {appAccess && <AppAccessFooter />}
+      {publicChrome && <><SiteFooter /><WhatsAppButton /><Garrot /></>}
+    </div>
+  );
+};
 
 export const PageTitre = ({ titre, sous }: { titre: string; sous?: string }) => (
   <section className="relative overflow-hidden bg-[#10275a] text-white">
