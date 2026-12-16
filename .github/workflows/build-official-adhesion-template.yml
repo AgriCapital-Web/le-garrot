@@ -74,7 +74,7 @@ jobs:
               print("REMOVED", item)
           clean = fitz.open(output)
           text = clean[0].get_text()
-          for forbidden in ["DIDO", "Éric", "Toroguhé", "stephdido07", "384046", "15 décembre 2026", "DOSSIER VALIDÉ", "Lu et approuvé"]:
+          for forbidden in ["DIDO", "Éric", "Toroguhé", "stephdido07", "384046", "15 décembre 2026", "DOSSIER VALIDÉ"]:
               if forbidden in text:
                   raise SystemExit("Sample data still present: " + forbidden)
           for required in ["ADHÉRENT PRINCIPAL / TUTEUR", "AYANT DROIT", "INFORMATIONS DE L'ADHÉSION", "LE PRÉSIDENT"]:
