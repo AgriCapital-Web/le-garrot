@@ -46,7 +46,7 @@ export default function Index() {
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="h-12 bg-orange-500 px-6 font-bold text-white hover:bg-orange-600">
-                <Link to="/join">Demander une adhésion <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
+                <Link to="/join">Adhérer <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 border-white/60 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white">
                 <Link to="/about">Découvrir la mutuelle</Link>
