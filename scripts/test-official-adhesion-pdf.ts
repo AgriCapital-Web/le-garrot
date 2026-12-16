@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import { genererFicheAdhesionPdf } from "../src/lib/adhesionPdfTemplate";
+
+assert.ok(existsSync(resolve(process.cwd(), "public/Fiche_Adhesion_Modele_Vierge.pdf")), "Le modèle vierge doit être présent dans public.");
+assert.equal(existsSync(resolve(process.cwd(), "public/Fiche_Adhesion_GAR-00003 (1).pdf")), false, "L'ancien dossier rempli ne doit plus être publié.");
+assert.equal(existsSync(resolve(process.cwd(), "docs/reference/Fiche_Adhesion_GAR-00003.pdf")), false, "L'ancien dossier rempli ne doit pas rester dans le dépôt public.");
 
 const nativeFetch = globalThis.fetch;
 globalThis.fetch = async (input: RequestInfo | URL) => {
