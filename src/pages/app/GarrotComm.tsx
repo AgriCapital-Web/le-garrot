@@ -4,7 +4,7 @@ import {
   ArrowDown, CalendarClock, Check, ChevronDown, FileText, Hand, Headphones,
   ImagePlus, MessageCircle, Mic, MicOff, MonitorUp, Paperclip, Phone, Plus,
   Search, Send, Smile, Users, Video, VideoOff, X, Clock3, Shield, Pencil,
-  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles,
+  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles, Bell, BellRing,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { neon } from "@/integrations/neon/client";
 type Message = { id:string; channel_id:string; author_id:string; body:string; reply_to:string|null; created_at:string; edited_at:string|null; deleted_at:string|null };
 type FileRow = { id:string; message_id:string|null; uploaded_by:string; file_name:string; content_type:string; byte_size:number; created_at:string; content_base64?:string };
 type Reaction = { id:string; message_id:string; user_id:string; emoji:string };
-type Meeting = { id:string; title:string; agenda:string; scheduled_at:string; created_by:string; status:string; media_mode:"audio"|"video"; started_at:string|null; ended_at:string|null };
+type Meeting = { id:string; title:string; agenda:string; scheduled_at:string; created_by:string; status:string; media_mode:"audio"|"video"; created_at:string; started_at:string|null; ended_at:string|null };
 type Participant = { id:string; meeting_id:string; user_id:string; joined_at:string; left_at:string|null };
 type Signal = { id:string; meeting_id:string; from_user:string; to_user:string|null; kind:string; payload:Record<string,unknown>; created_at:string };
 type Profile = { user_id:string; username:string };
@@ -27,6 +27,12 @@ const EMOJIS = ["👍","❤️","😂","👏","🙏","🎉","👀","💡"];
 const QUICK_EMOJIS = ["😀","😂","😍","🙏","👍","🎉","❤️","🔥","👏","🤝"];
 const MAX_CALL_PEERS = 5;
 const rtcConfig: RTCConfiguration = { iceServers: [] };
+
+let garrotAudioContext:AudioContext|null=null;
+function garrotTone(frequency=880,duration=0.22){
+  try{const Ctx=window.AudioContext;if(!Ctx)return;garrotAudioContext??=new Ctx();if(garrotAudioContext.state==="suspended")void garrotAudioContext.resume();const oscillator=garrotAudioContext.createOscillator();const gain=garrotAudioContext.createGain();oscillator.type="sine";oscillator.frequency.value=frequency;gain.gain.setValueAtTime(0.0001,garrotAudioContext.currentTime);gain.gain.exponentialRampToValueAtTime(0.12,garrotAudioContext.currentTime+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,garrotAudioContext.currentTime+duration);oscillator.connect(gain);gain.connect(garrotAudioContext.destination);oscillator.start();oscillator.stop(garrotAudioContext.currentTime+duration+0.03);}catch{/* Audio bloqué avant interaction utilisateur. */}
+}
+function garrotVibrate(pattern:number|number[]){try{navigator.vibrate?.(pattern);}catch{/* API indisponible sur certains appareils. */}}
 
 function dateLabel(value:string) {
   return new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
@@ -93,6 +99,8 @@ export default function GarrotComm() {
   const [meetingDate,setMeetingDate]=useState("");
   const [meetingMode,setMeetingMode]=useState<"audio"|"video">("video");
   const [activeMeeting,setActiveMeeting]=useState<Meeting|null>(null);
+  const [incomingMeeting,setIncomingMeeting]=useState<Meeting|null>(null);
+  const [notificationsEnabled,setNotificationsEnabled]=useState(typeof Notification!=="undefined"&&Notification.permission==="granted");
   const [localStream,setLocalStream]=useState<MediaStream|null>(null);
   const [remotePeers,setRemotePeers]=useState<PeerView[]>([]);
   const [remoteScreens,setRemoteScreens]=useState<PeerView[]>([]);
@@ -117,6 +125,10 @@ export default function GarrotComm() {
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const drawRef=useRef<{active:boolean;points:{x:number;y:number}[]}>({active:false,points:[]});
   const scrollRef=useRef<HTMLDivElement>(null);
+  const knownMeetings=useRef<Map<string,string>>(new Map());
+  const lastMessageId=useRef<string|null>(null);
+  const ringInterval=useRef<number|undefined>(undefined);
+  const handledCallLinks=useRef<Set<string>>(new Set());
 
   const loadBase=useCallback(async()=>{
     if(!userId)return;
@@ -127,7 +139,7 @@ export default function GarrotComm() {
     ]);
     if(channelRes.error)throw channelRes.error;
     setChannelId(channelRes.data.id);
-    setMeetings(meetingRes.data??[]);
+    setMeetings(meetingRes.data??[]);knownMeetings.current=new Map((meetingRes.data??[]).map((m:Meeting)=>[m.id,m.status]));
     setProfiles(profileRes.data??[]);
   },[userId]);
 
@@ -136,6 +148,9 @@ export default function GarrotComm() {
     const res=await db.from("garrot_comm_messages").select("*").eq("channel_id",channelId).order("created_at",{ascending:false}).limit(100);
     if(res.error)throw res.error;
     const rows=(res.data??[]).reverse() as Message[];
+    const newest=rows.at(-1);
+    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&typeof Notification!=="undefined"&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
+    if(newest)lastMessageId.current=newest.id;
     setMessages(rows);
     const ids=rows.map(x=>x.id);
     if(ids.length){
@@ -146,16 +161,33 @@ export default function GarrotComm() {
       if(!f.error)setFiles(f.data??[]);
       if(!r.error)setReactions(r.data??[]);
     } else {setFiles([]);setReactions([]);}
-  },[channelId]);
+  },[channelId,userId,profiles]);
 
   useEffect(()=>{void loadBase().catch(e=>setError(e?.message||"Chargement de Garrot_Comm impossible."));},[loadBase]);
   useEffect(()=>{
     if(!channelId)return;
     void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
-    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(!r.error)setMeetings(r.data??[]);});},3500);
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
     return()=>window.clearInterval(timer);
-  },[channelId,loadMessages]);
+  },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
+
+  const waitingForAnswer=!!activeMeeting&&activeMeeting.created_by===userId&&participants.every(p=>p.user_id===userId);
+  useEffect(()=>{
+    const shouldRing=!!incomingMeeting||waitingForAnswer;
+    if(!shouldRing){if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);return;}
+    const pulse=()=>{garrotTone(incomingMeeting?760:620,0.34);window.setTimeout(()=>garrotTone(incomingMeeting?980:820,0.34),390);garrotVibrate([280,130,280]);};
+    pulse();ringInterval.current=window.setInterval(pulse,1900);
+    return()=>{if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);};
+  },[incomingMeeting,waitingForAnswer]);
+
+  const activerNotifications=async()=>{
+    if(!("Notification" in window)){toast.error("Les notifications ne sont pas prises en charge par ce navigateur.");return;}
+    const permission=await Notification.requestPermission();setNotificationsEnabled(permission==="granted");
+    if(permission==="granted"){garrotTone(880,0.16);garrotVibrate([80,50,80]);toast.success("Notifications autorisées sur cet appareil.");}
+    else toast.info("Autorisez les notifications dans les réglages du navigateur.");
+  };
+  const refuserAppel=()=>{setIncomingMeeting(null);garrotVibrate(0);};
 
   const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
   const visibleMessages=useMemo(()=>messages.filter(m=>!search||m.body.toLowerCase().includes(search.toLowerCase())),[messages,search]);
@@ -249,11 +281,30 @@ export default function GarrotComm() {
       if(part.error)throw part.error;
       if(meeting.status==="scheduled")await db.from("garrot_comm_meetings").update({status:"live",started_at:new Date().toISOString()}).eq("id",meeting.id);
       setActiveMeeting({...meeting,status:"live"});
-      const p=await db.from("garrot_comm_participants").select("*").eq("meeting_id",meeting.id);
+      const p=await db.from("garrot_comm_participants").select("*").eq("meeting_id",meeting.id).is("left_at",null);
       if(!p.error)setParticipants(p.data??[]);
       setTab("meetings");
     }catch(e){toast.error(e instanceof Error?e.message:"Impossible de rejoindre la réunion. Vérifiez les autorisations du navigateur.");}
   };
+
+  useEffect(()=>{
+    if(!userId||activeMeeting)return;
+    const params=new URLSearchParams(window.location.search);
+    const callId=params.get("answerCall");
+    if(callId&&!handledCallLinks.current.has(callId)){
+      const meeting=meetings.find(m=>m.id===callId);
+      if(meeting){handledCallLinks.current.add(callId);params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void rejoindre(meeting);}
+    }
+    const declineId=params.get("declineCall");
+    if(declineId){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));}
+  },[userId,activeMeeting,meetings,rejoindre]);
+
+  useEffect(()=>{
+    if(!incomingMeeting)return;
+    const params=new URLSearchParams(window.location.search);
+    if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);void rejoindre(incomingMeeting);}
+    else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);}
+  },[incomingMeeting,rejoindre]);
 
   useEffect(()=>{
     if(!activeMeeting||!userId)return;
@@ -381,11 +432,12 @@ export default function GarrotComm() {
   };
 
   return <BureauAppLayout>
+    {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>{if(incomingMeeting){const m=incomingMeeting;setIncomingMeeting(null);void rejoindre(m);}}} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
     <div className="min-h-[calc(100dvh-68px)] bg-[#f4f6fa]">
       <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15"><MessageCircle className="h-6 w-6"/></div><div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p><h1 className="text-2xl font-extrabold tracking-tight text-[#10275a]">Garrot_Comm</h1><p className="text-xs text-slate-500">Espace privé de communication · Bureau Exécutif</p></div></div>
-          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button variant="outline" onClick={()=>void activerNotifications()} className="border-orange-200 text-orange-700">{notificationsEnabled?<BellRing className="mr-2 h-4 w-4"/>:<Bell className="mr-2 h-4 w-4"/>}{notificationsEnabled?"Alertes activées":"Activer les alertes"}</Button><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
         </div>
       </div>
       <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_350px]">
@@ -440,6 +492,7 @@ export default function GarrotComm() {
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b px-4 py-3"><div><h2 className="font-bold text-[#10275a]">Réunion en direct</h2><p className="text-[11px] text-slate-400">{activeMeeting?activeMeeting.title:"Aucune réunion active"}</p></div><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(activeMeeting?"bg-emerald-100 text-emerald-700":"bg-slate-100 text-slate-500")}>{activeMeeting?"EN DIRECT":"HORS LIGNE"}</span></div>
             {activeMeeting?<div className="space-y-3 bg-[#0b1732] p-3">
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-center"><p className="text-xs font-bold text-white">{waitingForAnswer?"Appel sortant · vous appelez le Bureau Exécutif":activeMeeting.created_by===userId?"Appel lancé par vous · Bureau Exécutif":"Appel de "+profileName(activeMeeting.created_by)}</p><p className="mt-1 text-[10px] text-blue-200">{waitingForAnswer?"Sonnerie en cours · en attente de réponse":participants.length+" participant(s) connecté(s)"}</p></div>
               <div className="grid grid-cols-2 gap-2"><VideoTile name={displayName} stream={localStream??undefined} muted local videoOff={!cameraOn} hand={raised}/>{remotePeers.map(p=><VideoTile key={p.userId} name={profileName(p.userId)} stream={p.stream} videoOff={!p.stream.getVideoTracks().length} hand={hands.includes(p.userId)} onModerate={()=>void moderer(p.userId,"audio")}/>)}{screenOn&&screenStreamRef.current&&<VideoTile name="Votre écran partagé" stream={screenStreamRef.current} muted local/>}{remoteScreens.map(p=><VideoTile key={"screen-"+p.userId} name={profileName(p.userId)+" · Écran partagé"} stream={p.stream}/>) }</div>
               <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={()=>toggleTrack("audio")} className={"grid h-10 w-10 place-items-center rounded-xl "+(micOn?"bg-white/15 text-white":"bg-red-500 text-white")} title="Microphone">{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button>
