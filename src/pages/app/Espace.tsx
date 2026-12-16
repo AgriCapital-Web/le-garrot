@@ -5,14 +5,80 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MemberAppLayout } from "@/components/app/AppLayout";
 import { FORMULES, formatFCFA, carenceMensuelle, plafondPret, type Formule } from "@/lib/mutuelle";
-import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ouvrirFicheAdhesion, ErreurMetier, type TypePaiement } from "@/lib/store";
+import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerDeces, demanderPret, totalRembourse, ouvrirPiece, ErreurMetier, type TypePaiement } from "@/lib/store";
 import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
-import { chargerPhotoDecesPublique } from "@/lib/storage";
+import { chargerPhotoDecesPublique, telechargerDocument, televerserDocument } from "@/lib/storage";
 import { neon } from "@/integrations/neon/client";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
+
+function SignatureMembrePad({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const hasDrawn = useRef(false);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    const ratio = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+    canvas.height = Math.round(170 * ratio);
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.lineWidth = 2.4;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.strokeStyle = "#163f78";
+    context.clearRect(0, 0, bounds.width, 170);
+    if (value) {
+      const image = new Image();
+      image.onload = () => context.drawImage(image, 0, 0, bounds.width, 170);
+      image.src = value;
+    }
+  }, [value]);
+  return <canvas
+    ref={canvasRef}
+    aria-label="Zone de signature manuscrite"
+    className="h-[170px] w-full touch-none rounded-xl border border-dashed border-slate-300 bg-white"
+    onPointerDown={(event) => {
+      const canvas = event.currentTarget;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      const bounds = canvas.getBoundingClientRect();
+      canvas.setPointerCapture(event.pointerId);
+      drawing.current = true;
+      hasDrawn.current = false;
+      context.clearRect(0, 0, bounds.width, 170);
+      context.beginPath();
+      context.moveTo(event.clientX - bounds.left, event.clientY - bounds.top);
+    }}
+    onPointerMove={(event) => {
+      if (!drawing.current) return;
+      const canvas = event.currentTarget;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      const bounds = canvas.getBoundingClientRect();
+      context.lineTo(event.clientX - bounds.left, event.clientY - bounds.top);
+      context.stroke();
+      hasDrawn.current = true;
+    }}
+    onPointerUp={(event) => {
+      if (!drawing.current) return;
+      drawing.current = false;
+      onChange(hasDrawn.current ? event.currentTarget.toDataURL("image/png") : "");
+      hasDrawn.current = false;
+    }}
+    onPointerCancel={() => {
+      drawing.current = false;
+      hasDrawn.current = false;
+      onChange("");
+    }}
+  />;
+}
+
 export default function Espace() {
   const { user } = useAuth(); const location = useLocation(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
   const page = location.pathname.split("/").filter(Boolean).pop() || "me";
@@ -23,6 +89,20 @@ export default function Espace() {
   const [modeReconstitutions, setModeReconstitutions] = useState<"integral" | "partiel">("integral");
   const [montantReconstitutions, setMontantReconstitutions] = useState("");
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
+  const [signatureMembre, setSignatureMembre] = useState("");
+  const [signatureEnregistree, setSignatureEnregistree] = useState<boolean | null>(null);
+  const [pdfEnCours, setPdfEnCours] = useState(false);
+  useEffect(() => {
+    if (!adhesionId) { setSignatureEnregistree(null); return; }
+    let actif = true;
+    void neon.from("adhesion_documents").select("id")
+      .eq("adhesion_id", adhesionId).eq("document_type", "signature_demandeur").maybeSingle()
+      .then(({ data, error }) => {
+        if (actif) setSignatureEnregistree(!error && Boolean(data));
+      })
+      .catch(() => { if (actif) setSignatureEnregistree(false); });
+    return () => { actif = false; };
+  }, [adhesionId]);
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const dernierIdNotification = useRef<string | null>(null);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
@@ -76,6 +156,74 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const a = d.adhesions.find((x) => x.userId === user?.id);
   if (!a) return <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><h1 className="text-lg font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion n’est encore liée à ce compte.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button asChild className="bg-accent text-accent-foreground"><Link to="/signup">Activer mon espace</Link></Button><Button asChild variant="outline"><Link to="/join">Adhérer</Link></Button></div></div></MemberAppLayout>;
   const s = situationAdhesion(a, d);
+  const telechargerFicheMembre = async () => {
+    setPdfEnCours(true);
+    setMsg("");
+    try {
+      const { data: documents, error: documentsError } = await neon.from("adhesion_documents")
+        .select("document_type,object_key")
+        .eq("adhesion_id", a.id);
+      if (documentsError) throw new ErreurMetier(documentsError.message);
+      let signatureDocument = (documents ?? []).find((document) => document.document_type === "signature_demandeur");
+      if (!signatureDocument?.object_key) {
+        if (!signatureMembre) throw new ErreurMetier("Veuillez signer dans la zone prévue avant de générer votre fiche.");
+        const signatureBlob = await (await fetch(signatureMembre)).blob();
+        const signatureFile = new File([signatureBlob], "signature-demandeur.png", { type: "image/png" });
+        const objectKey = await televerserDocument(a.id, "pieces-adhesion", signatureFile);
+        const { error: signatureError } = await neon.rpc("enregistrer_signature_membre", {
+          _adhesion_id: a.id,
+          _object_key: objectKey,
+          _file_name: signatureFile.name,
+          _content_type: signatureFile.type,
+        });
+        if (signatureError) throw new ErreurMetier(signatureError.message);
+        signatureDocument = { document_type: "signature_demandeur", object_key: objectKey };
+        setSignatureEnregistree(true);
+      }
+      const photoDocument = (documents ?? []).find((document) => document.document_type === "photo_tuteur");
+      const signatureBlob = await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key);
+      const photoBlob = photoDocument?.object_key
+        ? await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key)
+        : null;
+      const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
+      const fiche = await genererFicheAdhesionPdf({
+        numero: a.numero,
+        formule: FORMULES[a.formule].label,
+        statut: a.validationStatut ?? "en_attente",
+        dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
+        photoDataUrl: photoBlob ? await blobVersDataUrl(photoBlob) : undefined,
+        signatureDataUrl: await blobVersDataUrl(signatureBlob),
+        tuteur: {
+          nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune,
+          email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire,
+          typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece,
+          departement: a.departement, paysResidence: a.paysResidence,
+        },
+        membres: a.membres.filter((m) => m.lien !== "Tuteur").map((m) => ({
+          nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "),
+          typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: "/verify/" + m.id,
+        })),
+        ayantDroit: {
+          nomComplet: a.ayantDroitNom ?? "", filiation: a.ayantDroitFiliation,
+          adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "",
+          secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail,
+        },
+      }, a.statut === "active" && a.validationStatut === "valide");
+      const url = URL.createObjectURL(fiche);
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.download = "Fiche-adhesion-" + a.numero + ".pdf";
+      document.body.appendChild(lien);
+      lien.click();
+      lien.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setMsg("Votre fiche PDF a été générée et téléchargée.");
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Impossible de générer votre fiche PDF.");
+    } finally {
+      setPdfEnCours(false);
+    }
+  };
   const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
@@ -106,10 +254,23 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
         </section>}
       </div>
       <div className="container grid gap-6 pb-10">
-        {showPage("adhesion") && <section className={carte}><h2 className="text-xl font-bold">Mon dossier d’adhésion</h2><p className="text-sm text-slate-600">Identifiant : <b>{a.numero}</b></p><p className="text-sm text-slate-600">Statut : <b>{a.statut === "active" ? "Adhésion active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</b></p><p className="text-sm text-slate-600">Personnes couvertes : <b>{a.effectifTotal ?? a.membres.length}</b>, tuteur compris.</p><p className="text-sm text-slate-600">Téléphone : <b>{a.telephone}</b></p><Button variant="outline" onClick={() => action(() => ouvrirFicheAdhesion(a.id), "Fiche officielle ouverte.")}>Télécharger ma fiche d’adhésion PDF</Button>{a.statut === "attente_paiement" && <Button disabled={!paiementDisponible} className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button>}</section>}
+        {showPage("adhesion") && <section className={carte}><h2 className="text-xl font-bold">Mon dossier d’adhésion</h2><p className="text-sm text-slate-600">Identifiant : <b>{a.numero}</b></p><p className="text-sm text-slate-600">Statut : <b>{a.statut === "active" ? "Adhésion active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</b></p><p className="text-sm text-slate-600">Personnes couvertes : <b>{a.effectifTotal ?? a.membres.length}</b>, tuteur compris.</p><p className="text-sm text-slate-600">Téléphone : <b>{a.telephone}</b></p><div className="space-y-3 border-t pt-4">
+            <div><h3 className="font-semibold text-[#10275a]">Fiche d’adhésion PDF</h3><p className="mt-1 text-xs text-slate-500">Votre fiche reprend les informations enregistrées et votre signature.</p></div>
+            {signatureEnregistree === false && <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-sm font-semibold text-[#10275a]">Signature du demandeur</p>
+              <SignatureMembrePad value={signatureMembre} onChange={setSignatureMembre} />
+              <p className="text-xs text-slate-500">Signez avec votre doigt sur téléphone ou avec votre souris sur ordinateur. Votre signature sera conservée dans votre dossier sécurisé.</p>
+            </div>}
+            {signatureEnregistree === null && <p className="text-xs text-slate-500">Vérification de votre signature…</p>}
+            <Button disabled={pdfEnCours || signatureEnregistree === null || (signatureEnregistree === false && !signatureMembre)} onClick={() => void telechargerFicheMembre()}>
+              {pdfEnCours ? "Préparation de la fiche…" : signatureEnregistree ? "Télécharger ma fiche PDF" : "Enregistrer ma signature et télécharger"}
+            </Button>
+          </div>{a.statut === "attente_paiement" && <Button disabled={!paiementDisponible} className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button>}</section>}
         {showPage("carences") && <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
-          <p className={s.retardCarences > 0 ? "rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700" : "text-sm text-slate-600"}>
-            {s.retardCarences > 0 ? "Carence en retard : " + formatFCFA(s.retardCarences) + ". Régularisez les échéances pour conserver vos droits." : s.sits.every((x) => x.terminees) ? "Les huit échéances de carence sont réglées." : "Une échéance de 2 000 FCFA par personne est prévue tous les 30 jours, pendant huit échéances."}
+          <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+            Solde total des carences : <b>{formatFCFA(s.carencesRestantes)}</b>.
+            {s.retardCarences > 0 ? <span className="ml-1 font-semibold text-red-700">Échéances échues : {formatFCFA(s.retardCarences)}.</span> : <span className="ml-1">Aucune échéance échue à ce jour.</span>}
+            <span className="ml-1">Une échéance de 2 000 FCFA par personne est prévue tous les 30 jours, pendant huit échéances.</span>
           </p>
           {a.membres.filter((m) => m.statut === "actif").map((m, i) => <p key={m.id}>{m.prenoms} {m.nom} : {s.sits[i].moisPayes}/8 échéances {s.sits[i].retardMois > 0 && <b className="text-destructive">· retard {formatFCFA(s.sits[i].montantRetard)}</b>}</p>)}
           <Button disabled={!paiementDisponible || a.statut !== "active" || s.sits.every((x) => x.moisPayes >= 8)} onClick={() => regler(carenceMensuelle(a.formule, a.effectifTotal), "carence")}>Payer une échéance ({formatFCFA(carenceMensuelle(a.formule, a.effectifTotal))})</Button>
@@ -152,7 +313,14 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}
         </section>}
         {showPage("overview") && <section className="space-y-5 rounded-2xl border bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#10275a]">Situation de mon adhésion</h2><p className="text-sm text-slate-500">{a.numero} · {a.statut === "active" ? "Active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</p></div><div className="rounded-xl bg-orange-50 px-4 py-3 text-right"><p className="text-[11px] font-semibold uppercase tracking-wide text-orange-800">Reste à régler</p><p className="text-xl font-extrabold tabular-nums text-[#10275a]">{formatFCFA(s.retardCarences + s.retardRecons)}</p></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#10275a]">Situation de mon adhésion</h2><p className="text-sm text-slate-500">{a.numero} · {a.statut === "active" ? "Active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</p></div><div className="rounded-xl bg-orange-50 px-4 py-3 text-right"><p className="text-[11px] font-semibold uppercase tracking-wide text-orange-800">Reste à régler</p><p className="text-xl font-extrabold tabular-nums text-[#10275a]">{formatFCFA(s.totalDu)}</p></div></div>
+          <div className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-sm sm:grid-cols-2">
+            <div className="flex justify-between gap-3"><span className="text-slate-600">Frais d’adhésion</span><b className="tabular-nums">{formatFCFA(s.adhesionRestante)}</b></div>
+            <div className="flex justify-between gap-3"><span className="text-slate-600">Carences restantes</span><b className="tabular-nums">{formatFCFA(s.carencesRestantes)}</b></div>
+            <div className="flex justify-between gap-3"><span className="text-slate-600">Reconstitutions</span><b className="tabular-nums">{formatFCFA(s.retardRecons)}</b></div>
+            <div className="flex justify-between gap-3"><span className="text-slate-600">Prêts approuvés à rembourser</span><b className="tabular-nums">{formatFCFA(s.pretsRestants)}</b></div>
+            <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 sm:col-span-2"><span className="font-bold text-[#10275a]">Dont carences déjà échues</span><b className="tabular-nums text-orange-700">{formatFCFA(s.retardCarences)}</b></div>
+          </div>
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-xl border p-4"><h3 className="text-sm font-bold">Progression des carences</h3><div className="mt-4 flex items-center gap-4"><div className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{background:`conic-gradient(#f97316 0 ${s.sits.length ? s.sits.reduce((n,x)=>n+x.moisPayes,0)/(s.sits.length*8)*100 : 0}%, #e2e8f0 0)`}}><div className="grid h-14 w-14 place-items-center rounded-full bg-white text-center"><b className="text-lg">{s.sits.length ? Math.round(s.sits.reduce((n,x)=>n+x.moisPayes,0)/(s.sits.length*8)*100) : 0}%</b></div></div><div className="text-xs text-slate-500"><p><b className="text-slate-800">{s.sits.reduce((n,x)=>n+x.moisPayes,0)}</b> échéances réglées</p><p className="mt-1">{s.sits.length*8} au total</p></div></div></div>
             <div className="rounded-xl border p-4"><h3 className="text-sm font-bold">Montants en attente</h3><div className="mt-4 space-y-4 text-xs"><div><div className="mb-1 flex justify-between"><span>Carences</span><b>{formatFCFA(s.retardCarences)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-orange-500" style={{width:`${Math.min(100,s.retardCarences/Math.max(1,s.retardCarences+s.retardRecons)*100)}%`}}/></div></div><div><div className="mb-1 flex justify-between"><span>Reconstitutions</span><b>{formatFCFA(s.retardRecons)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-[#10275a]" style={{width:`${Math.min(100,s.retardRecons/Math.max(1,s.retardCarences+s.retardRecons)*100)}%`}}/></div></div></div></div>
