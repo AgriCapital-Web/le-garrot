@@ -41,6 +41,8 @@ jobs:
               assert "Personne test 6" in text or expected_pages == 1, path
               assert "DIDO" not in text, path
               doc[0].get_pixmap(dpi=120, alpha=False).save(preview)
+              if len(doc) > 1:
+                  doc[1].get_pixmap(dpi=120, alpha=False).save("/tmp/garrot-pdf-official-annex-preview.png")
               print("PDF_CONTENT_OK", path, "pages", len(doc))
           PY
       - name: Run lint, tests, typecheck and production build
@@ -58,6 +60,7 @@ jobs:
             /tmp/garrot-pdf-official-test.pdf
             /tmp/garrot-pdf-pending-preview.png
             /tmp/garrot-pdf-official-preview.png
+            /tmp/garrot-pdf-official-annex-preview.png
           retention-days: 2
       - name: Commit the synchronized Bun lockfile
         run: |
