@@ -21,7 +21,20 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [memoriser, setMemoriser] = useState(false);
   const [switchingAccount, setSwitchingAccount] = useState(false);
+
+  useEffect(() => {
+    if (bureau) return;
+    try {
+      const stored = localStorage.getItem("garrot-member-login");
+      if (!stored) return;
+      const values = JSON.parse(stored) as { identifiant?: string; telephone?: string };
+      if (values.identifiant) setIdentifiant(values.identifiant);
+      if (values.telephone) setTelephone(values.telephone);
+      setMemoriser(Boolean(values.identifiant || values.telephone));
+    } catch { localStorage.removeItem("garrot-member-login"); }
+  }, [bureau]);
 
   useEffect(() => {
     if (!bureau || !authReady || !user || estBureau || switchingAccount) return;
@@ -56,6 +69,8 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         return;
       }
       if (!value || !telephone.trim()) throw new Error("Renseignez votre identifiant membre et l’un des numéros enregistrés.");
+      if (memoriser) localStorage.setItem("garrot-member-login", JSON.stringify({ identifiant: value, telephone: telephone.trim() }));
+      else localStorage.removeItem("garrot-member-login");
       await ouvrirAccesMembre(value, telephone);
       navigate("/me?welcome=1", { replace: true });
     } catch (error) {
@@ -110,6 +125,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                 </div>) : <div className="space-y-1.5">
                   <label htmlFor="telephone" className="text-xs font-semibold text-slate-700">Numéro de téléphone</label>
                   <Input id="telephone" type="tel" inputMode="tel" autoComplete="tel" required value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="+225 07 00 00 00 00" className="h-11" />
+                  <label className="mt-2 inline-flex items-center gap-2 text-[11px] font-medium text-slate-600"><input type="checkbox" checked={memoriser} onChange={(e) => setMemoriser(e.target.checked)} className="h-3.5 w-3.5 accent-[#10275a]"/> Mémoriser mes accès sur cet appareil</label>
                 </div>}
                 {msg && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive">{msg}</p>}
                 <Button type="submit" className="h-11 w-full bg-[#10275a] text-sm font-bold hover:bg-[#193b78]" disabled={busy || !backendConfigured}>{busy ? "Connexion en cours…" : mode === "reset" ? "Envoyer le code" : bureau ? "Accéder au Bureau Exécutif" : "Accéder à mon espace"}</Button>
