@@ -61,7 +61,7 @@ try {
   assert.ok(officialBytes.length > pendingBytes.length, "L'annexe doit être incluse dans le fichier final.");
   await writeFile("/tmp/garrot-pdf-official-test.pdf", officialBytes);
 
-  console.log("ADHESION_PDF_TEMPLATE_TEST_OK", {
+  console.log("ADHESION_PDF_TEMPLATE_TEST_OK — original background preserved", {
     pendingPages: pendingPdf.getPageCount(),
     officialPages: officialPdf.getPageCount(),
     pendingBytes: pendingBytes.length,
