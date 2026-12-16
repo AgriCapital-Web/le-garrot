@@ -87,7 +87,7 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
 export const useDataQuery = (userId?: string, estBureau = false) => useQuery({
   queryKey: ["mutuelle", userId, estBureau], enabled: Boolean(userId),
   queryFn: () => { if (!userId) throw new ErreurMetier("Session requise."); return charger(userId, estBureau); },
-  staleTime: 0, refetchInterval: 30000, refetchOnMount: "always", refetchOnWindowFocus: true, refetchOnReconnect: true,
+  staleTime: 0, retry: 3, retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000), refetchInterval: 20000, refetchIntervalInBackground: true, refetchOnMount: "always", refetchOnWindowFocus: true, refetchOnReconnect: true,
 });
 export const useData = () => useDataQuery().data ?? vide;
 export const useRafraichir = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["mutuelle"] }); };
