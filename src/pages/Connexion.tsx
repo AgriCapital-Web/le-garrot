@@ -22,8 +22,8 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   useEffect(() => {
     if (bureau && user && !estBureau) void neon.auth.signOut();
   }, [bureau, user, estBureau]);
-  if (user && bureau && !estBureau) return <SiteLayout><div className="container py-16 text-center text-sm text-slate-500">Ouverture de la connexion Bureau…</div></SiteLayout>;
-  if (user) return <Navigate to={estBureau ? "/team" : "/me"} replace />;
+  if (user && bureau && !estBureau) return <SiteLayout><div className="container py-16 text-center text-sm text-slate-500">Ouverture de la connexion au Bureau Exécutif…</div></SiteLayout>;
+  if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +61,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
     <section className="bg-[#10275a] text-white">
       <div className="container py-10 text-center sm:py-12">
         <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-300">Mutuelle d’assistance LE GARROT</p>
-        <h1 className="mx-auto mt-4 max-w-3xl text-balance text-3xl font-extrabold leading-tight sm:text-4xl">{bureau ? "Connexion membre du Bureau" : "Connexion membre"}</h1>
+        <h1 className="mx-auto mt-4 max-w-3xl text-balance text-3xl font-extrabold leading-tight sm:text-4xl">{bureau ? "Connexion au Bureau Exécutif" : "Connexion membre"}</h1>
 
       </div>
     </section>

@@ -9,5 +9,4 @@ Cette version constitue la base stable de LE GARROT. Elle reste la version de r�
 - Lecture vidéo native dans les articles.
 - Navigation propre à l'espace Actualités, sans l'en-tête ni le pied de page génériques du site.
 - Actualisation du cache PWA pour servir la version 2.0.0.
-- Les alertes locales restent disponibles lorsque l'espace membre est ouvert. La réception en arrière-plan après fermeture complète du navigateur nécessite un canal Web Push compatible ; elle n'est pas simulée par une image ou une animation.
 

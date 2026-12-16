@@ -71,9 +71,9 @@ const App = () => (
               <Route path="/join" element={<Adhesion />} />
               <Route path="/signup" element={<InscriptionMembre />} />
               <Route path="/login" element={<Connexion />} />
-              <Route path="/team/login" element={<Connexion bureau />} />
-              <Route path="/team/invitation" element={<InvitationAdmin />} />
-              <Route path="/team/invitation/:id" element={<InvitationAdmin />} />
+              <Route path="/be/login" element={<Connexion bureau />} />
+              <Route path="/be/invitation" element={<InvitationAdmin />} />
+              <Route path="/be/invitation/:id" element={<InvitationAdmin />} />
               <Route path="/accept-invitation" element={<InvitationAdmin />} />
               <Route path="/accept-invitation/:id" element={<InvitationAdmin />} />
               <Route path="/auth/accept-invitation" element={<InvitationAdmin />} />
@@ -87,18 +87,32 @@ const App = () => (
               <Route path="/me/deces" element={<Protege membre><Espace /></Protege>} />
               <Route path="/me/paiements" element={<Protege membre><Espace /></Protege>} />
               <Route path="/me/notifications" element={<Protege membre><Espace /></Protege>} />
-              <Route path="/team" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/adhesions" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/adherents" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/paiements" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/deces" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/prets" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/relances" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/notifications" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/comptes" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/team/roles" element={<Protege bureau><GestionRoles /></Protege>} />
-              <Route path="/team/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
-              <Route path="/admin" element={<LegacyRedirect to="/team" />} />
+              <Route path="/be" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/adhesions" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/adherents" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/paiements" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/deces" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/prets" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/relances" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/notifications" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/comptes" element={<Protege bureau><Gestion /></Protege>} />
+              <Route path="/be/roles" element={<Protege bureau><GestionRoles /></Protege>} />
+              <Route path="/be/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
+              <Route path="/team" element={<LegacyRedirect to="/be" />} />
+              <Route path="/team/login" element={<LegacyRedirect to="/be/login" />} />
+              <Route path="/team/invitation" element={<LegacyRedirect to="/be/invitation" />} />
+              <Route path="/team/invitation/:id" element={<LegacyRedirect to="/be/invitation" />} />
+              <Route path="/team/actualites" element={<LegacyRedirect to="/be/actualites" />} />
+              <Route path="/team/adhesions" element={<LegacyRedirect to="/be/adhesions" />} />
+              <Route path="/team/adherents" element={<LegacyRedirect to="/be/adherents" />} />
+              <Route path="/team/paiements" element={<LegacyRedirect to="/be/paiements" />} />
+              <Route path="/team/deces" element={<LegacyRedirect to="/be/deces" />} />
+              <Route path="/team/prets" element={<LegacyRedirect to="/be/prets" />} />
+              <Route path="/team/relances" element={<LegacyRedirect to="/be/relances" />} />
+              <Route path="/team/notifications" element={<LegacyRedirect to="/be/notifications" />} />
+              <Route path="/team/comptes" element={<LegacyRedirect to="/be/comptes" />} />
+              <Route path="/team/roles" element={<LegacyRedirect to="/be/roles" />} />
+              <Route path="/admin" element={<LegacyRedirect to="/be" />} />
 
               <Route path="/verify" element={<VerifyScan />} />
               <Route path="/verify/:memberId" element={<Verify />} />
@@ -112,12 +126,12 @@ const App = () => (
               <Route path="/adhesion" element={<LegacyRedirect to="/join" />} />
               <Route path="/inscription-membre" element={<LegacyRedirect to="/signup" />} />
               <Route path="/connexion" element={<LegacyRedirect to="/login" />} />
-              <Route path="/bureau/connexion" element={<LegacyRedirect to="/team/login" />} />
+              <Route path="/bureau/connexion" element={<LegacyRedirect to="/be/login" />} />
               <Route path="/reinitialiser-mot-de-passe" element={<LegacyRedirect to="/reset" />} />
               <Route path="/espace" element={<LegacyRedirect to="/me" />} />
               <Route path="/espace-membre" element={<LegacyRedirect to="/me" />} />
-              <Route path="/gestion" element={<LegacyRedirect to="/team" />} />
-              <Route path="/bureau" element={<LegacyRedirect to="/team" />} />
+              <Route path="/gestion" element={<LegacyRedirect to="/be" />} />
+              <Route path="/bureau" element={<LegacyRedirect to="/be" />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

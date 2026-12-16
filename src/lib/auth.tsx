@@ -58,10 +58,10 @@ export function Protege({ children, bureau = false, membre = false, permission }
   const loc = useLocation();
   if (!backendConfigured) return <p className="p-10 text-center text-destructive">Service d’authentification indisponible. Réessayez ultérieurement.</p>;
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
-  if (!user) return <Navigate to={(bureau ? "/team/login" : "/login") + "?suite=" + encodeURIComponent(loc.pathname)} replace />;
+  if (!user) return <Navigate to={(bureau ? "/be/login" : "/login") + "?suite=" + encodeURIComponent(loc.pathname)} replace />;
   if (forcePasswordChange && loc.pathname !== "/reset") return <Navigate to="/reset" replace />;
-  if (bureau && !estBureau) return <Navigate to="/team/login" replace />;
-  if (membre && estBureau) return <Navigate to="/team" replace />;
+  if (bureau && !estBureau) return <Navigate to="/be/login" replace />;
+  if (membre && estBureau) return <Navigate to="/be" replace />;
   if (permission && !hasPermission(permission)) return <p className="p-10 text-center text-destructive">Accès non autorisé pour votre rôle.</p>;
   return <>{children}</>;
 }

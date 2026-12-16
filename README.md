@@ -2,7 +2,7 @@
 
 Site public : (domaine configuré directement dans Vercel)
 
-Le dépôt regroupe le site public, le parcours de demande d’adhésion, l’espace adhérent et l’espace Bureau.
+Le dépôt regroupe le site public, le parcours de demande d’adhésion, l’espace adhérent et le Bureau Exécutif.
 
 ## Architecture
 - Frontend : React, TypeScript, Vite.
@@ -22,8 +22,8 @@ Le projet ne dépend d’aucun projet Supabase ni d’aucune base Supabase. Le p
 - Récépissé PDF : généré après l’enregistrement de la demande.
 - Accès adhérent : création d’un compte puis rattachement sécurisé par référence et téléphone.
 - Espace adhérent : consultation des informations et notifications qui concernent son dossier.
-- Espace Bureau : gestion des adhésions, dossiers, paiements, prêts, reconstitutions et relances selon les rôles.
-- Fiche PDF officielle : modèle avec logo, signature du président et cachet de la mutuelle, réservé à la validation du Bureau.
+- Bureau Exécutif : gestion des adhésions, dossiers, paiements, prêts, reconstitutions et relances selon les rôles.
+- Fiche PDF officielle : modèle avec logo, signature du président et cachet de la mutuelle, réservé à la validation du Bureau Exécutif.
 
 ## Règles métier
 - Adhésion : 10 000 FCFA pour une personne ; 15 000 FCFA pour deux personnes.

@@ -27,7 +27,7 @@ export default function InvitationAdmin() {
     return()=>{active=false;};
   },[invitationId]);
   const auth=neon.auth as unknown as AuthClient;
-  const terminer=async()=>{await accepterInvitationAdmin(invitationId,username.trim());await auth.signOut();navigate("/team/login?invitation=activee",{replace:true});};
+  const terminer=async()=>{await accepterInvitationAdmin(invitationId,username.trim());await auth.signOut();navigate("/be/login?invitation=activee",{replace:true});};
   const creerCompte=async(event:React.FormEvent)=>{event.preventDefault();setBusy(true);setError("");try{
     if(!invitation)throw new Error("Invitation indisponible.");if(!/^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/.test(username.trim()))throw new Error("Le nom d’utilisateur doit contenir 3 à 40 caractères : lettres, chiffres, point, tiret ou souligné.");if(password.length<10)throw new Error("Choisissez un mot de passe d’au moins 10 caractères.");if(password!==confirm)throw new Error("Les deux mots de passe ne correspondent pas.");
     if(step==="create"){const {error:e}=await auth.signUp({email:invitation.email,password,options:{data:{name:username.trim(),username:username.trim()},emailRedirectTo:window.location.href}});if(e)throw new Error(e.message);setStep("verify");return;}
@@ -38,7 +38,7 @@ export default function InvitationAdmin() {
   const connecter=async(event:React.FormEvent)=>{event.preventDefault();setBusy(true);setError("");try{if(!invitation)throw new Error("Invitation indisponible.");if(!/^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/.test(username.trim()))throw new Error("Saisissez le nom d’utilisateur associé à votre compte.");const {error:e}=await auth.signInWithPassword({email:invitation.email,password});if(e)throw new Error(e.message);await terminer();}catch(e){setError(e instanceof Error?e.message:"Connexion impossible.");}finally{setBusy(false);}};
   return <SiteLayout><section className="min-h-[calc(100vh-220px)] bg-slate-50 px-4 py-10 sm:py-14"><div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
     <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><ShieldCheck className="h-7 w-7"/></div>
-    <p className="mt-5 text-center text-xs font-bold uppercase tracking-[.16em] text-orange-600">Accès administration</p><h1 className="mt-2 text-center text-2xl font-extrabold text-[#10275a]">Activer votre compte</h1>
+    <p className="mt-5 text-center text-xs font-bold uppercase tracking-[.16em] text-orange-600">Accès au Bureau Exécutif</p><h1 className="mt-2 text-center text-2xl font-extrabold text-[#10275a]">Activer votre compte</h1>
     {invitation&&<div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm"><p className="font-semibold text-slate-800">{invitation.email}</p><p className="mt-1 text-slate-500">Rôle attribué : <b className="text-[#10275a]">{invitation.role_name}</b></p></div>}
     {error&&<p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {invitation&&step!=="existing"?<form onSubmit={creerCompte} className="mt-6 space-y-4">

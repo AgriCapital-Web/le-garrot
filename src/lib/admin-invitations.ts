@@ -31,7 +31,7 @@ export async function envoyerInvitationAdmin(email: string, roleId: string) {
   }
   const invited = await authRequest("organization/invite-member", {
     email: email.trim().toLowerCase(), role: "member", organizationId,
-    callbackURL: `${window.location.origin}/team/invitation`,
+    callbackURL: `${window.location.origin}/be/invitation`,
   });
   const invitation = (invited.invitation ?? invited) as Record<string, unknown>;
   const invitationId = String(invitation.id ?? invited.id ?? "");

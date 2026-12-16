@@ -14,10 +14,10 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const navigate = useNavigate();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const base = area === "bureau" ? "/team" : "/me";
+  const base = area === "bureau" ? "/be" : "/me";
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
-    { label: "Actualités", href: "/team/actualites", icon: Newspaper, permission: "communication.manage" },
+    { label: "Actualités", href: "/be/actualites", icon: Newspaper, permission: "communication.manage" },
     { label: "Adhésions", href: base + "/adhesions", icon: ClipboardList, permission: "adhesions.view" },
     { label: "Adhérents", href: base + "/adherents", icon: Users, permission: "members.view" },
     { label: "Paiements", href: base + "/paiements", icon: CreditCard, permission: "payments.view" },
@@ -35,7 +35,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Paiements", href: base + "/paiements", icon: CreditCard },
     { label: "Notifications", href: base + "/notifications", icon: Bell },
   ];
-  if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/team/roles", icon: ShieldCheck });
+  if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/be/roles", icon: ShieldCheck });
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
   const deconnecter = async () => {
     try {
@@ -44,10 +44,10 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     } finally {
       // Recharge sur la page publique pour éliminer immédiatement tout état
       // React ou cache de navigation qui pourrait conserver l'ancien espace.
-      window.location.replace(area === "bureau" ? "/team/login" : "/login");
+      window.location.replace(area === "bureau" ? "/be/login" : "/login");
     }
   };
-  const nom = user?.name || user?.email || (area === "bureau" ? "Équipe" : "Adhérent");
+  const nom = user?.name || user?.email || (area === "bureau" ? "Bureau Exécutif" : "Adhérent");
   const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
   const quickItems = visibleItems.slice(0, 4);
   const extraItems = visibleItems.slice(4);
@@ -57,7 +57,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
           <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Espace équipe" : "Espace membre"} · v1.0.7</span></span>
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v1.0.7</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
@@ -70,7 +70,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     <div className="mx-auto flex max-w-[1680px]">
       <aside className="sticky top-[68px] hidden h-[calc(100dvh-68px)] w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-5 lg:flex">
         <p className="mb-4 truncate px-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">{nom}</p>
-        <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation équipe" : "Navigation membre"}>
+        <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation du Bureau Exécutif" : "Navigation membre"}>
           {visibleItems.map((item) => {
             const Icon = item.icon;
             return <Link key={item.href} to={item.href} className={"flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors " + (actif(item.href) ? "bg-[#10275a] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-[#10275a]")}>

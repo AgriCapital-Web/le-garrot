@@ -128,7 +128,7 @@ export default function GestionRoles() {
       const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("supprimer_compte_bureau", { _user_id: account.user_id });
       if (e) throw e;
       await load();
-      setNotice("Compte d’équipe supprimé et accès révoqués.");
+      setNotice("Compte du Bureau Exécutif supprimé et accès révoqués.");
     } catch (e) { setError(e instanceof Error ? e.message : "Suppression impossible."); }
     finally { setBusy(false); }
   };
@@ -151,7 +151,7 @@ export default function GestionRoles() {
 
   return <BureauAppLayout>
     <div className="border-b bg-white px-5 py-6 sm:px-8">
-      <Link to="/team" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#10275a]"><ArrowLeft className="h-4 w-4"/> Retour au tableau de bord</Link>
+      <Link to="/be" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#10275a]"><ArrowLeft className="h-4 w-4"/> Retour au tableau de bord</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-[.16em] text-orange-600">Administration des accès</p><h1 className="mt-1 text-2xl font-extrabold text-[#10275a]">Rôles et permissions</h1><p className="mt-1 text-sm text-slate-500">Créez des rôles adaptés à chaque fonction et choisissez précisément les autorisations.</p></div>
         <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-2 text-xs font-semibold text-[#10275a]"><ShieldCheck className="h-4 w-4"/> Super administrateur</span>

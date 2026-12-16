@@ -18,7 +18,7 @@ type NotificationAdmin = { id: string; titre: string; message: string; type: str
 export default function Gestion() {
   const { user, estBureau, roles, permissions } = useAuth(); const q = useDataQuery(user?.id, estBureau); const raf = useRafraichir();
   const location = useLocation();
-  const routeModules: Record<string,string> = { "/team":"overview", "/team/adhesions":"adhesions", "/team/adherents":"members", "/team/paiements":"payments", "/team/deces":"deaths", "/team/prets":"loans", "/team/relances":"contributions", "/team/notifications":"notifications", "/team/comptes":"users" };
+  const routeModules: Record<string,string> = { "/be":"overview", "/be/adhesions":"adhesions", "/be/adherents":"members", "/be/paiements":"payments", "/be/deces":"deaths", "/be/prets":"loans", "/be/relances":"contributions", "/be/notifications":"notifications", "/be/comptes":"users" };
   const activeModule = routeModules[location.pathname] || "overview";
   const showModule = (module: string) => activeModule === module;
   const estSuperAdmin = roles.includes("super_admin");
@@ -47,7 +47,7 @@ export default function Gestion() {
     return () => { actif = false; };
   }, [estBureau, q.dataUpdatedAt]);
 if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargement…</p></BureauAppLayout>;
-  if (q.error || !d) return <BureauAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace Bureau</h1><p className="mt-3 text-sm text-destructive">Impossible de charger les données du bureau. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></BureauAppLayout>;
+  if (q.error || !d) return <BureauAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Bureau Exécutif</h1><p className="mt-3 text-sm text-destructive">Impossible de charger les données du bureau. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></BureauAppLayout>;
   if (modulePermission[activeModule] && !can(modulePermission[activeModule])) return <BureauAppLayout><div className="mx-auto max-w-2xl p-8"><h1 className="text-xl font-bold">Accès non autorisé</h1><p className="mt-2 text-sm text-slate-600">Votre rôle ne permet pas d’accéder à ce module.</p></div></BureauAppLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
@@ -80,7 +80,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{moduleTitle[activeModule] || "Espace administration"}</h1>{activeModule === "overview" && <p className="mt-1 text-sm text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
+    <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-sm text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
       <div className="container space-y-4 py-5">
         {can("dashboard.view") && showModule("overview") && (
         <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -198,7 +198,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           <h2 className="text-xl font-bold">Utilisateurs et accès</h2>
           <p className="mt-1 text-sm text-muted-foreground">Les rôles déterminent les modules visibles et les opérations autorisées pour chaque compte.</p>
           {estSuperAdmin
-            ? <a href="/team/roles" className="mt-4 inline-flex items-center rounded-lg bg-[#10275a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183a79]">Ouvrir la gestion des rôles et des accès</a>
+            ? <a href="/be/roles" className="mt-4 inline-flex items-center rounded-lg bg-[#10275a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183a79]">Ouvrir la gestion des rôles et des accès</a>
             : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
         </section>
       )}
