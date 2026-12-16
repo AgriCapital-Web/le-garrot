@@ -23,6 +23,11 @@ jobs:
       - name: Synchronize dependencies and lockfile
         run: |
           CI=false bun install
+      - name: Install PDF preview tools
+        run: |
+          sudo find /etc/apt/sources.list.d -type f -exec sed -i '/packages.microsoft.com/s/^/#/' {} \\;
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
       - name: Generate sample PDFs from the official template
         run: |
           bun run scripts/test-official-adhesion-pdf.ts
