@@ -62,10 +62,10 @@ export default function Index() {
               Une organisation de solidarité qui rassemble les membres, accompagne les familles et met en place des mécanismes d’assistance dans les moments importants de la vie.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="h-12 bg-orange-500 px-6 font-bold text-white hover:bg-orange-600">
+              <Button asChild size="lg" className="h-12 w-full min-w-0 justify-center bg-orange-500 px-4 font-bold text-white hover:bg-orange-600 sm:w-auto sm:px-6">
                 <Link to="/join">Adhérer <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 border-white/60 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white">
+              <Button asChild size="lg" variant="outline" className="h-12 w-full min-w-0 justify-center border-white/60 bg-white/5 px-4 text-white hover:bg-white/15 hover:text-white sm:w-auto sm:px-6">
                 <Link to="/about">Découvrir la mutuelle</Link>
               </Button>
             </div>
@@ -128,6 +128,30 @@ export default function Index() {
         </div>
       </section>
 
+
+      <section className="overflow-hidden border-y border-slate-200 bg-white py-10 sm:py-14">
+        <div className="container">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Écosystème</p><h2 className="mt-2 text-2xl font-extrabold text-[#10275a] sm:text-3xl">Partenaires</h2></div>
+          </div>
+          <style>{`@keyframes garrotPartnerMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.garrot-partner-track{animation:none!important}}`}</style>
+          <div className="relative overflow-hidden rounded-2xl bg-[#10275a] py-3">
+            <div className="garrot-partner-track flex w-max gap-3 motion-safe:animate-[garrotPartnerMarquee_55s_linear_infinite]">
+              {[...[
+                "/1797408175784.jpg","/1797408190436.jpg","/1797408204116.png","/1797408209930.png","/1797408214629.png",
+                "/1797408223969.png","/1797408228582.png","/1797408249772.png","/1797408275942.png","/1797408324672.png"
+              ],...[
+                "/1797408175784.jpg","/1797408190436.jpg","/1797408204116.png","/1797408209930.png","/1797408214629.png",
+                "/1797408223969.png","/1797408228582.png","/1797408249772.png","/1797408275942.png","/1797408324672.png"
+              ]].map((image,index)=><div key={image+index} className="h-28 w-48 shrink-0 overflow-hidden rounded-xl border border-white/15 sm:h-36 sm:w-64"><img src={image} alt="Illustration de la vie de la mutuelle" loading="lazy" className="h-full w-full object-cover transition duration-700 hover:scale-110"/></div>)}
+            </div>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {["MUGEFCI","CNPS","NSIA Assurances","SanlamAllianz","Orange Money","Wave","MTN MoMo","Moov Money","Établissements de santé","Services funéraires"].map((name)=><span key={name} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#10275a]">{name}</span>)}
+          </div>
+        </div>
+      </section>
+
       <section id="communaute" className="container grid items-center gap-8 py-9 md:py-12 lg:grid-cols-[.95fr_1.05fr]">
         <div className="grid grid-cols-2 gap-3">
           <img src="/1797408209930.png" alt="Des membres échangent autour d’un moment familial" className="mt-10 h-64 w-full rounded-2xl object-cover" loading="lazy" />
@@ -148,7 +172,7 @@ export default function Index() {
 
       <section className="bg-[#10275a] py-9 text-white">
         <div className="container grid items-center gap-10 lg:grid-cols-[1fr_420px]">
-          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. La Mutuelle examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/join">Adhérer <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/contact">Contacter la Mutuelle</Link></Button></div></div>
+          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">Rejoindre LE GARROT</p><h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">Construisons ensemble une solidarité durable.</h2><p className="mt-5 leading-8 text-white/75">Prenez connaissance des conditions et préparez votre demande d’adhésion en ligne. La Mutuelle examinera votre dossier et vous accompagnera dans les prochaines étapes.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="w-full justify-center bg-orange-500 text-white hover:bg-orange-600 sm:w-auto"><Link to="/join">Adhérer <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild size="lg" variant="outline" className="w-full justify-center border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white sm:w-auto"><Link to="/contact">Contacter la Mutuelle</Link></Button></div></div>
           <img src="/1797408275942.png" alt="Une personne prépare son dossier d’adhésion" className="h-72 w-full rounded-2xl object-cover shadow-2xl" loading="lazy" />
         </div>
       </section>

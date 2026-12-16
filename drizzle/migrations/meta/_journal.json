@@ -36,6 +36,13 @@
       "when": 1797420000000,
       "tag": "0023_garrot_comm",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797442200000,
+      "tag": "0024_deces_photo_memorial",
+      "breakpoints": true
     }
   ]
 }

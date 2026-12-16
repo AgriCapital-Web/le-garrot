@@ -31,21 +31,22 @@ async function verifierIdentite(numero: string, telephone: string): Promise<Memb
   } finally { window.clearTimeout(timer); }
 }
 
-/** Vérifie l'identifiant et l'un des téléphones enregistrés, puis ouvre l'espace membre. */
+/** Vérifie l'identifiant et le téléphone, puis réutilise la session existante si elle appartient déjà au membre. */
 export async function ouvrirAccesMembre(numero: string, telephone: string): Promise<void> {
   const reference = numero.trim().toUpperCase();
   const phone = telephone.trim();
   const credentials = await verifierIdentite(reference, phone);
 
-  let sessionResult = await neon.auth.getSession();
-  const currentEmail = sessionResult.data.session?.user?.email?.toLowerCase();
+  const current = await neon.auth.getSession();
+  let session = current.data.session;
+  const currentEmail = session?.user?.email?.toLowerCase();
   if (currentEmail && currentEmail !== credentials.email.toLowerCase()) {
     const signedOut = await neon.auth.signOut();
     if (signedOut.error) throw new Error(messageAuth(signedOut.error, "Impossible de fermer la session précédente."));
-    sessionResult = await neon.auth.getSession();
+    session = null;
   }
 
-  if (!sessionResult.data.session) {
+  if (!session) {
     let signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
     if (signIn.error) {
       const signUp = await neon.auth.signUp({
@@ -56,18 +57,21 @@ export async function ouvrirAccesMembre(numero: string, telephone: string): Prom
       if (signUp.error) {
         signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
         if (signIn.error) throw new Error(messageAuth(signIn.error, "Connexion impossible. Vérifiez vos informations."));
-      } else if (!signUp.data.session) {
-        // Les comptes membres utilisent une adresse technique : leur identité a déjà
-        // été vérifiée par le couple identifiant + téléphone côté serveur.
-        await verifierIdentite(reference, phone);
-        signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
-        if (signIn.error) throw new Error(messageAuth(signIn.error, "Le compte membre existe mais sa session n'a pas pu être ouverte."));
+        session = signIn.data.session;
+      } else {
+        session = signUp.data.session;
+        if (!session) {
+          signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
+          if (signIn.error) throw new Error(messageAuth(signIn.error, "Le compte membre existe mais sa session n'a pas pu être ouverte."));
+          session = signIn.data.session;
+        }
       }
+    } else {
+      session = signIn.data.session;
     }
   }
 
-  const session = await neon.auth.getSession();
-  if (!session.data.session || session.data.session.user.email?.toLowerCase() !== credentials.email.toLowerCase()) {
+  if (!session || session.user.email?.toLowerCase() !== credentials.email.toLowerCase()) {
     throw new Error("Votre identité a été reconnue, mais la session sécurisée n’a pas été établie. Réessayez.");
   }
 

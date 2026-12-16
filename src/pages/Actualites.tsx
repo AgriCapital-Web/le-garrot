@@ -13,7 +13,8 @@ type Article = { media_diaporama?: { type: "image" | "video"; src: string; alt?:
 const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
-function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n"); }
+function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim(); }
+const normaliserLigne = (value?: string) => normaliserTexte(value).replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -91,7 +92,7 @@ function ArticleMediaSequence({ cover, alt, media = [] }: { cover: string | null
   const [index, setIndex] = useState(0);
   useEffect(() => {
     if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setTimeout(() => setIndex(current => (current + 1) % slides.length), index === 0 ? 5000 : 6000);
+    const timer = window.setTimeout(() => setIndex(current => (current + 1) % slides.length), 5000);
     return () => window.clearTimeout(timer);
   }, [index, slides.length]);
   if (!slides.length) return <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_70%_25%,#31558d,transparent_40%),linear-gradient(130deg,#071735,#10275a)]" />;
@@ -137,23 +138,31 @@ export default function Actualites() {
         <div className="container flex min-h-[460px] items-end pb-12 pt-20 sm:min-h-[560px] sm:pb-16"><div className="max-w-4xl">
           <Link to="/actualites" className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4"/> Toutes les actualités</Link>
           <p className="mt-10 text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">{article.categorie}</p>
-          <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[1.05] sm:text-5xl md:text-6xl">{article.titre}</h1>
-          <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{article.chapeau}</p>
+          <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[1.05] sm:text-5xl md:text-6xl">{normaliserLigne(article.titre)}</h1>
+          <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{normaliserLigne(article.chapeau)}</p>
           <div className="mt-7 flex flex-wrap gap-5 text-sm text-white/75"><span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{dateFr(article.publie_le)}</span><span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4"/>{article.temps_lecture} min de lecture</span></div>
         </div></div>
       </section>
-      {(article.media_diaporama ?? []).length > 0 && <section className="bg-[#071735] py-7 sm:py-9" aria-label="Images et vidéos de l’actualité">
+      {(article.image_couverture || (article.media_diaporama ?? []).length > 0 || (article.contenu ?? []).some((bloc) => bloc.type === "image" && bloc.src)) && <section className="bg-[#071735] py-7 sm:py-9" aria-label="Diaporama des images de l’actualité">
         <div className="container max-w-6xl">
           <p className="mb-4 text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">En images</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(article.media_diaporama ?? []).map((media, index) => <figure key={media.src + index} className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-              {media.type === "video" ? <video src={media.src} controls playsInline preload="metadata" className="h-56 w-full bg-black object-contain sm:h-64" aria-label={media.alt || "Vidéo LE GARROT"} /> : <img src={media.src} alt={media.alt || "Photographie LE GARROT"} className="h-56 w-full object-cover sm:h-64" loading="lazy" />}
-              {media.alt && <figcaption className="px-3 py-2 text-xs text-white/75">{media.alt}</figcaption>}
-            </figure>)}
+          <div className="relative isolate h-[min(62vw,620px)] min-h-[260px] overflow-hidden rounded-2xl border border-white/10 bg-[#071735] shadow-2xl">
+            <ArticleMediaSequence
+              cover={article.image_couverture}
+              alt={article.image_alt}
+              media={[
+                ...(article.media_diaporama ?? []),
+                ...(article.contenu ?? []).filter((bloc) => bloc.type === "image" && bloc.src).map((bloc) => ({ type: "image" as const, src: bloc.src!, alt: bloc.alt })),
+                ...(article.contenu ?? []).filter((bloc) => bloc.type === "video" && bloc.src).map((bloc) => ({ type: "video" as const, src: bloc.src!, alt: bloc.alt })),
+              ]}
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071735]/75 to-transparent px-5 pb-4 pt-12">
+              <p className="text-xs font-semibold text-white/85">Défilement automatique · une image toutes les 5 secondes</p>
+            </div>
           </div>
         </div>
       </section>}
-      <article lang="fr" className="container max-w-4xl py-8 sm:py-12">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <span className="text-[#10275a]">InovDigit_Studio</span></p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
+      <article lang="fr" className="container max-w-4xl py-8 sm:py-12">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <span className="font-extrabold text-[#10275a]">InovDigit_</span><span className="font-extrabold text-[#d97706]">Studio</span></p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
       <Newsletter/>
     </> : <>
       <section className="relative isolate min-h-[min(82vh,850px)] overflow-hidden bg-[#071735] text-white sm:min-h-[min(88vh,900px)]">
@@ -162,7 +171,7 @@ export default function Actualites() {
         <div className="container flex min-h-[min(82vh,850px)] items-end pb-16 pt-20 sm:min-h-[min(88vh,900px)] sm:pb-24"><div key={diapo?.id || "empty"} className="max-w-5xl animate-[slideIn_900ms_cubic-bezier(.2,.8,.2,1)_both]">
           <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.22em] text-orange-300"><span className="h-2 w-2 animate-pulse rounded-full bg-orange-400"/>Le journal vivant de LE GARROT</p>
           <p className="mt-8 text-xs font-bold uppercase tracking-[.2em] text-white/70">{diapo?.categorie || "Actualités"} · {diapo ? dateFr(diapo.publie_le) : ""}</p>
-          <h1 className="mt-4 max-w-5xl text-balance text-4xl font-black leading-[.98] tracking-tight drop-shadow-2xl sm:text-6xl md:text-7xl">{diapo?.titre || "La vie de LE GARROT."}</h1>
+          <h1 className="mt-4 max-w-5xl text-balance text-4xl font-black leading-[.98] tracking-tight drop-shadow-2xl sm:text-6xl md:text-7xl">{normaliserLigne(diapo?.titre || "La vie de LE GARROT.")}</h1>
           <p className="mt-6 max-w-3xl text-base leading-8 text-white/85 drop-shadow sm:text-xl">{diapo?.chapeau || "Les actualités, les actions et les informations de la mutuelle."}</p>
           {diapo && <Link to={"/actualites/"+diapo.slug} className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-orange-500 px-6 font-bold text-white shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:bg-orange-600">Lire cette actualité <ArrowRight className="h-4 w-4"/></Link>}
         </div></div>

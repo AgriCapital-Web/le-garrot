@@ -88,21 +88,21 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
     <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-sm text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
       <div className="container space-y-4 py-5">
         {can("dashboard.view") && showModule("overview") && (
-        <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <a href="#adhesions" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Adhésions actives</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.statut === "active").length}</p><p className="mt-1 text-xs text-slate-500">Dossiers en cours</p></a>
-          <a href="#adhesions" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Demandes à valider</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length}</p><p className="mt-1 text-xs text-slate-500">Traitement Bureau</p></a>
-          <a href="#adherents" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Membres actifs</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.adhesions.reduce((n, a) => n + (a.statut === "active" ? a.membres.filter((m) => m.statut === "actif").length : 0), 0)}</p><p className="mt-1 text-xs text-slate-500">Tuteurs et personnes couvertes</p></a>
-          <a href="#relances" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Montant des retards</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatFCFA(retards.reduce((n, x) => n + x.s.retardCarences + x.s.retardRecons, 0))}</p><p className="mt-1 text-xs text-slate-500">Carences et reconstitutions</p></a>
-          <a href="#deces" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Dossiers décès à traiter</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.dossiers.filter((x) => x.etape === "soumis" || x.etape === "verification").length}</p><p className="mt-1 text-xs text-slate-500">En attente de vérification</p></a>
-          <a href="#prets" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Demandes de prêts</p><p className="mt-1 text-2xl font-bold tabular-nums">{d.prets.filter((p) => p.statut === "demande").length}</p><p className="mt-1 text-xs text-slate-500">À examiner</p></a>
-          <a href="#paiements" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Paiements enregistrés</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatFCFA(d.paiements.reduce((n, p) => n + p.montant, 0))}</p><p className="mt-1 text-xs text-slate-500">{d.paiements.length} opération(s)</p></a>
-          <a href="#notifications" className="rounded-xl border bg-card p-4 transition hover:border-orange-300 hover:shadow-sm"><p className="text-sm text-muted-foreground">Notifications non lues</p><p className="mt-1 text-2xl font-bold tabular-nums">{notifications.filter((n) => !n.lu).length}</p><p className="mt-1 text-xs text-slate-500">Sur les 20 dernières</p></a>
-          <div className="col-span-full grid gap-4 lg:grid-cols-3">
-            <div className="rounded-xl border bg-card p-4">
+        <section id="overview" className="grid scroll-mt-24 grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+          <a href="#adhesions" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Adhésions actives</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.adhesions.filter((a) => a.statut === "active").length}</p><p className="mt-1 text-xs text-slate-500">Dossiers en cours</p></a>
+          <a href="#adhesions" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Demandes à valider</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length}</p><p className="mt-1 text-xs text-slate-500">Traitement Bureau</p></a>
+          <a href="#adherents" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Membres actifs</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.adhesions.reduce((n, a) => n + (a.statut === "active" ? a.membres.filter((m) => m.statut === "actif").length : 0), 0)}</p><p className="mt-1 text-xs text-slate-500">Tuteurs et personnes couvertes</p></a>
+          <a href="#relances" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Montant des retards</p><p className="mt-1 text-xl font-extrabold tabular-nums">{formatFCFA(retards.reduce((n, x) => n + x.s.retardCarences + x.s.retardRecons, 0))}</p><p className="mt-1 text-xs text-slate-500">Carences et reconstitutions</p></a>
+          <a href="#deces" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Dossiers décès à traiter</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.dossiers.filter((x) => x.etape === "soumis" || x.etape === "verification").length}</p><p className="mt-1 text-xs text-slate-500">En attente de vérification</p></a>
+          <a href="#prets" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Demandes de prêts</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.prets.filter((p) => p.statut === "demande").length}</p><p className="mt-1 text-xs text-slate-500">À examiner</p></a>
+          <a href="#paiements" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Paiements enregistrés</p><p className="mt-1 text-xl font-extrabold tabular-nums">{formatFCFA(d.paiements.reduce((n, p) => n + p.montant, 0))}</p><p className="mt-1 text-xs text-slate-500">{d.paiements.length} opération(s)</p></a>
+          <a href="#notifications" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Notifications non lues</p><p className="mt-1 text-xl font-extrabold tabular-nums">{notifications.filter((n) => !n.lu).length}</p><p className="mt-1 text-xs text-slate-500">Sur les 20 dernières</p></a>
+          <div className="col-span-full grid gap-3 lg:grid-cols-3">
+            <div className="rounded-xl border bg-white p-3">
               <h3 className="text-sm font-bold text-[#10275a]">Répartition des dossiers</h3>
-              <div className="mt-4 flex items-center gap-4">
-                <div className="relative grid h-28 w-28 shrink-0 place-items-center rounded-full" style={{background: `conic-gradient(#f97316 0 ${d.adhesions.length ? d.adhesions.filter(a=>a.statut==="active").length/d.adhesions.length*100 : 0}%, #1e3a8a 0 ${d.adhesions.length ? (d.adhesions.filter(a=>a.statut==="active").length+d.adhesions.filter(a=>a.statut==="attente_paiement").length)/d.adhesions.length*100 : 0}%, #e2e8f0 0)`}}>
-                  <div className="grid h-16 w-16 place-items-center rounded-full bg-card text-center"><b className="text-xl tabular-nums">{d.adhesions.length}</b><span className="text-[9px] text-muted-foreground">dossiers</span></div>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{background: `conic-gradient(#f97316 0 ${d.adhesions.length ? d.adhesions.filter(a=>a.statut==="active").length/d.adhesions.length*100 : 0}%, #1e3a8a 0 ${d.adhesions.length ? (d.adhesions.filter(a=>a.statut==="active").length+d.adhesions.filter(a=>a.statut==="attente_paiement").length)/d.adhesions.length*100 : 0}%, #e2e8f0 0)`}}>
+                  <div className="grid h-14 w-14 place-items-center rounded-full bg-card text-center"><b className="text-xl tabular-nums">{d.adhesions.length}</b><span className="text-[9px] text-muted-foreground">dossiers</span></div>
                 </div>
                 <div className="min-w-0 space-y-2 text-xs">
                   <p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-orange-500"/>Actifs <b>{d.adhesions.filter(a=>a.statut==="active").length}</b></p>
@@ -111,20 +111,20 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border bg-card p-4">
+            <div className="rounded-xl border bg-white p-3">
               <h3 className="text-sm font-bold text-[#10275a]">Activité des dossiers</h3>
-              <div className="mt-4 space-y-3 text-xs">
+              <div className="mt-3 space-y-2 text-[11px]">
                 {[
                   {label:"Adhésions actives",value:d.adhesions.filter(a=>a.statut==="active").length},
                   {label:"Demandes à valider",value:d.adhesions.filter(a=>a.validationStatut==="en_attente").length},
                   {label:"Dossiers décès",value:d.dossiers.length},
                   {label:"Demandes de prêts",value:d.prets.length}
-                ].map(item=><div key={item.label}><div className="mb-1 flex justify-between gap-2"><span>{item.label}</span><b>{item.value}</b></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-orange-500" style={{width:`${Math.min(100,item.value/Math.max(1,d.adhesions.length,d.dossiers.length,d.prets.length)*100)}%`}}/></div></div>)}
+                ].map(item=><div key={item.label}><div className="mb-1 flex justify-between gap-2"><span>{item.label}</span><b>{item.value}</b></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-orange-500" style={{width:`${Math.min(100,item.value/Math.max(1,d.adhesions.length,d.dossiers.length,d.prets.length)*100)}%`}}/></div></div>)}
               </div>
             </div>
-            <div className="rounded-xl border bg-card p-4">
+            <div className="rounded-xl border bg-white p-3">
               <h3 className="text-sm font-bold text-[#10275a]">Indicateurs financiers</h3>
-              <div className="mt-4 space-y-3">
+              <div className="mt-3 space-y-2">
                 <div><p className="text-xs text-muted-foreground">Total encaissé</p><p className="text-xl font-bold tabular-nums">{formatFCFA(d.paiements.reduce((n,p)=>n+p.montant,0))}</p></div>
                 <div className="h-px bg-border"/>
                 <div className="flex items-center justify-between text-xs"><span>Opérations enregistrées</span><b>{d.paiements.length}</b></div>

@@ -18,21 +18,8 @@ function getDatabase() {
   });
   return database;
 }
-
 function hash(value) {
   return createHash("sha256").update(value).digest("hex");
-}
-
-async function consommerLimite(sql, key, maximum) {
-  const query = "INSERT INTO public.api_rate_limits AS limits " +
-    "(key_hash, window_started_at, attempt_count, updated_at) " +
-    "VALUES ($1, now(), 1, now()) " +
-    "ON CONFLICT (key_hash) DO UPDATE SET " +
-    "attempt_count = CASE WHEN limits.window_started_at < now() - interval '15 minutes' THEN 1 ELSE limits.attempt_count + 1 END, " +
-    "window_started_at = CASE WHEN limits.window_started_at < now() - interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
-    "updated_at = now() RETURNING attempt_count";
-  const [row] = await sql.unsafe(query, [key]);
-  return Number(row?.attempt_count || 0) <= maximum;
 }
 
 export default async function handler(req, res) {
@@ -71,21 +58,29 @@ export default async function handler(req, res) {
     const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
     const ipKey = hash("garrot-ip:" + ip);
     const accountKey = hash("garrot-account:" + ip + ":" + identifier);
-
-    const ipAllowed = await consommerLimite(sql, ipKey, 20);
-    const accountAllowed = await consommerLimite(sql, accountKey, 8);
-    if (!ipAllowed || !accountAllowed) {
-      return res.status(429).json({ error: "Trop de tentatives. Réessayez dans quelques minutes." });
-    }
-
-    const query = "SELECT u.email FROM public.user_profiles p " +
-      'JOIN neon_auth."user" u ON u.id = p.user_id ' +
-      "WHERE lower(p.username) = $1 LIMIT 1";
-    const [account] = await sql.unsafe(query, [identifier]);
-    if (!account?.email) {
-      return res.status(404).json({ error: "Identifiant ou mot de passe incorrect." });
-    }
-    return res.status(200).json({ email: account.email.toLowerCase() });
+    const [result] = await sql.unsafe(
+      "WITH ip_limit AS (" +
+        "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
+        "VALUES ($1,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
+        "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
+        "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
+        "updated_at=now() RETURNING attempt_count" +
+      "), account_limit AS (" +
+        "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
+        "VALUES ($2,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
+        "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
+        "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
+        "updated_at=now() RETURNING attempt_count" +
+      "), account AS (" +
+        'SELECT u.email FROM public.user_profiles p JOIN neon_auth."user" u ON u.id=p.user_id WHERE lower(p.username)=$3 LIMIT 1' +
+      ") " +
+      "SELECT account.email, (ip_limit.attempt_count<=20 AND account_limit.attempt_count<=8) AS allowed " +
+      "FROM ip_limit CROSS JOIN account_limit LEFT JOIN account ON true",
+      [ipKey, accountKey, identifier],
+    );
+    if (!result?.allowed) return res.status(429).json({ error: "Trop de tentatives. Réessayez dans quelques minutes." });
+    if (!result.email) return res.status(404).json({ error: "Identifiant ou mot de passe incorrect." });
+    return res.status(200).json({ email: result.email.toLowerCase() });
   } catch (error) {
     console.error("Username resolution failed", error instanceof Error ? error.message : "unknown");
     return res.status(503).json({ error: "La vérification du compte est temporairement indisponible." });

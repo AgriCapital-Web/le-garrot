@@ -9,6 +9,7 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerD
 import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
+import { chargerPhotoDecesPublique } from "@/lib/storage";
 import { neon } from "@/integrations/neon/client";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
@@ -25,6 +26,7 @@ export default function Espace() {
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const dernierIdNotification = useRef<string | null>(null);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
+  const [decesPopup, setDecesPopup] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; photo: string }>>([]);
   useEffect(() => {
     let actif = true;
     void verifierDisponibilitePaiement().then((disponible) => { if (actif) setPaiementDisponible(disponible); });
@@ -50,9 +52,21 @@ export default function Espace() {
     };
     void chargerNotifications(false);
     const timerNotifications = window.setInterval(() => { void chargerNotifications(true); }, 30000);
-    void neon.rpc("lister_deces_valides_publics", {}).then(({ data, error }) => {
-      if (actif && !error) setDecesValides(data ?? []);
-    });
+    void (async () => {
+      const { data, error } = await neon.rpc("lister_deces_valides_publics", {});
+      if (!actif || error || !data) return;
+      const annonces = data as Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>;
+      setDecesValides(annonces);
+      const limite = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const recentes = annonces.filter((item) => new Date(item.date_validation).getTime() >= limite).filter((item) => {
+        try { return !sessionStorage.getItem("garrot-deces-vu-" + item.id); } catch { return true; }
+      });
+      const avecPhotos = await Promise.all(recentes.map(async (item) => ({
+        ...item,
+        photo: await chargerPhotoDecesPublique(item.id).catch(() => ""),
+      })));
+      if (actif) setDecesPopup(avecPhotos);
+    })();
     return () => { actif = false; window.clearInterval(timerNotifications); };
   }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
@@ -60,7 +74,7 @@ export default function Espace() {
 if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargement…</p></MemberAppLayout>;
   if (q.error || !d) return <MemberAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Espace membre</h1><p className="mt-3 text-sm text-destructive">Impossible de charger vos données. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></MemberAppLayout>;
   const a = d.adhesions.find((x) => x.userId === user?.id);
-  if (!a) return <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion n’est encore liée à ce compte.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button asChild className="bg-accent text-accent-foreground"><Link to="/signup">Activer mon espace</Link></Button><Button asChild variant="outline"><Link to="/join">Adhérer</Link></Button></div></div></MemberAppLayout>;
+  if (!a) return <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><h1 className="text-lg font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion n’est encore liée à ce compte.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button asChild className="bg-accent text-accent-foreground"><Link to="/signup">Activer mon espace</Link></Button><Button asChild variant="outline"><Link to="/join">Adhérer</Link></Button></div></div></MemberAppLayout>;
   const s = situationAdhesion(a, d);
   const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
@@ -68,7 +82,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const plafond = plafondPret(s.ancienneteMois);
   return (
     <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
-      <div className="container space-y-3 py-6">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
+      <div className="container space-y-2 py-4">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
       <div className="container space-y-3 pb-4">{showPage("notifications") && <>
         <section className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="font-bold text-[#10275a]">Alertes sur cet appareil</h2>{pushMsg && <p role="status" className="mt-2 text-sm font-medium text-slate-700">{pushMsg}</p>}</div>
@@ -145,5 +159,36 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <div className="rounded-xl border p-4"><h3 className="text-sm font-bold">Historique des paiements</h3><p className="mt-4 text-2xl font-extrabold tabular-nums text-[#10275a]">{formatFCFA(d.paiements.filter(p=>p.adhesionId===a.id).reduce((n,p)=>n+p.montant,0))}</p><p className="mt-1 text-xs text-slate-500">{d.paiements.filter(p=>p.adhesionId===a.id).length} opération(s) enregistrée(s)</p><Link to="/me/paiements" className="mt-4 inline-flex text-xs font-semibold text-orange-700 hover:underline">Consulter les paiements</Link></div>
           </div>
         </section>}
-      </div></MemberAppLayout>);
+        {showPage("overview") && <section className="space-y-3 rounded-2xl border bg-white p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#10275a]">Vue d’ensemble de mon dossier</h2>
+            <Link to="/me/paiements" className="inline-flex items-center rounded-lg bg-orange-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-orange-600">Effectuer un paiement</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            <Link to="/me/adhesion" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Mon adhésion</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{a.statut === "active" ? "Active" : a.statut === "attente_paiement" ? "À régulariser" : a.statut}</p></Link>
+            <Link to="/me/carences" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Carences</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(s.retardCarences)}</p></Link>
+            <Link to="/me/carences" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Reconstitutions</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(s.retardRecons)}</p></Link>
+            <Link to="/me/prets" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Prêts</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{d.prets.filter((p) => p.adhesionId === a.id).length} dossier(s)</p></Link>
+            <Link to="/me/deces" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Décès déclarés</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{d.dossiers.filter((x) => x.adhesionId === a.id).length} dossier(s)</p></Link>
+            <Link to="/me/paiements" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Paiements</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(d.paiements.filter((p) => p.adhesionId === a.id).reduce((n,p) => n + p.montant, 0))}</p></Link>
+          </div>
+        </section>}
+      </div>
+      {showPage("overview") && decesPopup.length > 0 && <div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-[#071735]/75 p-3 backdrop-blur-sm" role="presentation">
+        <section role="dialog" aria-modal="true" aria-labelledby="deces-popup-title" className="relative grid w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl sm:grid-cols-[.9fr_1.1fr]">
+          <div className="relative min-h-[220px] bg-[#10275a] sm:min-h-[340px]">
+            {decesPopup[0].photo ? <img src={decesPopup[0].photo} alt={decesPopup[0].prenoms + " " + decesPopup[0].nom} className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 grid place-items-center text-5xl text-orange-300">✦</div>}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#071735]/75 via-transparent to-transparent"/>
+            <p className="absolute bottom-4 left-4 text-[10px] font-extrabold uppercase tracking-[.22em] text-white/90">LE GARROT · En mémoire</p>
+          </div>
+          <div className="flex min-w-0 flex-col justify-center p-5 sm:p-7">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-orange-600">Annonce de la mutuelle</p>
+            <h2 id="deces-popup-title" className="mt-3 text-xl font-extrabold leading-tight text-[#10275a]">En mémoire de {decesPopup[0].prenoms} {decesPopup[0].nom}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">La Mutuelle LE GARROT s’associe à la peine de la famille et de ses proches.</p>
+            <p className="mt-4 text-xs font-semibold text-slate-500">Décès déclaré le {new Date(decesPopup[0].date_deces).toLocaleDateString("fr-FR")}</p>
+            <button type="button" onClick={() => { try { sessionStorage.setItem("garrot-deces-vu-" + decesPopup[0].id, "1"); } catch { /* Le dialogue reste fermable sans stockage local. */ } setDecesPopup((items) => items.slice(1)); }} className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-[#10275a] px-4 text-sm font-bold text-white transition hover:bg-[#193b78]">Fermer</button>
+          </div>
+        </section>
+      </div>}
+      </MemberAppLayout>);
 }

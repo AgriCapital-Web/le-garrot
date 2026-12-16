@@ -29,7 +29,7 @@ export const SiteFooter = () => (
     </div>
     <div className="border-t border-white/10"><div className="container flex flex-col gap-2 py-4 text-center text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between sm:text-left">
       <span>© {new Date().getFullYear()} LE GARROT. Tous droits réservés.</span>
-      <span>par InovDigit_Studio</span>
+      <span className="font-semibold"><span className="text-white">par InovDigit_</span><span className="text-amber-400">Studio</span></span>
     </div></div>
   </footer>
 );

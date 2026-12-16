@@ -103,8 +103,8 @@
 @media (prefers-reduced-motion: reduce) { .garrot-startup-splash { animation: none; } }
 
 /* LE GARROT 2.0 — mouvements éditoriaux */
-.article-media-motion { animation: garrot-media-zoom 7s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes garrot-media-zoom { from { opacity: .35; transform: scale(1.08); filter: saturate(.82) blur(2px); } to { opacity: 1; transform: scale(1); filter: saturate(1) blur(0); } }
+.article-media-motion { animation: garrot-media-zoom 5s linear both; will-change: transform, opacity; }
+@keyframes garrot-media-zoom { from { opacity: .65; transform: scale(1); filter: saturate(.9); } to { opacity: 1; transform: scale(1.1); filter: saturate(1); } }
 @keyframes garrot-question-in { from { opacity: 0; transform: translate3d(0,24px,0) scale(.98); filter: blur(6px); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .article-media-motion { animation: none; } }
 
@@ -134,3 +134,16 @@
 @keyframes garrot-dialog-in { from { opacity: 0; transform: translate3d(0,64px,0) scale(.88); filter: blur(12px); } 65% { opacity: 1; transform: translate3d(0,-5px,0) scale(1.012); filter: blur(0); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); } }
 @keyframes garrot-logo-float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.045); } }
 @keyframes garrot-logo-orbit { from { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.06); } to { transform: rotate(360deg) scale(1); } }
+
+
+/* Layout guardrails: prevent accidental horizontal overflow across app views. */
+html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
+.app-shell { width: 100%; max-width: 100%; overflow-x: clip; }
+.app-shell main, .app-shell section, .app-shell article, .app-shell aside { min-width: 0; }
+.app-shell img, .app-shell video, .app-shell canvas, .app-shell svg { max-width: 100%; }
+.app-shell table { width: 100%; max-width: 100%; }
+.app-shell .overflow-x-auto { max-width: 100%; overscroll-behavior-x: contain; }
+@media (max-width: 640px) {
+  .app-shell .container { width: 100%; max-width: 100%; padding-left: .875rem; padding-right: .875rem; }
+  .app-shell [data-radix-scroll-area-viewport] { max-width: 100%; }
+}

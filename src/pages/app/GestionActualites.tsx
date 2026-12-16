@@ -18,7 +18,8 @@ const imagesDepot = [
   "/1797408209930.png", "/1797408214629.png", "/1797408223969.png", "/1797408228582.png",
   "/1797408249772.png", "/1797408275942.png", "/1797408324672.png", "/1797408330004.png",
 ];
-const normaliserTexte = (value?: string) => (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n");
+const normaliserTexte = (value?: string) => (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim();
+const normaliserLigne = (value?: string) => normaliserTexte(value).replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 const table = () => neon.from("actualites");
 const slugifier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const lecture = (blocks: Bloc[]) => Math.max(1, Math.ceil(blocks.reduce((n, b) => n + (b.text?.length ?? b.items?.join(" ").length ?? 0), 0) / 900));
@@ -84,7 +85,7 @@ export default function GestionActualites() {
     setBusy(true);
     try {
       const now = new Date().toISOString();
-      const payload = { titre: article.titre.trim(), slug: slugifier(article.slug || article.titre), chapeau: article.chapeau.trim(), categorie: article.categorie, contenu: article.contenu.map((b) => ({ ...b, text: normaliserTexte(b.text), items: b.items?.map((item) => normaliserTexte(item)) })), media_diaporama: article.media_diaporama ?? [], image_couverture: article.image_couverture.trim() || null, image_alt: article.image_alt.trim(), auteur: article.auteur.trim() || "LE GARROT", meta_titre: article.meta_titre.trim() || null, meta_description: article.meta_description.trim() || null, statut: publier ? "publie" : article.statut === "archive" ? "archive" : "brouillon", a_la_une: article.a_la_une, temps_lecture: lecture(article.contenu), publie_le: publier ? (article.publie_le || now) : article.publie_le, modifie_par: user?.id };
+      const payload = { titre: normaliserLigne(article.titre), slug: slugifier(article.slug || article.titre), chapeau: normaliserLigne(article.chapeau), categorie: article.categorie, contenu: article.contenu.map((b) => ({ ...b, text: normaliserTexte(b.text), items: b.items?.map((item) => normaliserTexte(item)) })), media_diaporama: article.media_diaporama ?? [], image_couverture: article.image_couverture.trim() || null, image_alt: normaliserLigne(article.image_alt), auteur: normaliserLigne(article.auteur) || "LE GARROT", meta_titre: normaliserLigne(article.meta_titre) || null, meta_description: normaliserLigne(article.meta_description) || null, statut: publier ? "publie" : article.statut === "archive" ? "archive" : "brouillon", a_la_une: article.a_la_une, temps_lecture: lecture(article.contenu), publie_le: publier ? (article.publie_le || now) : article.publie_le, modifie_par: user?.id };
       const result = article.id ? await table().update(payload).eq("id", article.id).select().single() : await table().insert({ ...payload, cree_par: user?.id }).select().single();
       if (result.error) throw result.error;
       setArticle(result.data as unknown as Article); await charger(); setMessage(publier ? "Publication mise en ligne." : "Brouillon enregistré."); setMode("liste");

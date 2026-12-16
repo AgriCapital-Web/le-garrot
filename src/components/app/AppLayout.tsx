@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
+import { chargerFicheMembrePublique } from "@/lib/storage";
 
 type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home; permission?: string };
@@ -13,6 +14,8 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const navigate = useNavigate();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [profilOuvert, setProfilOuvert] = useState(false);
+  const [profilMembre, setProfilMembre] = useState<{ nom: string; telephone: string; effectif: number; photo: string } | null>(null);
   const base = area === "bureau" ? "/be" : "/me";
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
@@ -25,7 +28,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Dossiers décès", href: base + "/deces", icon: FileText, permission: "deaths.view" },
     { label: "Prêts", href: base + "/prets", icon: CreditCard, permission: "loans.view" },
     { label: "Relances", href: base + "/relances", icon: Bell, permission: "contributions.manage" },
-    { label: "Notifications", href: base + "/notifications", icon: Bell, permission: "communication.manage" },
+    { label: "Notifications", href: base + "/notifications", icon: Bell, permission: "communication.view" },
     { label: "Comptes et accès", href: base + "/comptes", icon: Settings, permission: "users.view" },
   ] : [
     { label: "Mon espace", href: base, icon: Home },
@@ -37,18 +40,38 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Notifications", href: base + "/notifications", icon: Bell },
   ];
   if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/be/roles", icon: ShieldCheck });
+  useEffect(() => {
+    if (area !== "member" || !user?.id) { setProfilMembre(null); return; }
+    let actif = true;
+    void (async () => {
+      try {
+        const { data, error } = await neon.from("adhesions").select("id,nom,prenoms,telephone,effectif_total").eq("user_id", user.id).maybeSingle();
+        if (error || !data || !actif) return;
+        const nomComplet = [data.prenoms, data.nom].filter(Boolean).join(" ").trim();
+        let photo = "";
+        const { data: membre } = await neon.from("membres").select("id").eq("adhesion_id", data.id).eq("lien", "Tuteur").limit(1).maybeSingle();
+        if (membre?.id) {
+          try { photo = (await chargerFicheMembrePublique(membre.id)).photo; } catch { /* Le profil reste disponible sans photo. */ }
+        }
+        if (actif) setProfilMembre({ nom: nomComplet || "Membre LE GARROT", telephone: data.telephone || "", effectif: Number(data.effectif_total || 0), photo });
+      } catch { /* Le profil compact reste accessible même si le service photo est indisponible. */ }
+    })();
+    return () => { actif = false; };
+  }, [area, user?.id]);
+
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
   const deconnecter = async () => {
+    const retour = area === "bureau" ? "/be/login" : "/login";
+    const fermeture = neon.auth.signOut();
+    navigate(retour, { replace: true });
     try {
-      const { error } = await neon.auth.signOut();
-      if (error) throw error;
-    } finally {
-      // Recharge sur la page publique pour éliminer immédiatement tout état
-      // React ou cache de navigation qui pourrait conserver l'ancien espace.
-      window.location.replace(area === "bureau" ? "/be/login" : "/login");
+      const { error } = await fermeture;
+      if (error) window.location.replace(retour);
+    } catch {
+      window.location.replace(retour);
     }
   };
-  const nom = user?.name || user?.email || (area === "bureau" ? "Bureau Exécutif" : "Adhérent");
+  const nom = user?.name || String(user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? "").trim() || (area === "bureau" ? "Bureau Exécutif" : "Mon espace membre");
   const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
   const quickItems = visibleItems.slice(0, 4);
   const extraItems = visibleItems.slice(4);
@@ -58,11 +81,21 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
           <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v1.0.7</span></span>
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
-          <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>
+          {area === "member" ? <div className="relative">
+            <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-left transition hover:border-orange-300">
+              {profilMembre?.photo ? <img src={profilMembre.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover"/> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilMembre?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
+              <span className="min-w-0"><span className="block truncate text-xs font-bold text-[#10275a]">{profilMembre?.nom || nom}</span><span className="block text-[10px] text-slate-500">Mon profil</span></span>
+            </button>
+            {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+              <p className="font-bold text-[#10275a]">{profilMembre?.nom || nom}</p>
+              <p className="mt-2 text-xs text-slate-500">Numéro principal</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.telephone || "Non renseigné"}</p>
+              <p className="mt-2 text-xs text-slate-500">Personnes couvertes / à charge</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p>
+            </div>}
+          </div> : <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>}
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
         </div>
       </div>
@@ -107,12 +140,8 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 export function MemberAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="member">{children}</AppLayout>; }
 export function BureauAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="bureau">{children}</AppLayout>; }
 export function AppEntryLayout({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-[100svh] flex-col bg-slate-50 text-slate-900">
-    <main className="min-w-0 flex-1">{children}</main>
-    <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-center">
-      <p className="text-xs font-extrabold tracking-[.14em] text-[#10275a]">LE GARROT 2.0</p>
-      <p className="mt-1 text-xs text-slate-500">Support · <a className="font-semibold text-slate-600 hover:text-[#10275a]" href="tel:+2250502022805">(+225) 05 02 02 28 05</a> / <a className="font-semibold text-slate-600 hover:text-[#10275a]" href="tel:+2250709253090">07 09 25 30 90</a></p>
-    </footer>
+  return <div className="min-h-[100svh] bg-slate-50 text-slate-900">
+    <main className="min-w-0 min-h-[100svh]">{children}</main>
   </div>;
 }
 

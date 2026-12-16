@@ -139,12 +139,14 @@ export const totalRembourse = (d: Data, pretId: string) => d.paiements.filter((p
 export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: string; dateDeces: string; declarant: string; telephoneDeclarant: string; commentaire: string; fichiers: File[] }) {
   if (d.dossiers.some((x) => x.membreId === p.membreId && x.etape !== "refuse")) throw new ErreurMetier("Un dossier existe déjà pour ce membre.");
   const pieces: string[] = [];
+  let photoKey: string | null = null;
   for (const f of p.fichiers) {
     if (f.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type)) throw new ErreurMetier("Pièce acceptée : PDF, JPG, PNG ou WebP, 10 Mo maximum.");
     const key = await televerserDocument(p.adhesionId, "pieces-deces", f);
     pieces.push(key);
+    if (!photoKey && f.type.startsWith("image/")) photoKey = key;
   }
-  ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }), "Enregistrement du dossier");
+  ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, photo_key: photoKey, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }), "Enregistrement du dossier");
 }
 export async function ouvrirFicheAdhesion(adhesionId: string) {
   const { data, error } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", adhesionId).eq("document_type", "fiche_adhesion_pdf").maybeSingle();
