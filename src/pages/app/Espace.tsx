@@ -33,8 +33,10 @@ export default function Espace() {
     return () => { actif = false; };
   }, [membrePhotoId]);
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
+  useEffect(() => { if (!user?.id) return; try { setAnnoncesVues(JSON.parse(localStorage.getItem("garrot.deces.fermes.v1:" + user.id) || "[]")); } catch { setAnnoncesVues([]); } }, [user?.id]);
   const dernierIdNotification = useRef<string | null>(null);
-  const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
+  const [decesValides, setDecesValides] = useState<Array<{ id: string; membre_id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number; photo?: string }>>([]);
+  const [annoncesVues, setAnnoncesVues] = useState<string[]>([]);
   useEffect(() => {
     let actif = true;
     void verifierDisponibilitePaiement().then((disponible) => { if (actif) setPaiementDisponible(disponible); });
@@ -60,9 +62,19 @@ export default function Espace() {
     };
     void chargerNotifications(false);
     const timerNotifications = window.setInterval(() => { void chargerNotifications(true); }, 30000);
-    void neon.rpc("lister_deces_valides_publics", {}).then(({ data, error }) => {
-      if (actif && !error) setDecesValides(data ?? []);
-    });
+    void (async () => {
+      const { data, error } = await neon.rpc("lister_deces_annonces_publics_v2");
+      if (!actif || error || !data) return;
+      const annonces = await Promise.all((data as Array<{ id: string; membre_id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>).map(async (annonce) => {
+        try {
+          const profil = await chargerFicheMembrePublique(annonce.membre_id);
+          return { ...annonce, photo: profil.photo };
+        } catch {
+          return { ...annonce, photo: "" };
+        }
+      }));
+      if (actif) setDecesValides(annonces);
+    })();
     return () => { actif = false; window.clearInterval(timerNotifications); };
   }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
@@ -72,12 +84,40 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const a = d.adhesions.find((x) => x.userId === user?.id);
   if (!a) return <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">Espace Membre</h1></div><div className="container py-12 text-center"><p>Aucune adhésion n’est encore liée à ce compte.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button asChild className="bg-accent text-accent-foreground"><Link to="/signup">Activer mon espace</Link></Button><Button asChild variant="outline"><Link to="/join">Adhérer</Link></Button></div></div></MemberAppLayout>;
   const s = situationAdhesion(a, d);
+  const annonceActive = decesValides.find((annonce) => !annoncesVues.includes(annonce.id));
+  const fermerAnnonce = () => {
+    if (!annonceActive || !user?.id) return;
+    const suivantes = [...annoncesVues, annonceActive.id];
+    setAnnoncesVues(suivantes);
+    try { localStorage.setItem("garrot.deces.fermes.v1:" + user.id, JSON.stringify(suivantes)); } catch { /* La fermeture reste effective pour cette session. */ }
+  };
   const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><div className="container flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h1 className="text-xl font-extrabold text-[#10275a] sm:text-2xl">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
+    <MemberAppLayout>
+      {showPage("overview") && annonceActive && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071735]/80 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="garrot-necrologie-title">
+        <div className="relative max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#10275a] via-orange-500 to-[#eab308]" />
+          <button type="button" onClick={fermerAnnonce} aria-label="Fermer l’annonce" className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-xl font-bold text-[#10275a] shadow hover:bg-orange-50">×</button>
+          <div className="grid sm:grid-cols-[220px_1fr]">
+            {annonceActive.photo ? <img src={annonceActive.photo} alt={annonceActive.prenoms + " " + annonceActive.nom} className="h-64 w-full object-cover sm:h-full sm:min-h-[330px]" /> : <div className="grid min-h-[190px] place-items-center bg-[#10275a] text-5xl font-extrabold text-white sm:min-h-[330px]">{(annonceActive.prenoms[0] || "") + (annonceActive.nom[0] || "")}</div>}
+            <div className="p-5 sm:p-7">
+              <p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">Avis de décès · LE GARROT</p>
+              <h2 id="garrot-necrologie-title" className="mt-3 text-2xl font-extrabold leading-tight text-[#10275a]">À la mémoire de {annonceActive.prenoms} {annonceActive.nom}</h2>
+              <p className="mt-4 text-sm leading-6 text-slate-600">La Mutuelle d’Assistance LE GARROT vous informe du décès de l’un de ses membres.</p>
+              <div className="mt-5 border-l-2 border-orange-500 pl-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Date du décès</p>
+                <p className="mt-1 text-base font-bold text-[#10275a]">{new Date(annonceActive.date_deces).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</p>
+              </div>
+              <p className="mt-6 text-xs font-semibold text-slate-500">Que sa mémoire demeure dans nos pensées.</p>
+              <Button onClick={fermerAnnonce} className="mt-6 h-10 w-full bg-[#10275a] font-bold hover:bg-[#183a78]">Fermer</Button>
+            </div>
+          </div>
+        </div>
+      </div>}
+      <div className="border-b bg-white px-4 py-3 sm:px-6"><div className="container flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h1 className="text-xl font-extrabold text-[#10275a] sm:text-2xl">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
         <div className="relative shrink-0"><button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-left shadow-sm hover:border-orange-300">
           {photoProfil ? <img src={photoProfil} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-[#10275a] text-sm font-extrabold text-white">{(a.prenoms[0] || "") + (a.nom[0] || "")}</span>}
           <span className="hidden min-w-0 sm:block"><span className="block max-w-[150px] truncate text-xs font-bold text-[#10275a]">{a.prenoms} {a.nom}</span><span className="block text-[11px] text-slate-500">{a.telephone}</span></span>
