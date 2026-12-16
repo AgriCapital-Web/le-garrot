@@ -114,10 +114,17 @@ jobs:
               os.remove(public_source)
               print("PRIVATE_REFERENCE_CREATED", private_source)
           PY
-      - name: Download the complete original script font
+      - name: Download complete original fonts
         run: |
           curl --fail --location --retry 3 "https://mirrors.ibiblio.org/CTAN/fonts/tex-gyre/opentype/texgyrechorus-mediumitalic.otf" --output public/fonts/texgyrechorus-italic.otf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Bold.ttf" --output public/fonts/poppins-bold.ttf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Medium.ttf" --output public/fonts/poppins-medium.ttf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Light.ttf" --output public/fonts/poppins-light.ttf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/OFL.txt" --output public/fonts/Poppins-OFL.txt
           test -s public/fonts/texgyrechorus-italic.otf
+          test -s public/fonts/poppins-bold.ttf
+          test -s public/fonts/poppins-medium.ttf
+          test -s public/fonts/poppins-light.ttf
       - name: Render and verify the blank model
         run: |
           pdftoppm -png -r 160 -f 1 -singlefile "public/Fiche_Adhesion_Modele_Vierge.pdf" /tmp/garrot-template-blank
