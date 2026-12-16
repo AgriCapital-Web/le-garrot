@@ -57,7 +57,7 @@ export default async function handler(req, res) {
         payload = {
           kind: "message",
           title: "Garrot_Comm · Nouveau message",
-          body: message.sender_name + " : " + String(message.body).slice(0, 140),
+          body: message.sender_name + " vous a écrit dans le Bureau Exécutif.",
           url: "/be/garrot-comm",
           tag: "garrot-message-" + message.id,
         };
