@@ -320,7 +320,35 @@ export default function Adhesion() {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setMessage("Choisissez une image PNG, JPG ou WebP pour votre signature."); return; }
     if (file.size > 5 * 1024 * 1024) { setMessage("La signature ne doit pas dépasser 5 Mo."); return; }
     const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === "string") { setSignature(reader.result); setMessage(""); } };
+    reader.onload = () => {
+      if (typeof reader.result !== "string") { setMessage("Impossible de lire ce fichier de signature."); return; }
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1200;
+        canvas.height = 320;
+        const context = canvas.getContext("2d");
+        if (!context) { setMessage("Impossible de préparer cette signature."); return; }
+        const scale = Math.min(1120 / image.width, 260 / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < pixels.data.length; i += 4) {
+          const luminance = 0.299 * pixels.data[i] + 0.587 * pixels.data[i + 1] + 0.114 * pixels.data[i + 2];
+          const ink = Math.max(0, Math.min(1, (246 - luminance) / 150));
+          pixels.data[i] = 22;
+          pixels.data[i + 1] = 63;
+          pixels.data[i + 2] = 120;
+          pixels.data[i + 3] = Math.round(pixels.data[i + 3] * ink);
+        }
+        context.putImageData(pixels, 0, 0);
+        setSignature(canvas.toDataURL("image/png"));
+        setMessage("");
+      };
+      image.onerror = () => setMessage("Impossible de traiter cette image de signature.");
+      image.src = reader.result;
+    };
     reader.onerror = () => setMessage("Impossible de lire ce fichier de signature.");
     reader.readAsDataURL(file);
   };
