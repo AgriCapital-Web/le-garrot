@@ -100,10 +100,10 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           <div className="w-full max-w-[470px]">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_18px_55px_-32px_rgba(16,39,90,.35)] sm:p-7">
               <div className="mb-5">
-                <Link to={bureau ? "/be/login" : "/login"} className="inline-flex items-center gap-2 text-xs font-extrabold tracking-[.14em] text-[#10275a] focus-visible:outline-offset-4" aria-label="LE GARROT 2.0">
+                <Link to="/be" className="inline-flex items-center gap-2 text-xs font-extrabold tracking-[.14em] text-[#10275a] focus-visible:outline-offset-4" aria-label="LE GARROT 2.0">
                   <span>LE GARROT <span className="text-orange-500">2.0</span></span>
                 </Link>
-                <h1 className="mt-3 whitespace-normal text-2xl font-extrabold leading-tight text-[#10275a] sm:text-[1.75rem]">{bureau ? "Connexion au Bureau Exécutif" : "Connexion membre"}</h1>
+                <h1 className="mt-3 whitespace-nowrap text-[clamp(1rem,2.1vw,1.55rem)] font-extrabold leading-tight tracking-tight text-[#10275a]">{bureau ? "Connexion au Bureau Exécutif" : "Connexion membre"}</h1>
                 <p className="mt-2 text-sm leading-5 text-slate-600">{bureau ? "Accès réservé aux membres autorisés du Bureau Exécutif." : "Saisissez votre identifiant et l’un des numéros de téléphone enregistrés."}</p>
               </div>
 
