@@ -15,7 +15,7 @@ import { useAuth } from "@/lib/auth";
 import { neon } from "@/integrations/neon/client";
 
 type Message = { id:string; channel_id:string; author_id:string; body:string; reply_to:string|null; created_at:string; edited_at:string|null; deleted_at:string|null };
-type FileRow = { id:string; message_id:string|null; uploaded_by:string; file_name:string; content_type:string; byte_size:number; content_base64:string };
+type FileRow = { id:string; message_id:string|null; uploaded_by:string; file_name:string; content_type:string; byte_size:number; created_at:string; content_base64?:string };
 type Reaction = { id:string; message_id:string; user_id:string; emoji:string };
 type Meeting = { id:string; title:string; agenda:string; scheduled_at:string; created_by:string; status:string; media_mode:"audio"|"video"; started_at:string|null; ended_at:string|null };
 type Participant = { id:string; meeting_id:string; user_id:string; joined_at:string; left_at:string|null };
@@ -123,7 +123,7 @@ export default function GarrotComm() {
     const ids=rows.map(x=>x.id);
     if(ids.length){
       const [f,r]=await Promise.all([
-        db.from("garrot_comm_files").select("*").in("message_id",ids),
+        db.from("garrot_comm_files").select("id,message_id,uploaded_by,file_name,content_type,byte_size,created_at").in("message_id",ids),
         db.from("garrot_comm_reactions").select("*").in("message_id",ids),
       ]);
       if(!f.error)setFiles(f.data??[]);
@@ -383,7 +383,7 @@ export default function GarrotComm() {
                   <div className={"mb-1 flex items-center gap-2 text-[11px] "+(own?"text-blue-100":"text-slate-400")}><span className="font-bold">{own?"Vous":profileName(m.author_id)}</span><span>·</span><span>{timeLabel(m.created_at)}</span>{m.edited_at&&<span>· modifié</span>}</div>
                   {replied&&<div className={"mb-2 rounded-lg border-l-2 px-2 py-1 text-xs "+(own?"border-orange-300 bg-white/10 text-blue-100":"border-orange-400 bg-slate-50 text-slate-500")}>Réponse à {profileName(replied.author_id)} : {replied.body.slice(0,110)}</div>}
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.deleted_at?"Message supprimé":m.body}</p>
-                  {messageFiles.map(f=><button key={f.id} type="button" onClick={()=>downloadFile(f)} className={"mt-2 flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-left "+(own?"border-white/20 bg-white/10 hover:bg-white/15":"border-slate-200 bg-slate-50 hover:bg-slate-100")}><FileText className="h-5 w-5 shrink-0"/><span className="min-w-0"><span className="block max-w-[240px] truncate text-xs font-semibold">{f.file_name}</span><span className={"text-[10px] "+(own?"text-blue-100":"text-slate-400")}>{(f.byte_size/1024).toFixed(0)} Ko · Télécharger</span></span><Download className="ml-2 h-4 w-4"/></button>)}
+                  {messageFiles.map(f=><button key={f.id} type="button" onClick={()=>void downloadFile(f).catch(e=>toast.error(e.message||"Téléchargement impossible."))} className={"mt-2 flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-left "+(own?"border-white/20 bg-white/10 hover:bg-white/15":"border-slate-200 bg-slate-50 hover:bg-slate-100")}><FileText className="h-5 w-5 shrink-0"/><span className="min-w-0"><span className="block max-w-[240px] truncate text-xs font-semibold">{f.file_name}</span><span className={"text-[10px] "+(own?"text-blue-100":"text-slate-400")}>{(f.byte_size/1024).toFixed(0)} Ko · Télécharger</span></span><Download className="ml-2 h-4 w-4"/></button>)}
                   <div className="mt-2 flex flex-wrap items-center gap-1">{EMOJIS.map(emoji=>{const count=messageReactions.filter(r=>r.emoji===emoji).length;const selected=messageReactions.some(r=>r.emoji===emoji&&r.user_id===userId);return count>0?<button key={emoji} type="button" onClick={()=>void reagir(m.id,emoji)} className={"rounded-full px-2 py-1 text-xs "+(selected?"bg-orange-400/30":"bg-slate-100/15")}>{emoji} {count}</button>:null;})}
                     <button type="button" onClick={()=>setReply(m)} className={"ml-1 text-[10px] underline "+(own?"text-blue-100":"text-slate-400")}>Répondre</button>{own&&<button type="button" onClick={()=>void editMessage(m)} className={"text-[10px] underline "+(own?"text-blue-100":"text-slate-400")}>Modifier</button>}
                     <div className="group relative"><button type="button" aria-label="Réagir" className={"px-1 text-xs "+(own?"text-blue-100":"text-slate-400")}><Smile className="h-3.5 w-3.5"/></button><div className="absolute bottom-full left-0 z-20 hidden gap-1 rounded-xl border bg-white p-2 shadow-xl group-hover:flex">{EMOJIS.map(e=><button key={e} onClick={()=>void reagir(m.id,e)} className="rounded p-1 hover:bg-slate-100">{e}</button>)}</div></div>
