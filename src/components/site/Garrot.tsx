@@ -7,7 +7,7 @@ type Msg = { de: "garrot" | "moi"; texte: string; lien?: { to: string; label: st
 const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt scolaire", "Contact"];
 
 function reponseLocale(question: string): string | null {
-  const q = question.toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  const q = question.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/bonjour|salut|bonsoir|merci/.test(q) && q.length < 45) return "Bonjour et bienvenue sur LE GARROT. Je peux vous renseigner sur les formules, les carences, l’assistance décès, les prêts et les démarches. Quelle information recherchez-vous ?";
   if (/adhesion|tarif|cout|prix|formule|combien.*payer/.test(q)) return "Voici les droits d’adhésion :\n" + Object.values(FORMULES).map(f => "• " + f.label + " : " + formatFCFA(f.montant)).join("\n") + "\nChaque personne supplémentaire au-delà de cinq personnes est facturée 5 000 FCFA. Les carences sont calculées séparément.";
   if (/carence|echeance/.test(q)) return "La période de carence comprend " + CARENCE_MOIS + " échéances espacées de 30 jours. Le montant est de 2 000 FCFA par personne et par échéance, tuteur compris. La carence n’est clôturée qu’après paiement des huit échéances dues pour toutes les personnes de l’adhésion.";
@@ -49,7 +49,7 @@ export function Garrot() {
         throw new Error(typeof payload.error === "string" ? payload.error : "Je ne peux pas répondre pour le moment.");
       }
       setMsgs((current) => [...current, { de: "garrot", texte: payload.reply }]);
-    } catch (error) {
+    } catch {
       const locale = reponseLocale(question);
       setMsgs((current) => [...current, {
         de: "garrot",
