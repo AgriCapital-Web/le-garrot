@@ -128,6 +128,30 @@ export default function Index() {
         </div>
       </section>
 
+
+      <section className="overflow-hidden border-y border-slate-200 bg-white py-10 sm:py-14">
+        <div className="container">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Écosystème</p><h2 className="mt-2 text-2xl font-extrabold text-[#10275a] sm:text-3xl">Partenaires</h2></div>
+          </div>
+          <style>{`@keyframes garrotPartnerMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.garrot-partner-track{animation:none!important}}`}</style>
+          <div className="relative overflow-hidden rounded-2xl bg-[#10275a] py-3">
+            <div className="garrot-partner-track flex w-max gap-3 motion-safe:animate-[garrotPartnerMarquee_55s_linear_infinite]">
+              {[...[
+                "/1797408175784.jpg","/1797408190436.jpg","/1797408204116.png","/1797408209930.png","/1797408214629.png",
+                "/1797408223969.png","/1797408228582.png","/1797408249772.png","/1797408275942.png","/1797408324672.png"
+              ],...[
+                "/1797408175784.jpg","/1797408190436.jpg","/1797408204116.png","/1797408209930.png","/1797408214629.png",
+                "/1797408223969.png","/1797408228582.png","/1797408249772.png","/1797408275942.png","/1797408324672.png"
+              ]].map((image,index)=><div key={image+index} className="h-28 w-48 shrink-0 overflow-hidden rounded-xl border border-white/15 sm:h-36 sm:w-64"><img src={image} alt="Illustration de la vie de la mutuelle" loading="lazy" className="h-full w-full object-cover transition duration-700 hover:scale-110"/></div>)}
+            </div>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {["MUGEFCI","CNPS","NSIA Assurances","SanlamAllianz","Orange Money","Wave","MTN MoMo","Moov Money","Établissements de santé","Services funéraires"].map((name)=><span key={name} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#10275a]">{name}</span>)}
+          </div>
+        </div>
+      </section>
+
       <section id="communaute" className="container grid items-center gap-8 py-9 md:py-12 lg:grid-cols-[.95fr_1.05fr]">
         <div className="grid grid-cols-2 gap-3">
           <img src="/1797408209930.png" alt="Des membres échangent autour d’un moment familial" className="mt-10 h-64 w-full rounded-2xl object-cover" loading="lazy" />
