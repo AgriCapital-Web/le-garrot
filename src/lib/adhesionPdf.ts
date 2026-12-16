@@ -150,7 +150,9 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
     ? "DOSSIER VALIDÉ PAR LE BUREAU"
     : data.statut === "refuse"
       ? "DOSSIER REFUSÉ"
-      : "DEMANDE ENREGISTRÉE — EN ATTENTE DE VALIDATION";
+      : data.statut === "valide"
+        ? "DOSSIER VALIDÉ — EN ATTENTE DU PAIEMENT D’ADHÉSION"
+        : "DEMANDE ENREGISTRÉE — EN ATTENTE DE VALIDATION";
 
   // Bandeaux et identité institutionnelle
   pdf.setFillColor(...COLORS.navy);
