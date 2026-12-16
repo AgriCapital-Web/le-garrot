@@ -65,7 +65,21 @@ jobs:
                       if remove and not box.is_empty:
                           page.add_redact_annot(box, fill=None, text=None)
                           removed.append({"text":text,"font":font,"bbox":list(box)})
-          page.apply_redactions(images=0, graphics=0, text=0)
+          # Supprimer aussi la photo d'exemple, sans toucher au cadre circulaire.
+          photo_rects = []
+          for image in page.get_images(full=True):
+              for rect in page.get_image_rects(image[0]):
+                  if rect.x0 > 440 and 170 < rect.y0 < 310 and rect.width > 70 and rect.height > 70:
+                      page.add_redact_annot(rect, fill=(1, 1, 1), text=None)
+                      photo_rects.append(list(rect))
+          page.apply_redactions(images=2, graphics=0, text=0)
+          # Le QR de démonstration est un dessin vectoriel, pas une image : on neutralise uniquement sa zone.
+          qr_rect = fitz.Rect(478, 369, 548, 446)
+          page.add_redact_annot(qr_rect, fill=(1, 1, 1), text=None)
+          page.apply_redactions(images=0, graphics=1, text=0)
+          page.draw_rect(qr_rect, color=(0.88, 0.90, 0.94), fill=(1, 1, 1), width=0.6, overlay=True)
+          print("PHOTO_EXAMPLE_REMOVED", photo_rects)
+          print("SAMPLE_QR_REMOVED", list(qr_rect))
           doc.set_metadata({
               "title": "Fiche officielle d'adhésion — Modèle vierge",
               "author": "Mutuelle d'Assistance Le Garrot",
