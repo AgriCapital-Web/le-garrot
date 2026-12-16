@@ -148,7 +148,7 @@ export default function GarrotComm() {
     if(res.error)throw res.error;
     const rows=(res.data??[]).reverse() as Message[];
     const newest=rows.at(-1);
-    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",vibrate:[120,70,120],tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
+    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&typeof Notification!=="undefined"&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",vibrate:[120,70,120],tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
     if(newest)lastMessageId.current=newest.id;
     setMessages(rows);
     const ids=rows.map(x=>x.id);
@@ -171,7 +171,7 @@ export default function GarrotComm() {
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
 
-  const waitingForAnswer=!!activeMeeting&&participants.every(p=>p.user_id===userId);
+  const waitingForAnswer=!!activeMeeting&&activeMeeting.created_by===userId&&participants.every(p=>p.user_id===userId);
   useEffect(()=>{
     const shouldRing=!!incomingMeeting||waitingForAnswer;
     if(!shouldRing){if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);return;}
