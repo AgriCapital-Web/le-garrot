@@ -46,7 +46,9 @@ function fileDataUrl(file:File):Promise<string> {
 function vapidKeyBytes(value:string):Uint8Array {
   const padded=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);
   const raw=window.atob(padded);
-  return Uint8Array.from(raw,(character)=>character.charCodeAt(0));
+  const bytes=new Uint8Array(new ArrayBuffer(raw.length));
+  for(let index=0;index<raw.length;index++)bytes[index]=raw.charCodeAt(index);
+  return bytes;
 }
 async function downloadFile(file:FileRow) {
   let payload=file.content_base64;
