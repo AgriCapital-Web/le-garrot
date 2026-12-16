@@ -104,7 +104,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                   <span>LE GARROT <span className="text-orange-500">2.0</span></span>
                 </Link>
                 <h1 className="mt-3 whitespace-normal text-2xl font-extrabold leading-tight text-[#10275a] sm:text-[1.75rem]">{bureau ? "Connexion au Bureau Exécutif" : "Connexion membre"}</h1>
-                <p className="mt-2 text-sm leading-5 text-slate-600">{bureau ? "Accès réservé aux membres autorisés du Bureau Exécutif." : "Consultez vos informations et suivez votre dossier avec vos accès personnels."}</p>
+                <p className="mt-2 text-sm leading-5 text-slate-600">{bureau ? "Accès réservé aux membres autorisés du Bureau Exécutif." : "Saisissez votre identifiant et l’un des numéros de téléphone enregistrés."}</p>
               </div>
 
               <form onSubmit={envoyer} className="space-y-4 text-left">
