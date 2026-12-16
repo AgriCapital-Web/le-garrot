@@ -40,7 +40,7 @@ export function SiteHeader() {
         {liens.map(l => <NavLink key={l.to} to={l.to} end={l.to==="/"} className={({isActive}) => "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition " + (isActive ? "bg-blue-50 text-[#10275a]" : "text-slate-700 hover:bg-slate-50")}><span>{l.label}</span><ChevronRight className="h-4 w-4 opacity-40"/></NavLink>)}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button asChild variant="outline" onClick={() => setOpen(false)}><Link to="/login">Connexion</Link></Button>
-          <Button asChild className="bg-orange-500 text-white hover:bg-orange-600" onClick={() => setOpen(false)}><Link to="/join">Demander une adhésion</Link></Button>
+          <Button asChild className="bg-orange-500 text-white hover:bg-orange-600" onClick={() => setOpen(false)}><Link to="/join">Adhérer</Link></Button>
         </div>
       </nav>
     </div>}

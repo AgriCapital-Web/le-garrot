@@ -7,15 +7,17 @@ import { BureauAppLayout } from "@/components/app/AppLayout";
 import { neon } from "@/integrations/neon/client";
 
 type Avis = { id: string; type_visiteur: "membre" | "non_membre" | "ancien_membre" | "ne_sait_pas"; reponses: Record<string, string | string[]>; version_questionnaire: string; page_source: string; created_at: string };
-const db = neon as unknown as { from: (table: string) => any };
-const libelles: Record<string,string> = { connaissance:"Connaissance de LE GARROT", statut:"Relation avec la mutuelle", information:"Canal d’information", numerique:"Usage de LE GARROT 2.0", attentes:"Attentes prioritaires", suggestion:"Suggestion libre" };
+type AvisQueryResult = { data: Avis[] | null; error: { message: string } | null };
+type AvisQuery = { select: (columns: string) => AvisQuery; order: (column: string, options: { ascending: boolean }) => AvisQuery; limit: (count: number) => Promise<AvisQueryResult> };
+const db = neon as unknown as { from: (table: string) => AvisQuery };
+const libelles: Record<string,string> = { connaissance:"Connaissance de LE GARROT", statut:"Relation avec la mutuelle", information:"Canal d’information", numerique:"Usage de LE GARROT 2.0", attentes:"Attentes prioritaires", attentes_membre:"Améliorations de l’espace membre", decouverte:"Découverte de la mutuelle", informations:"Informations attendues", interet:"Services d’intérêt", suggestion:"Suggestion libre" };
 const typeLabel: Record<Avis["type_visiteur"],string> = { membre:"Membre", non_membre:"Non-membre", ancien_membre:"Ancien membre", ne_sait_pas:"Non précisé" };
 const dateFr = (value: string) => new Date(value).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
 export default function AvisVisiteurs() {
   const [filtre,setFiltre]=useState<"tous"|"membre"|"non_membre"|"ancien_membre">("tous");
   const [recherche,setRecherche]=useState("");
   const q=useQuery({queryKey:["avis-visiteurs"],queryFn:async()=>{const {data,error}=await db.from("avis_visiteurs").select("id,type_visiteur,reponses,version_questionnaire,page_source,created_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;return (data??[]) as Avis[];},staleTime:30000});
-  const avis=q.data??[];
+  const avis=useMemo(() => q.data ?? [], [q.data]);
   const filtres=useMemo(()=>avis.filter(a=>(filtre==="tous"||a.type_visiteur===filtre)&&JSON.stringify(a.reponses).toLowerCase().includes(recherche.toLowerCase())),[avis,filtre,recherche]);
   const membres=avis.filter(a=>a.type_visiteur==="membre").length;
   const nonMembres=avis.filter(a=>a.type_visiteur==="non_membre").length;

@@ -545,7 +545,7 @@ export default function Adhesion() {
   };
   return (
     <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
-      <PageTitre titre="Demande d’adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
+      <PageTitre titre="Adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
       <div className="container max-w-5xl py-8 sm:py-12">
         {!prepare && <p className="mb-3 text-right text-xs text-muted-foreground" role="status">{brouillonEtat === "enregistre" ? "Brouillon enregistré automatiquement sur cet appareil." : brouillonEtat === "erreur" ? "Sauvegarde locale impossible. Vérifiez le stockage de votre navigateur." : brouillonEtat === "enregistrement" ? "Enregistrement du brouillon…" : "Préparation du brouillon…"}</p>}
         <div className="mb-6 grid grid-cols-5 gap-2" aria-label="Étapes du formulaire">

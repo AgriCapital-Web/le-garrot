@@ -1,6 +1,6 @@
-# Dossier de travail — IKOFFI_Dev
+# Documentation de travail — InovDigit_Studio
 
-**Responsable de conception et de développement : Inocent KOFFI**
+**Conception et développement : InovDigit_Studio**
 
 Ce dossier rassemble les éléments techniques et les notes métier récupérés avant le nettoyage de l'ancien répertoire de travail.
 

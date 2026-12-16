@@ -107,3 +107,30 @@
 @keyframes garrot-media-zoom { from { opacity: .35; transform: scale(1.08); filter: saturate(.82) blur(2px); } to { opacity: 1; transform: scale(1); filter: saturate(1) blur(0); } }
 @keyframes garrot-question-in { from { opacity: 0; transform: translate3d(0,24px,0) scale(.98); filter: blur(6px); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .article-media-motion { animation: none; } }
+
+
+/* LE GARROT 2.0 — rythme plus dense et lisible sur l’ensemble de la vitrine */
+@media (min-width: 640px) {
+  main > section[class*="py-14"],
+  main > section[class*="py-16"],
+  main > section[class*="py-20"] {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+  }
+}
+@media (max-width: 639px) {
+  main > section[class*="py-12"],
+  main > section[class*="py-14"],
+  main > section[class*="py-16"],
+  main > section[class*="py-20"] {
+    padding-top: 1.9rem !important;
+    padding-bottom: 1.9rem !important;
+  }
+}
+
+
+/* Questionnaire visiteurs — entrée immersive et écran de remerciement. */
+@keyframes garrot-overlay-in { from { opacity: 0; backdrop-filter: blur(0); } to { opacity: 1; backdrop-filter: blur(12px); } }
+@keyframes garrot-dialog-in { from { opacity: 0; transform: translate3d(0,64px,0) scale(.88); filter: blur(12px); } 65% { opacity: 1; transform: translate3d(0,-5px,0) scale(1.012); filter: blur(0); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); } }
+@keyframes garrot-logo-float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.045); } }
+@keyframes garrot-logo-orbit { from { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.06); } to { transform: rotate(360deg) scale(1); } }
