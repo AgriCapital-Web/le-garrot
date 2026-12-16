@@ -69,5 +69,6 @@ jobs:
             git config user.email "246775369+adminagricapital@users.noreply.github.com"
             git add bun.lock
             git commit -m "Mettre à jour le verrouillage des dépendances PDF"
+            git pull --rebase origin pdf-template-fix
             git push origin pdf-template-fix
           fi
