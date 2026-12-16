@@ -187,7 +187,9 @@ function drawStatus(page: PDFPage, fonts: Fonts, status: string, kind: "valid" |
   drawRectTop(page, 205, 132, 185, 20, WHITE);
   const fill = kind === "valid" ? rgb(232 / 255, 247 / 255, 238 / 255) : kind === "refused" ? rgb(254 / 255, 242 / 255, 242 / 255) : rgb(239 / 255, 243 / 255, 250 / 255);
   const textColor = kind === "valid" ? rgb(21 / 255, 128 / 255, 61 / 255) : kind === "refused" ? rgb(185 / 255, 28 / 255, 28 / 255) : NAVY;
-  page.drawRoundedRectangle({ x: 205, y: PAGE_HEIGHT - 152, width: 185, height: 17, color: fill });
+  page.drawRectangle({ x: 213.5, y: PAGE_HEIGHT - 152, width: 168, height: 17, color: fill });
+  page.drawCircle({ x: 213.5, y: PAGE_HEIGHT - 143.5, size: 8.5, color: fill });
+  page.drawCircle({ x: 381.5, y: PAGE_HEIGHT - 143.5, size: 8.5, color: fill });
   page.drawCircle({ x: 224, y: PAGE_HEIGHT - 143.5, size: 2.5, color: textColor });
   fitTextTop(page, status, 230, 146.5, 150, fonts.medium, 6.7, 5.3, textColor);
 }
@@ -418,5 +420,6 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   }
 
   const bytes = await pdf.save();
-  return new Blob([bytes], { type: "application/pdf" });
+  const blobBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  return new Blob([blobBuffer], { type: "application/pdf" });
 }
