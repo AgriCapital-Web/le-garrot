@@ -43,6 +43,13 @@ function timeLabel(value:string) {
 function fileDataUrl(file:File):Promise<string> {
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Lecture du fichier impossible."));reader.readAsDataURL(file);});
 }
+function vapidKeyBytes(value:string):ArrayBuffer {
+  const padded=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);
+  const raw=window.atob(padded);
+  const bytes=new Uint8Array(raw.length);
+  for(let index=0;index<raw.length;index++)bytes[index]=raw.charCodeAt(index);
+  return bytes.buffer as ArrayBuffer;
+}
 async function downloadFile(file:FileRow) {
   let payload=file.content_base64;
   if(!payload){
@@ -100,7 +107,7 @@ export default function GarrotComm() {
   const [meetingMode,setMeetingMode]=useState<"audio"|"video">("video");
   const [activeMeeting,setActiveMeeting]=useState<Meeting|null>(null);
   const [incomingMeeting,setIncomingMeeting]=useState<Meeting|null>(null);
-  const [notificationsEnabled,setNotificationsEnabled]=useState(typeof Notification!=="undefined"&&Notification.permission==="granted");
+  const [notificationsEnabled,setNotificationsEnabled]=useState(false);
   const [localStream,setLocalStream]=useState<MediaStream|null>(null);
   const [remotePeers,setRemotePeers]=useState<PeerView[]>([]);
   const [remoteScreens,setRemoteScreens]=useState<PeerView[]>([]);
@@ -129,6 +136,7 @@ export default function GarrotComm() {
   const lastMessageId=useRef<string|null>(null);
   const ringInterval=useRef<number|undefined>(undefined);
   const handledCallLinks=useRef<Set<string>>(new Set());
+  const declinedCallLinks=useRef<Set<string>>(new Set());
 
   const loadBase=useCallback(async()=>{
     if(!userId)return;
@@ -165,9 +173,31 @@ export default function GarrotComm() {
 
   useEffect(()=>{void loadBase().catch(e=>setError(e?.message||"Chargement de Garrot_Comm impossible."));},[loadBase]);
   useEffect(()=>{
+    let active=true;
+    const verifierAbonnement=async()=>{
+      if(typeof Notification==="undefined"||Notification.permission!=="granted"||!("serviceWorker" in navigator)||!("PushManager" in window))return;
+      try{
+        const registration=await navigator.serviceWorker.ready;
+        const subscription=await registration.pushManager.getSubscription();
+        if(!subscription){if(active)setNotificationsEnabled(false);return;}
+        const {data,error}=await neon.auth.getSession();
+        const accessToken=data.session?.access_token;
+        if(error||!accessToken){if(active)setNotificationsEnabled(false);return;}
+        const saved=await fetch("/api/push?operation=subscribe",{
+          method:"POST",
+          headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
+          body:JSON.stringify({subscription}),
+        });
+        if(active)setNotificationsEnabled(saved.ok);
+      }catch{if(active)setNotificationsEnabled(false);}
+    };
+    void verifierAbonnement();
+    return()=>{active=false;};
+  },[]);
+  useEffect(()=>{
     if(!channelId)return;
     void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
-    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"&&!declinedCallLinks.current.has(m.id)){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
     return()=>window.clearInterval(timer);
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
@@ -182,14 +212,62 @@ export default function GarrotComm() {
   },[incomingMeeting,waitingForAnswer]);
 
   const activerNotifications=async()=>{
-    if(!("Notification" in window)){toast.error("Les notifications ne sont pas prises en charge par ce navigateur.");return;}
-    const permission=await Notification.requestPermission();setNotificationsEnabled(permission==="granted");
-    if(permission==="granted"){garrotTone(880,0.16);garrotVibrate([80,50,80]);toast.success("Notifications autorisées sur cet appareil.");}
-    else toast.info("Autorisez les notifications dans les réglages du navigateur.");
+    if(typeof Notification==="undefined"||!("serviceWorker" in navigator)||!("PushManager" in window)){
+      toast.error("Les notifications push ne sont pas prises en charge par cet appareil.");
+      return;
+    }
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission!=="granted"){
+        setNotificationsEnabled(false);
+        toast.info("Autorisez les notifications dans les réglages de l’appareil.");
+        return;
+      }
+      const registration=await navigator.serviceWorker.ready;
+      const keyResponse=await fetch("/api/push?operation=key",{cache:"no-store"});
+      if(!keyResponse.ok)throw new Error("La clé de notification est indisponible.");
+      const keyData=await keyResponse.json() as {publicKey?:string};
+      if(!keyData.publicKey)throw new Error("La clé de notification est manquante.");
+      const subscription=await registration.pushManager.getSubscription()
+        ?? await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(keyData.publicKey)});
+      const {data,error}=await neon.auth.getSession();
+      const accessToken=data.session?.access_token;
+      if(error||!accessToken)throw new Error("Votre session a expiré. Reconnectez-vous.");
+      const saved=await fetch("/api/push?operation=subscribe",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
+        body:JSON.stringify({subscription}),
+      });
+      if(!saved.ok){
+        const detail=await saved.json().catch(()=>({}));
+        throw new Error(detail.error||"L’appareil n’a pas pu être enregistré.");
+      }
+      setNotificationsEnabled(true);
+      garrotTone(880,0.16);garrotVibrate([80,50,80]);
+      toast.success("Alertes push activées sur cet appareil.");
+    }catch(error){
+      setNotificationsEnabled(false);
+      toast.error(error instanceof Error?error.message:"Activation des alertes impossible.");
+    }
   };
-  const refuserAppel=()=>{setIncomingMeeting(null);garrotVibrate(0);};
+  const refuserAppel=()=>{if(incomingMeeting)declinedCallLinks.current.add(incomingMeeting.id);setIncomingMeeting(null);garrotVibrate(0);};
 
   const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
+  const envoyerPush=useCallback(async(payload:{kind:"message"|"call";messageId?:string;meetingId?:string})=>{
+    try{
+      const {data,error}=await neon.auth.getSession();
+      const accessToken=data.session?.access_token;
+      if(error||!accessToken)return;
+      const response=await fetch("/api/push?operation=send",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
+        body:JSON.stringify(payload),
+      });
+      if(!response.ok)console.warn("[Garrot_Comm] Notification push non envoyée:",response.status);
+    }catch(error){
+      console.warn("[Garrot_Comm] Service push indisponible:",error instanceof Error?error.message:"unknown");
+    }
+  },[]);
   const visibleMessages=useMemo(()=>messages.filter(m=>!search||m.body.toLowerCase().includes(search.toLowerCase())),[messages,search]);
   const upcoming=meetings.filter(m=>m.status==="scheduled"&&new Date(m.scheduled_at).getTime()>Date.now());
   const sharedFiles=files.filter(f=>f.message_id);
@@ -212,6 +290,7 @@ export default function GarrotComm() {
       const inserted=await db.from("garrot_comm_messages").insert({channel_id:channelId,author_id:userId,body:text,reply_to:reply?.id??null}).select("*").single();
       if(inserted.error)throw inserted.error;
       if(fileId){const updated=await db.from("garrot_comm_files").update({message_id:inserted.data.id}).eq("id",fileId);if(updated.error)throw updated.error;}
+      void envoyerPush({kind:"message",messageId:inserted.data.id});
       setDraft("");setUpload(null);setReply(null);await loadMessages();
     }catch(e){setError(e instanceof Error?e.message:"Envoi impossible.");}
     finally{setBusy(false);}
@@ -236,6 +315,7 @@ export default function GarrotComm() {
       if(result.error)throw result.error;
       setMeetingTitle("");setMeetingAgenda("");setMeetingDate("");setMeetingMode("video");setScheduleOpen(false);
       await loadBase();
+      if(instant)void envoyerPush({kind:"call",meetingId:result.data.id});
       if(instant)await rejoindre(result.data as Meeting);
       else toast.success("Réunion programmée.");
     }catch(e){toast.error(e instanceof Error?e.message:"Création impossible.");}
@@ -279,7 +359,11 @@ export default function GarrotComm() {
       localStreamRef.current=media;setLocalStream(media);setMicOn(true);setCameraOn(media.getVideoTracks().length>0);
       const part=await db.from("garrot_comm_participants").upsert({meeting_id:meeting.id,user_id:userId,left_at:null},{onConflict:"meeting_id,user_id"});
       if(part.error)throw part.error;
-      if(meeting.status==="scheduled")await db.from("garrot_comm_meetings").update({status:"live",started_at:new Date().toISOString()}).eq("id",meeting.id);
+      if(meeting.status==="scheduled"){
+        const started=await db.from("garrot_comm_meetings").update({status:"live",started_at:new Date().toISOString()}).eq("id",meeting.id);
+        if(started.error)throw started.error;
+        if(meeting.created_by===userId)void envoyerPush({kind:"call",meetingId:meeting.id});
+      }
       setActiveMeeting({...meeting,status:"live"});
       const p=await db.from("garrot_comm_participants").select("*").eq("meeting_id",meeting.id).is("left_at",null);
       if(!p.error)setParticipants(p.data??[]);
@@ -296,14 +380,14 @@ export default function GarrotComm() {
       if(meeting){handledCallLinks.current.add(callId);params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void rejoindre(meeting);}
     }
     const declineId=params.get("declineCall");
-    if(declineId){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));}
+    if(declineId){declinedCallLinks.current.add(declineId);setIncomingMeeting(current=>current?.id===declineId?null:current);params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));}
   },[userId,activeMeeting,meetings,rejoindre]);
 
   useEffect(()=>{
     if(!incomingMeeting)return;
     const params=new URLSearchParams(window.location.search);
     if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);void rejoindre(incomingMeeting);}
-    else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);}
+    else if(params.get("declineCall")===incomingMeeting.id){declinedCallLinks.current.add(incomingMeeting.id);params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);}
   },[incomingMeeting,rejoindre]);
 
   useEffect(()=>{
