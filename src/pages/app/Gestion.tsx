@@ -48,6 +48,7 @@ export default function Gestion() {
       const nomsExistants = new Map((documents ?? []).map((document) => [document.adhesion_id, document.file_name]));
       const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
       let misesAJour = 0;
+      let signaturesManquantes = 0;
       for (const a of aValidees) {
         if (!actif) return;
         const fileName = "Fiche-adhesion-" + a.numero + ".pdf";
@@ -61,7 +62,7 @@ export default function Gestion() {
           .select("object_key").eq("adhesion_id", a.id).eq("document_type", "signature_demandeur").maybeSingle();
         if (signatureError) throw signatureError;
         // Ne jamais écraser une fiche officielle si la signature originale n'est pas archivée.
-        if (!signatureDocument?.object_key) continue;
+        if (!signatureDocument?.object_key) { signaturesManquantes++; continue; }
         const signatureDataUrl = await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key));
         const pdf = await genererFicheAdhesionPdf({
           numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl, signatureDataUrl,
@@ -78,6 +79,7 @@ export default function Gestion() {
         misesAJour++;
       }
       if (actif && misesAJour > 0) setMsg(misesAJour + " fiche(s) PDF actualisée(s).");
+      else if (actif && signaturesManquantes > 0) setMsg(signaturesManquantes + " fiche(s) PDF nécessitent la signature originale avant leur réédition.");
     })().catch((error) => {
       if (actif) setMsg("Actualisation des fiches PDF impossible : " + (error instanceof Error ? error.message : "erreur inconnue"));
     });
