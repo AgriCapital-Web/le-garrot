@@ -1,0 +1,20 @@
+name: Inspect official adhesion PDF
+on:
+  push:
+    branches: [fix/adhesion-finalisation]
+    paths:
+      - ".github/workflows/inspect-adhesion-pdf.yml"
+      - "scripts/inspect-adhesion-pdf.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pymupdf
+      - run: python scripts/inspect-adhesion-pdf.py
