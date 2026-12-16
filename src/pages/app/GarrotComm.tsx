@@ -140,7 +140,7 @@ export default function GarrotComm() {
   },[channelId,loadMessages]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
 
-  const profileName=(id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau");
+  const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
   const visibleMessages=useMemo(()=>messages.filter(m=>!search||m.body.toLowerCase().includes(search.toLowerCase())),[messages,search]);
   const upcoming=meetings.filter(m=>m.status==="scheduled"&&new Date(m.scheduled_at).getTime()>Date.now());
   const sharedFiles=files.filter(f=>f.message_id);
@@ -197,7 +197,7 @@ export default function GarrotComm() {
     if(!activeMeeting||!userId)return;
     const result=await db.from("garrot_comm_signals").insert({meeting_id:activeMeeting.id,from_user:userId,to_user:toUser,kind,payload});
     if(result.error)console.warn("Garrot_Comm signal:",result.error.message);
-  },[activeMeeting,userId]);
+  },[activeMeeting,userId,profileName]);
 
   const ensurePeer=useCallback((peerId:string)=>{
     const existing=peers.current.get(peerId);if(existing)return existing;
@@ -287,7 +287,7 @@ export default function GarrotComm() {
     void poll();
     const timer=window.setInterval(()=>void poll(),1200);
     return()=>{active=false;window.clearInterval(timer);};
-  },[activeMeeting,userId,ensurePeer,signal]);
+  },[activeMeeting,userId,ensurePeer,signal,profileName]);
 
   const toggleTrack=(kind:"audio"|"video")=>{
     if(locked[kind])return toast.error("Ce contrôle a été verrouillé par un participant.");
@@ -426,7 +426,7 @@ export default function GarrotComm() {
               </div>
               <div className="rounded-xl bg-white/5 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold text-white">Réactions rapides</span><span className="text-[10px] text-blue-200">{participants.length} connecté(s)</span></div><div className="flex flex-wrap gap-1">{QUICK_EMOJIS.map(e=><button key={e} onClick={()=>void envoyerReaction(e)} className="rounded-lg bg-white/10 px-2 py-1.5 text-base hover:bg-white/20">{e}</button>)}</div></div>
               <div className="rounded-xl bg-white/5 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold text-white">Tableau d’annotation partagé</span><button type="button" onClick={nettoyerTableau} className="text-[10px] text-blue-200">Effacer ici</button></div><canvas ref={canvasRef} width={640} height={280} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={()=>void pointerUp()} onPointerCancel={()=>void pointerUp()} className={"h-28 w-full rounded-lg bg-white touch-none "+(annotation?"cursor-crosshair":"cursor-default")}/><p className="mt-1 text-[10px] text-blue-200">{annotation?"Dessinez pour partager vos annotations.":"Activez Annoter pour dessiner sur le tableau partagé."}</p></div>
-              <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>participants.filter(p=>p.user_id!==userId).forEach(p=>void moderer(p.user_id,"audio"))} className="rounded-lg bg-red-500/20 px-2 py-1.5 text-[10px] font-bold text-red-100">Couper tous les micros</button><button type="button" onClick={()=>participants.filter(p=>p.user_id!==userId).forEach(p=>void moderer(p.user_id,"video"))} className="rounded-lg bg-red-500/20 px-2 py-1.5 text-[10px] font-bold text-red-100">Couper toutes les caméras</button></div><div className="space-y-2">{participants.filter(p=>p.user_id!==userId).map(p=><div key={p.user_id} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2"><span className="truncate text-xs text-white">{profileName(p.user_id)}</span><div className="flex gap-1"><button type="button" onClick={()=>void moderer(p.user_id,"audio")} className="rounded-md bg-white/10 p-1.5 text-white" title="Couper le micro"><MicOff className="h-3.5 w-3.5"/></button><button type="button" onClick={()=>void moderer(p.user_id,"video") } className="rounded-md bg-white/10 p-1.5 text-white" title="Couper la caméra"><VideoOff className="h-3.5 w-3.5"/></button></div></div>)}</div>
+              <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>participants.filter(p=>p.user_id!==userId).forEach(p=>void moderer(p.user_id,"audio",true))} className="rounded-lg bg-red-500/20 px-2 py-1.5 text-[10px] font-bold text-red-100">Couper tous les micros</button><button type="button" onClick={()=>participants.filter(p=>p.user_id!==userId).forEach(p=>void moderer(p.user_id,"video",true))} className="rounded-lg bg-red-500/20 px-2 py-1.5 text-[10px] font-bold text-red-100">Couper toutes les caméras</button><button type="button" onClick={()=>participants.filter(p=>p.user_id!==userId).forEach(p=>void moderer(p.user_id,"audio",false))} className="rounded-lg bg-emerald-500/20 px-2 py-1.5 text-[10px] font-bold text-emerald-100">Réactiver les micros</button></div><div className="space-y-2">{participants.filter(p=>p.user_id!==userId).map(p=><div key={p.user_id} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2"><span className="truncate text-xs text-white">{profileName(p.user_id)}</span><div className="flex gap-1"><button type="button" onClick={()=>void moderer(p.user_id,"audio")} className="rounded-md bg-white/10 p-1.5 text-white" title="Couper le micro"><MicOff className="h-3.5 w-3.5"/></button><button type="button" onClick={()=>void moderer(p.user_id,"video") } className="rounded-md bg-white/10 p-1.5 text-white" title="Couper la caméra"><VideoOff className="h-3.5 w-3.5"/></button></div></div>)}</div>
               {activeMeeting.created_by===userId&&<Button size="sm" variant="destructive" onClick={()=>void finirReunion()} className="w-full"><CircleStop className="mr-2 h-4 w-4"/> Clôturer la réunion</Button>}
               {activity.length>0&&<div className="space-y-1 text-[10px] text-blue-100">{activity.slice(-3).map((a,i)=><p key={i}>{a}</p>)}</div>}
             </div>:<div className="p-5 text-center"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><Headphones className="h-7 w-7"/></div><p className="mt-3 text-sm font-semibold text-slate-700">Échangez en direct</p><p className="mt-1 text-xs leading-relaxed text-slate-500">Démarrez une réunion audio ou vidéo, partagez votre écran et échangez avec les autres membres.</p><div className="mt-4 grid grid-cols-2 gap-2"><Button onClick={()=>void creerReunion(true,"audio")} className="bg-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-orange-500 hover:bg-orange-600"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div></div>}
