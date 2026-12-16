@@ -98,8 +98,8 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           <p className="relative z-10 text-sm font-semibold text-white/85">Une plateforme numérique au service des membres. <span className="text-orange-300">— LE GARROT 2.0</span></p>
         </section>
 
-        <section className="flex min-w-0 items-center justify-center px-4 py-5 sm:px-7 lg:px-10 lg:py-4">
-          <div className="w-full max-w-[520px]">
+        <section className="flex min-w-0 flex-col items-center px-4 py-5 sm:px-7 lg:px-10 lg:py-4">
+          <div className="flex w-full max-w-[520px] flex-1 flex-col justify-center">
             <div className="mb-5 flex items-center gap-3 lg:hidden">
               <img src="/logo-le-garrot.png" alt="LE GARROT" className="h-10 w-10 rounded-lg bg-white object-contain" />
               <span className="text-xs font-extrabold uppercase tracking-[.14em] text-[#10275a]">Mutuelle d’assistance · 2.0</span>
@@ -134,10 +134,10 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                   <Link to="/" className="text-slate-500 underline underline-offset-4">Retour à l’accueil</Link>
                 </div> : <div className="text-center text-xs"><Link to="/join" className="font-semibold text-[#10275a] underline underline-offset-4">Adhérer</Link></div>}
               </form>
-              <div className="mt-5 border-t border-slate-100 pt-3 text-center text-[11px] text-slate-500">
-                Support · <a className="font-semibold text-[#10275a] hover:text-orange-600" href="tel:+2250502022805">(+225) 05 02 02 28 05</a> / <a className="font-semibold text-[#10275a] hover:text-orange-600" href="tel:+2250709253090">07 09 25 30 90</a>
-              </div>
             </div>
+          </div>
+          <div className="w-full max-w-[520px] border-t border-slate-200 py-3 text-center text-[11px] text-slate-500">
+            Support · <a className="font-semibold text-[#10275a] hover:text-orange-600" href="tel:+2250502022805">(+225) 05 02 02 28 05</a> / <a className="font-semibold text-[#10275a] hover:text-orange-600" href="tel:+2250709253090">07 09 25 30 90</a>
           </div>
         </section>
       </div>
