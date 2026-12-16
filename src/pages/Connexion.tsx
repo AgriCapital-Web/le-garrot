@@ -96,7 +96,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           <p className="text-sm font-semibold text-white/85">Une plateforme numérique au service des membres. <span className="font-extrabold text-orange-300">— LE GARROT 2.0</span></p>
         </section>
 
-        <section className="flex min-w-0 items-center justify-center px-4 py-4 sm:px-8 lg:px-10 lg:py-6">
+        <section className="flex min-w-0 items-center justify-center px-4 py-4 sm:px-8 lg:justify-start lg:pl-16 lg:pr-8 lg:py-6">
           <div className="w-full max-w-[470px]">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_18px_55px_-32px_rgba(16,39,90,.35)] sm:p-7">
               <div className="mb-5">
