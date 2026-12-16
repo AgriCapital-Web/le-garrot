@@ -13,7 +13,7 @@ type Article = { media_diaporama?: { type: "image" | "video"; src: string; alt?:
 const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
-function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n"); }
+function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim(); }
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
