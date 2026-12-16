@@ -41,7 +41,7 @@ LE GARROT 2.0 réunit la vitrine publique de la mutuelle, les démarches d’adh
 | Tuteur + 1 personne | 11 000 FCFA | 32 000 FCFA |
 | Tuteur + 2 personnes | 16 000 FCFA | 48 000 FCFA |
 | Tuteur + 3 personnes | 21 000 FCFA | 64 000 FCFA |
-| Tuteur + 4 personnes et plus | 26 000 FCFA à partir de 5 personnes | 80 000 FCFA pour 5 personnes, puis ajustement selon l’effectif |
+| Tuteur + 4 personnes et plus | 26 000 FCFA à partir de 5 personnes | 80 000 FCFA pour 5 personnes, puis +16 000 FCFA par personne supplémentaire |
 
 ### Carences et cotisations
 - Durée de carence : 8 mois.
