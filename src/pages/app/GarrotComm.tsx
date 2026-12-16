@@ -1,0 +1,439 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDown, CalendarClock, Check, ChevronDown, FileText, Hand, Headphones,
+  ImagePlus, MessageCircle, Mic, MicOff, MonitorUp, Paperclip, Phone, Plus,
+  Search, Send, Smile, Users, Video, VideoOff, X, Clock3, Shield, Pencil,
+  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { BureauAppLayout } from "@/components/app/AppLayout";
+import { useAuth } from "@/lib/auth";
+import { neon } from "@/integrations/neon/client";
+
+type Message = { id:string; channel_id:string; author_id:string; body:string; reply_to:string|null; created_at:string; edited_at:string|null; deleted_at:string|null };
+type FileRow = { id:string; message_id:string|null; uploaded_by:string; file_name:string; content_type:string; byte_size:number; content_base64:string };
+type Reaction = { id:string; message_id:string; user_id:string; emoji:string };
+type Meeting = { id:string; title:string; agenda:string; scheduled_at:string; created_by:string; status:string; started_at:string|null; ended_at:string|null };
+type Participant = { id:string; meeting_id:string; user_id:string; joined_at:string; left_at:string|null };
+type Signal = { id:string; meeting_id:string; from_user:string; to_user:string|null; kind:string; payload:Record<string,unknown>; created_at:string };
+type Profile = { user_id:string; username:string };
+type PeerView = { userId:string; stream:MediaStream };
+const db = neon as any;
+const EMOJIS = ["👍","❤️","😂","👏","🙏","🎉","👀","💡"];
+const QUICK_EMOJIS = ["😀","😂","😍","🙏","👍","🎉","❤️","🔥","👏","🤝"];
+const MAX_CALL_PEERS = 5;
+const rtcConfig: RTCConfiguration = { iceServers: [] };
+
+function dateLabel(value:string) {
+  return new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+}
+function timeLabel(value:string) {
+  return new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"}).format(new Date(value));
+}
+function fileDataUrl(file:File):Promise<string> {
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Lecture du fichier impossible."));reader.readAsDataURL(file);});
+}
+function downloadFile(file:FileRow) {
+  const raw=atob(file.content_base64); const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([bytes],{type:file.content_type}));
+  const a=document.createElement("a");a.href=url;a.download=file.file_name;a.click();URL.revokeObjectURL(url);
+}
+function VideoTile({name,stream,muted,local,hand,videoOff,onModerate}:{
+  name:string;stream?:MediaStream;muted?:boolean;local?:boolean;hand?:boolean;videoOff?:boolean;onModerate?:()=>void;
+}) {
+  const ref=useRef<HTMLVideoElement>(null);
+  useEffect(()=>{if(ref.current&&stream){ref.current.srcObject=stream;void ref.current.play().catch(()=>undefined);}return()=>{if(ref.current)ref.current.srcObject=null;}},[stream]);
+  return <div className="relative min-h-[150px] overflow-hidden rounded-2xl border border-white/10 bg-[#0b1732]">
+    {stream&&!videoOff?<video ref={ref} autoPlay playsInline muted={muted} className="h-full min-h-[150px] w-full object-cover"/>:<div className="grid min-h-[150px] place-items-center text-white"><div className="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl font-bold">{name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div></div>}
+    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-8 text-xs font-semibold text-white">
+      <span className="truncate">{name}{local?" · Vous":""}</span><span className="flex items-center gap-2">{hand&&<Hand className="h-4 w-4 text-orange-300"/>}{muted&&<MicOff className="h-4 w-4"/>}</span>
+    </div>
+    {onModerate&&<button type="button" onClick={onModerate} className="absolute right-2 top-2 rounded-lg bg-black/55 px-2 py-1 text-[10px] font-semibold text-white hover:bg-black/80">Couper le micro</button>}
+  </div>;
+}
+
+export default function GarrotComm() {
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  const displayName = user?.name || user?.email?.split("@")[0] || "Membre du Bureau";
+  const [channelId,setChannelId]=useState("");
+  const [messages,setMessages]=useState<Message[]>([]);
+  const [files,setFiles]=useState<FileRow[]>([]);
+  const [reactions,setReactions]=useState<Reaction[]>([]);
+  const [profiles,setProfiles]=useState<Profile[]>([]);
+  const [meetings,setMeetings]=useState<Meeting[]>([]);
+  const [participants,setParticipants]=useState<Participant[]>([]);
+  const [draft,setDraft]=useState("");
+  const [reply,setReply]=useState<Message|null>(null);
+  const [search,setSearch]=useState("");
+  const [upload,setUpload]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [tab,setTab]=useState<"chat"|"meetings"|"files">("chat");
+  const [scheduleOpen,setScheduleOpen]=useState(false);
+  const [meetingTitle,setMeetingTitle]=useState("");
+  const [meetingAgenda,setMeetingAgenda]=useState("");
+  const [meetingDate,setMeetingDate]=useState("");
+  const [activeMeeting,setActiveMeeting]=useState<Meeting|null>(null);
+  const [localStream,setLocalStream]=useState<MediaStream|null>(null);
+  const [remotePeers,setRemotePeers]=useState<PeerView[]>([]);
+  const [micOn,setMicOn]=useState(true);
+  const [cameraOn,setCameraOn]=useState(true);
+  const [screenOn,setScreenOn]=useState(false);
+  const [raised,setRaised]=useState(false);
+  const [hands,setHands]=useState<string[]>([]);
+  const [locked,setLocked]=useState<Record<string,{audio?:boolean;video?:boolean}>>({});
+  const [activity,setActivity]=useState<string[]>([]);
+  const [annotation,setAnnotation]=useState(false);
+  const [annotationText,setAnnotationText]=useState("");
+  const [error,setError]=useState("");
+  const peers=useRef<Map<string,RTCPeerConnection>>(new Map());
+  const channels=useRef<Map<string,RTCDataChannel>>(new Map());
+  const processedSignals=useRef<Set<string>>(new Set());
+  const localStreamRef=useRef<MediaStream|null>(null);
+  const screenStreamRef=useRef<MediaStream|null>(null);
+  const canvasRef=useRef<HTMLCanvasElement>(null);
+  const drawRef=useRef<{active:boolean;points:{x:number;y:number}[]}>({active:false,points:[]});
+  const scrollRef=useRef<HTMLDivElement>(null);
+
+  const loadBase=useCallback(async()=>{
+    if(!userId)return;
+    const [channelRes,meetingRes,profileRes]=await Promise.all([
+      db.from("garrot_comm_channels").select("id").eq("slug","bureau-executif").single(),
+      db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30),
+      db.from("user_profiles").select("user_id,username"),
+    ]);
+    if(channelRes.error)throw channelRes.error;
+    setChannelId(channelRes.data.id);
+    setMeetings(meetingRes.data??[]);
+    setProfiles(profileRes.data??[]);
+  },[userId]);
+
+  const loadMessages=useCallback(async()=>{
+    if(!channelId)return;
+    const res=await db.from("garrot_comm_messages").select("*").eq("channel_id",channelId).order("created_at",{ascending:false}).limit(100);
+    if(res.error)throw res.error;
+    const rows=(res.data??[]).reverse() as Message[];
+    setMessages(rows);
+    const ids=rows.map(x=>x.id);
+    if(ids.length){
+      const [f,r]=await Promise.all([
+        db.from("garrot_comm_files").select("*").in("message_id",ids),
+        db.from("garrot_comm_reactions").select("*").in("message_id",ids),
+      ]);
+      if(!f.error)setFiles(f.data??[]);
+      if(!r.error)setReactions(r.data??[]);
+    } else {setFiles([]);setReactions([]);}
+  },[channelId]);
+
+  useEffect(()=>{void loadBase().catch(e=>setError(e?.message||"Chargement de Garrot_Comm impossible."));},[loadBase]);
+  useEffect(()=>{
+    if(!channelId)return;
+    void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(!r.error)setMeetings(r.data??[]);});},3500);
+    return()=>window.clearInterval(timer);
+  },[channelId,loadMessages]);
+  useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
+
+  const profileName=(id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau");
+  const visibleMessages=useMemo(()=>messages.filter(m=>!search||m.body.toLowerCase().includes(search.toLowerCase())),[messages,search]);
+  const upcoming=meetings.filter(m=>m.status==="scheduled"&&new Date(m.scheduled_at).getTime()>Date.now());
+  const sharedFiles=files.filter(f=>f.message_id);
+
+  const envoyer=async()=>{
+    if(!draft.trim()&&!upload)return;
+    if(!channelId||!userId)return;
+    setBusy(true);setError("");
+    try{
+      let fileId:string|undefined;
+      if(upload){
+        if(upload.size>5*1024*1024)throw new Error("Chaque fichier est limité à 5 Mo.");
+        const data=await fileDataUrl(upload);
+        const payload=data.split(",")[1]||"";
+        const saved=await db.from("garrot_comm_files").insert({uploaded_by:userId,file_name:upload.name,content_type:upload.type||"application/octet-stream",byte_size:upload.size,content_base64:payload}).select("id").single();
+        if(saved.error)throw saved.error;
+        fileId=saved.data.id;
+      }
+      const text=draft.trim()||(upload?"Document partagé : "+upload.name:"");
+      const inserted=await db.from("garrot_comm_messages").insert({channel_id:channelId,author_id:userId,body:text,reply_to:reply?.id??null}).select("*").single();
+      if(inserted.error)throw inserted.error;
+      if(fileId){const updated=await db.from("garrot_comm_files").update({message_id:inserted.data.id}).eq("id",fileId);if(updated.error)throw updated.error;}
+      setDraft("");setUpload(null);setReply(null);await loadMessages();
+    }catch(e){setError(e instanceof Error?e.message:"Envoi impossible.");}
+    finally{setBusy(false);}
+  };
+
+  const reagir=async(messageId:string,emoji:string)=>{
+    const existing=reactions.find(r=>r.message_id===messageId&&r.user_id===userId&&r.emoji===emoji);
+    const result=existing
+      ? await db.from("garrot_comm_reactions").delete().eq("id",existing.id)
+      : await db.from("garrot_comm_reactions").insert({message_id:messageId,user_id:userId,emoji});
+    if(result.error)toast.error(result.error.message);else await loadMessages();
+  };
+
+  const creerReunion=async(instant:boolean)=>{
+    if(!userId)return;
+    const title=meetingTitle.trim()||(instant?"Réunion du Bureau Exécutif":"Réunion du Bureau Exécutif");
+    const scheduled=instant?new Date().toISOString():new Date(meetingDate).toISOString();
+    if(!instant&&(!meetingDate||Number.isNaN(new Date(meetingDate).getTime())))return toast.error("Choisissez une date et une heure.");
+    setBusy(true);
+    try{
+      const result=await db.from("garrot_comm_meetings").insert({title,agenda:meetingAgenda.trim(),scheduled_at:scheduled,created_by:userId,status:instant?"live":"scheduled",started_at:instant?new Date().toISOString():null}).select("*").single();
+      if(result.error)throw result.error;
+      setMeetingTitle("");setMeetingAgenda("");setMeetingDate("");setScheduleOpen(false);
+      await loadBase();
+      if(instant)await rejoindre(result.data as Meeting);
+      else toast.success("Réunion programmée.");
+    }catch(e){toast.error(e instanceof Error?e.message:"Création impossible.");}
+    finally{setBusy(false);}
+  };
+
+  const signal=useCallback(async(kind:string,payload:Record<string,unknown>,toUser:string|null=null)=>{
+    if(!activeMeeting||!userId)return;
+    const result=await db.from("garrot_comm_signals").insert({meeting_id:activeMeeting.id,from_user:userId,to_user:toUser,kind,payload});
+    if(result.error)console.warn("Garrot_Comm signal:",result.error.message);
+  },[activeMeeting,userId]);
+
+  const ensurePeer=useCallback((peerId:string)=>{
+    const existing=peers.current.get(peerId);if(existing)return existing;
+    const pc=new RTCPeerConnection(rtcConfig);
+    peers.current.set(peerId,pc);
+    const stream=localStreamRef.current;
+    stream?.getTracks().forEach(track=>pc.addTrack(track,stream));
+    pc.onicecandidate=e=>{if(e.candidate&&activeMeeting)void db.from("garrot_comm_signals").insert({meeting_id:activeMeeting.id,from_user:userId,to_user:peerId,kind:"candidate",payload:{candidate:e.candidate.toJSON()}});};
+    pc.ontrack=e=>{setRemotePeers(old=>{const found=old.find(p=>p.userId===peerId);if(found){if(!found.stream.getTracks().some(t=>t.id===e.track.id))found.stream.addTrack(e.track);return [...old];}return [...old,{userId:peerId,stream:e.streams[0]??new MediaStream([e.track])}];});};
+    pc.ondatachannel=e=>{channels.current.set(peerId,e.channel);};
+    pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"||pc.connectionState==="closed"||pc.connectionState==="disconnected"){setActivity(old=>[...old.slice(-5),profileName(peerId)+" : connexion interrompue"]);}};
+    if(userId.localeCompare(peerId)<0){
+      const dc=pc.createDataChannel("garrot-comm",{ordered:true});channels.current.set(peerId,dc);
+      void pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>db.from("garrot_comm_signals").insert({meeting_id:activeMeeting?.id,from_user:userId,to_user:peerId,kind:"offer",payload:{description:pc.localDescription?.toJSON()}})).catch(e=>console.warn(e));
+    }
+    return pc;
+  },[activeMeeting,userId]);
+
+  const rejoindre=async(meeting:Meeting)=>{
+    if(!userId||activeMeeting)return;
+    setError("");
+    try{
+      let media:MediaStream;
+      try{media=await navigator.mediaDevices.getUserMedia({audio:true,video:true});}
+      catch{media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});setCameraOn(false);toast.info("Caméra indisponible : vous rejoignez en audio.");}
+      localStreamRef.current=media;setLocalStream(media);setMicOn(true);
+      const part=await db.from("garrot_comm_participants").upsert({meeting_id:meeting.id,user_id:userId,left_at:null},{onConflict:"meeting_id,user_id"});
+      if(part.error)throw part.error;
+      if(meeting.status==="scheduled")await db.from("garrot_comm_meetings").update({status:"live",started_at:new Date().toISOString()}).eq("id",meeting.id);
+      setActiveMeeting({...meeting,status:"live"});
+      const p=await db.from("garrot_comm_participants").select("*").eq("meeting_id",meeting.id);
+      if(!p.error)setParticipants(p.data??[]);
+      setTab("meetings");
+    }catch(e){toast.error(e instanceof Error?e.message:"Impossible de rejoindre la réunion. Vérifiez les autorisations du navigateur.");}
+  };
+
+  useEffect(()=>{
+    if(!activeMeeting||!userId)return;
+    let active=true;
+    const poll=async()=>{
+      const [pr,sr]=await Promise.all([
+        db.from("garrot_comm_participants").select("*").eq("meeting_id",activeMeeting.id).is("left_at",null),
+        db.from("garrot_comm_signals").select("*").eq("meeting_id",activeMeeting.id).order("created_at",{ascending:true}).limit(200),
+      ]);
+      if(!active)return;
+      if(!pr.error){
+        const list=(pr.data??[]) as Participant[];setParticipants(list);
+        for(const p of list)if(p.user_id!==userId)ensurePeer(p.user_id);
+      }
+      if(!sr.error){
+        for(const s of (sr.data??[]) as Signal[]){
+          if(processedSignals.current.has(s.id))continue;
+          processedSignals.current.add(s.id);
+          if(s.to_user&&s.to_user!==userId)continue;
+          if(s.from_user===userId)continue;
+          const peerId=s.from_user;
+          if(s.kind==="offer"){
+            const pc=ensurePeer(peerId);
+            try{await pc.setRemoteDescription(new RTCSessionDescription(s.payload.description as RTCSessionDescriptionInit));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signal("answer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn("WebRTC offer",e);}
+          }else if(s.kind==="answer"){
+            const pc=peers.current.get(peerId);if(pc&&pc.signalingState!=="stable")try{await pc.setRemoteDescription(new RTCSessionDescription(s.payload.description as RTCSessionDescriptionInit));}catch(e){console.warn(e);}
+          }else if(s.kind==="candidate"){
+            const pc=ensurePeer(peerId);try{await pc.addIceCandidate(new RTCIceCandidate(s.payload.candidate as RTCIceCandidateInit));}catch{/* Candidate déjà dépassé ou négociation terminée. */}
+          }else if(s.kind==="leave"){
+            peers.current.get(peerId)?.close();peers.current.delete(peerId);channels.current.delete(peerId);setRemotePeers(old=>old.filter(p=>p.userId!==peerId));
+          }else if(s.kind==="moderate"){
+            const action=String(s.payload.action||"");
+            const track=action==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
+            track?.forEach(t=>t.enabled=false);
+            setLocked(old=>({...old,[action]:true}));
+            if(action==="audio")setMicOn(false);if(action==="video")setCameraOn(false);
+            toast.info(profileName(peerId)+" a coupé votre "+(action==="audio"?"micro":"caméra")+".");
+          }else if(s.kind==="hand"){
+            setHands(old=>s.payload.raised?[...new Set([...old,peerId])]:old.filter(x=>x!==peerId));
+          }else if(s.kind==="reaction"){
+            setActivity(old=>[...old.slice(-5),profileName(peerId)+" "+String(s.payload.emoji||"👏")]);
+          }else if(s.kind==="annotation"){
+            const canvas=canvasRef.current;const ctx=canvas?.getContext("2d");
+            const points=s.payload.points as {x:number;y:number}[]|undefined;
+            if(canvas&&ctx&&points?.length){ctx.strokeStyle=String(s.payload.color||"#f97316");ctx.lineWidth=3;ctx.beginPath();points.forEach((p,i)=>{const x=p.x*canvas.width,y=p.y*canvas.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+          }else if(s.kind==="screen"&&s.payload.renegotiate&&userId.localeCompare(peerId)<0){
+            const pc=ensurePeer(peerId);if(pc.signalingState==="stable")try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await signal("offer",{description:pc.localDescription?.toJSON()},peerId);}catch(e){console.warn(e);}
+          }
+        }
+      }
+    };
+    void poll();
+    const timer=window.setInterval(()=>void poll(),1200);
+    return()=>{active=false;window.clearInterval(timer);};
+  },[activeMeeting,userId,ensurePeer,signal]);
+
+  const toggleTrack=(kind:"audio"|"video")=>{
+    if(locked[kind])return toast.error("Ce contrôle a été verrouillé par un participant.");
+    const tracks=kind==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
+    if(!tracks?.length)return toast.error("Aucun équipement "+(kind==="audio"?"micro":"caméra")+" disponible.");
+    const next=!tracks[0].enabled;tracks.forEach(t=>t.enabled=next);
+    if(kind==="audio")setMicOn(next);else setCameraOn(next);
+  };
+
+  const moderer=async(peerId:string,kind:"audio"|"video")=>{
+    if(!activeMeeting)return;
+    await signal("moderate",{action:kind},peerId);
+    setActivity(old=>[...old.slice(-5),"Commande de coupure envoyée à "+profileName(peerId)+"."]);
+  };
+  const quitter=async()=>{
+    if(!activeMeeting)return;
+    await signal("leave",{});
+    await db.from("garrot_comm_participants").update({left_at:new Date().toISOString()}).eq("meeting_id",activeMeeting.id).eq("user_id",userId);
+    peers.current.forEach(pc=>pc.close());peers.current.clear();channels.current.clear();
+    localStreamRef.current?.getTracks().forEach(t=>t.stop());localStreamRef.current=null;setLocalStream(null);
+    screenStreamRef.current?.getTracks().forEach(t=>t.stop());screenStreamRef.current=null;
+    setRemotePeers([]);setParticipants([]);setActiveMeeting(null);setScreenOn(false);setRaised(false);setHands([]);setLocked({});
+  };
+  const toggleHand=async()=>{const next=!raised;setRaised(next);await signal("hand",{raised:next});};
+  const envoyerReaction=async(emoji:string)=>{await signal("reaction",{emoji});};
+  const partagerEcran=async()=>{
+    if(!activeMeeting)return;
+    try{
+      if(screenOn){screenStreamRef.current?.getTracks().forEach(t=>t.stop());return;}
+      const screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      screenStreamRef.current=screen;setScreenOn(true);
+      const track=screen.getVideoTracks()[0];
+      track.onended=()=>{setScreenOn(false);screenStreamRef.current=null;};
+      peers.current.forEach((pc,peerId)=>{
+        pc.addTrack(track,screen);
+        if(userId.localeCompare(peerId)<0){
+          void pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>signal("offer",{description:pc.localDescription?.toJSON()},peerId)).catch(()=>undefined);
+        }else void signal("screen",{renegotiate:true},peerId);
+      });
+    }catch(e){toast.error(e instanceof Error?e.message:"Partage d’écran indisponible sur cet appareil.");}
+  };
+
+  const pointerDown=(e:React.PointerEvent<HTMLCanvasElement>)=>{
+    if(!annotation)return;const c=canvasRef.current;if(!c)return;
+    const r=c.getBoundingClientRect();drawRef.current={active:true,points:[{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}]};c.setPointerCapture(e.pointerId);
+  };
+  const pointerMove=(e:React.PointerEvent<HTMLCanvasElement>)=>{
+    if(!annotation||!drawRef.current.active)return;const c=canvasRef.current;const ctx=c?.getContext("2d");if(!c||!ctx)return;
+    const r=c.getBoundingClientRect();const p={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};drawRef.current.points.push(p);
+    const points=drawRef.current.points;ctx.strokeStyle="#f97316";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(points[points.length-2].x*c.width,points[points.length-2].y*c.height);ctx.lineTo(p.x*c.width,p.y*c.height);ctx.stroke();
+  };
+  const pointerUp=async()=>{if(!drawRef.current.active)return;drawRef.current.active=false;const points=drawRef.current.points;await signal("annotation",{points,color:"#f97316"});};
+  const nettoyerTableau=()=>{const c=canvasRef.current;c?.getContext("2d")?.clearRect(0,0,c.width,c.height);};
+
+  const finirReunion=async()=>{
+    if(!activeMeeting)return;
+    if(activeMeeting.created_by!==userId)return toast.error("Seul l’organisateur peut clôturer cette réunion.");
+    await db.from("garrot_comm_meetings").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",activeMeeting.id);
+    await quitter();await loadBase();
+  };
+
+  const editMessage=async(message:Message)=>{
+    const body=window.prompt("Modifier le message :",message.body);if(body===null||!body.trim())return;
+    const result=await db.from("garrot_comm_messages").update({body:body.trim(),edited_at:new Date().toISOString()}).eq("id",message.id).eq("author_id",userId);
+    if(result.error)toast.error(result.error.message);else await loadMessages();
+  };
+
+  return <BureauAppLayout>
+    <div className="min-h-[calc(100dvh-68px)] bg-[#f4f6fa]">
+      <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-7">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15"><MessageCircle className="h-6 w-6"/></div><div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p><h1 className="text-2xl font-extrabold tracking-tight text-[#10275a]">Garrot_Comm</h1><p className="text-xs text-slate-500">Espace privé de communication · Bureau Exécutif</p></div></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true)} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Réunion immédiate</Button></div>
+        </div>
+      </div>
+      <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_350px]">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+              {(["chat","meetings","files"] as const).map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={"rounded-lg px-3 py-2 text-xs font-bold transition "+(tab===t?"bg-white text-[#10275a] shadow-sm":"text-slate-500 hover:text-slate-800")}>{t==="chat"?"Discussion":t==="meetings"?"Réunions":"Documents"}</button>)}
+            </div>
+            {tab==="chat"&&<div className="relative w-full sm:w-56"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher un message…" className="h-9 pl-9 text-xs"/></div>}
+          </div>
+
+          {tab==="chat"&&<>
+            <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[#10275a] to-[#1b3e79] px-4 py-4 text-white"><div className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><Users className="h-5 w-5"/></div><div className="min-w-0 flex-1"><h2 className="font-bold">Groupe · Bureau Exécutif</h2><p className="text-xs text-blue-100">Échanges internes et coordination des activités</p></div><span className="rounded-full bg-white/10 px-3 py-1 text-[11px]">{profiles.length} comptes</span></div>
+            <div ref={scrollRef} className="h-[min(58dvh,680px)] min-h-[360px] space-y-4 overflow-y-auto bg-[#f8f9fc] p-4 sm:p-5">
+              {visibleMessages.length===0&&<div className="grid min-h-[300px] place-items-center text-center"><div><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><MessageCircle className="h-7 w-7"/></div><h3 className="mt-4 font-bold text-[#10275a]">La conversation commence ici</h3><p className="mt-1 text-sm text-slate-500">Partagez une information avec le Bureau Exécutif.</p></div></div>}
+              {visibleMessages.map(m=>{
+                const own=m.author_id===userId;const messageFiles=files.filter(f=>f.message_id===m.id);const messageReactions=reactions.filter(r=>r.message_id===m.id);
+                const replied=messages.find(x=>x.id===m.reply_to);
+                return <div key={m.id} className={"flex "+(own?"justify-end":"justify-start")}><div className={"max-w-[min(92%,680px)] rounded-2xl px-4 py-3 shadow-sm "+(own?"rounded-br-md bg-[#10275a] text-white":"rounded-bl-md border border-slate-200 bg-white text-slate-800")}>
+                  <div className={"mb-1 flex items-center gap-2 text-[11px] "+(own?"text-blue-100":"text-slate-400")}><span className="font-bold">{own?"Vous":profileName(m.author_id)}</span><span>·</span><span>{timeLabel(m.created_at)}</span>{m.edited_at&&<span>· modifié</span>}</div>
+                  {replied&&<div className={"mb-2 rounded-lg border-l-2 px-2 py-1 text-xs "+(own?"border-orange-300 bg-white/10 text-blue-100":"border-orange-400 bg-slate-50 text-slate-500")}>Réponse à {profileName(replied.author_id)} : {replied.body.slice(0,110)}</div>}
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.deleted_at?"Message supprimé":m.body}</p>
+                  {messageFiles.map(f=><button key={f.id} type="button" onClick={()=>downloadFile(f)} className={"mt-2 flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-left "+(own?"border-white/20 bg-white/10 hover:bg-white/15":"border-slate-200 bg-slate-50 hover:bg-slate-100")}><FileText className="h-5 w-5 shrink-0"/><span className="min-w-0"><span className="block max-w-[240px] truncate text-xs font-semibold">{f.file_name}</span><span className={"text-[10px] "+(own?"text-blue-100":"text-slate-400")}>{(f.byte_size/1024).toFixed(0)} Ko · Télécharger</span></span><Download className="ml-2 h-4 w-4"/></button>)}
+                  <div className="mt-2 flex flex-wrap items-center gap-1">{EMOJIS.map(emoji=>{const count=messageReactions.filter(r=>r.emoji===emoji).length;const selected=messageReactions.some(r=>r.emoji===emoji&&r.user_id===userId);return count>0?<button key={emoji} type="button" onClick={()=>void reagir(m.id,emoji)} className={"rounded-full px-2 py-1 text-xs "+(selected?"bg-orange-400/30":"bg-slate-100/15")}>{emoji} {count}</button>:null;})}
+                    <button type="button" onClick={()=>setReply(m)} className={"ml-1 text-[10px] underline "+(own?"text-blue-100":"text-slate-400")}>Répondre</button>{own&&<button type="button" onClick={()=>void editMessage(m)} className={"text-[10px] underline "+(own?"text-blue-100":"text-slate-400")}>Modifier</button>}
+                    <div className="group relative"><button type="button" aria-label="Réagir" className={"px-1 text-xs "+(own?"text-blue-100":"text-slate-400")}><Smile className="h-3.5 w-3.5"/></button><div className="absolute bottom-full left-0 z-20 hidden gap-1 rounded-xl border bg-white p-2 shadow-xl group-hover:flex">{EMOJIS.map(e=><button key={e} onClick={()=>void reagir(m.id,e)} className="rounded p-1 hover:bg-slate-100">{e}</button>)}</div></div>
+                  </div>
+                </div></div>;
+              })}
+            </div>
+            {reply&&<div className="flex items-center justify-between border-t border-slate-100 bg-orange-50 px-4 py-2 text-xs"><span>Réponse à <b>{profileName(reply.author_id)}</b> : {reply.body.slice(0,90)}</span><button type="button" onClick={()=>setReply(null)} aria-label="Annuler la réponse"><X className="h-4 w-4"/></button></div>}
+            {upload&&<div className="flex items-center justify-between border-t border-slate-100 px-4 py-2 text-xs"><span className="truncate">Fichier prêt : <b>{upload.name}</b> · {(upload.size/1024).toFixed(0)} Ko</span><button type="button" onClick={()=>setUpload(null)}><X className="h-4 w-4"/></button></div>}
+            <div className="border-t border-slate-100 bg-white p-3 sm:p-4">
+              {error&&<p className="mb-2 text-xs text-red-600">{error}</p>}
+              <div className="flex items-end gap-2"><label className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50" title="Joindre un document"><Paperclip className="h-4 w-4"/><input type="file" className="hidden" onChange={e=>setUpload(e.target.files?.[0]??null)} /></label><Textarea value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void envoyer();}}} placeholder="Écrire au Bureau Exécutif… (Entrée pour envoyer)" rows={2} className="min-h-[42px] max-h-32 resize-y rounded-xl border-slate-200 text-sm"/><Button disabled={busy||(!draft.trim()&&!upload)} onClick={()=>void envoyer()} className="h-10 w-11 shrink-0 bg-orange-500 px-0 hover:bg-orange-600"><Send className="h-4 w-4"/></Button></div>
+              <p className="mt-2 text-[10px] text-slate-400">Fichiers jusqu’à 5 Mo · Échanges réservés aux comptes habilités du Bureau Exécutif.</p>
+            </div>
+          </>}
+
+          {tab==="meetings"&&<div className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Réunions du Bureau</h2><p className="text-xs text-slate-500">Planifiez une séance ou rejoignez une salle ouverte.</p></div><Button size="sm" variant="outline" onClick={()=>setScheduleOpen(v=>!v)}><Plus className="mr-1 h-4 w-4"/> Programmer</Button></div>
+            {scheduleOpen&&<div className="grid gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 sm:grid-cols-2"><div className="sm:col-span-2"><label className="mb-1 block text-xs font-bold text-slate-600">Objet de la réunion</label><Input value={meetingTitle} onChange={e=>setMeetingTitle(e.target.value)} placeholder="Ex. Réunion de coordination"/></div><div><label className="mb-1 block text-xs font-bold text-slate-600">Date et heure</label><Input type="datetime-local" value={meetingDate} onChange={e=>setMeetingDate(e.target.value)}/></div><div><label className="mb-1 block text-xs font-bold text-slate-600">Ordre du jour</label><Input value={meetingAgenda} onChange={e=>setMeetingAgenda(e.target.value)} placeholder="Points à traiter"/></div><div className="flex justify-end gap-2 sm:col-span-2"><Button variant="ghost" onClick={()=>setScheduleOpen(false)}>Annuler</Button><Button disabled={busy} onClick={()=>void creerReunion(false)} className="bg-[#10275a]">Enregistrer la réunion</Button></div></div>}
+            <div className="space-y-3">{meetings.filter(m=>m.status!=="cancelled").map(m=><div key={m.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 p-4"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10275a]"><CalendarDays className="h-5 w-5"/></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-slate-800">{m.title}</h3><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(m.status==="live"?"bg-emerald-100 text-emerald-700":m.status==="ended"?"bg-slate-100 text-slate-500":"bg-orange-50 text-orange-700")}>{m.status==="live"?"En cours":m.status==="ended"?"Terminée":"Programmée"}</span></div><p className="mt-1 text-xs text-slate-500">{dateLabel(m.scheduled_at)} · Organisée par {profileName(m.created_by)}</p>{m.agenda&&<p className="mt-1 text-xs text-slate-500">{m.agenda}</p>}</div>{m.status!=="ended"&&<Button size="sm" onClick={()=>void rejoindre(m)} disabled={!!activeMeeting} className="bg-[#10275a]">{m.status==="live"?"Rejoindre":"Participer"}</Button>}</div>)}
+            {meetings.length===0&&<div className="rounded-2xl border border-dashed p-10 text-center"><CalendarClock className="mx-auto h-8 w-8 text-slate-300"/><p className="mt-3 font-semibold text-slate-600">Aucune réunion enregistrée</p><p className="mt-1 text-xs text-slate-400">Les réunions programmées apparaîtront ici.</p></div>}</div>
+            <div className="rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-900"><b>Appels directs :</b> les flux audio/vidéo circulent entre les navigateurs. Le fonctionnement dépend des règles réseau et des autorisations du navigateur. Sans relais TURN, certains réseaux ne permettent pas l’établissement de la liaison.</div>
+          </div>}
+
+          {tab==="files"&&<div className="p-4 sm:p-5"><h2 className="font-bold text-[#10275a]">Documents partagés</h2><p className="mb-4 text-xs text-slate-500">Fichiers transmis dans les échanges du Bureau Exécutif.</p><div className="grid gap-2 sm:grid-cols-2">{sharedFiles.map(f=><button key={f.id} type="button" onClick={()=>downloadFile(f)} className="flex items-center gap-3 rounded-xl border p-3 text-left hover:border-orange-300 hover:bg-orange-50/40"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10275a]"><FileText className="h-5 w-5"/></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-700">{f.file_name}</p><p className="text-[11px] text-slate-400">{(f.byte_size/1024).toFixed(0)} Ko · {dateLabel(f.created_at)}</p></div><Download className="h-4 w-4 text-slate-400"/></button>)}</div>{sharedFiles.length===0&&<p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-400">Aucun document partagé pour le moment.</p>}</div>}
+        </section>
+
+        <aside className="space-y-4">
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b px-4 py-3"><div><h2 className="font-bold text-[#10275a]">Réunion en direct</h2><p className="text-[11px] text-slate-400">{activeMeeting?activeMeeting.title:"Aucune réunion active"}</p></div><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(activeMeeting?"bg-emerald-100 text-emerald-700":"bg-slate-100 text-slate-500")}>{activeMeeting?"EN DIRECT":"HORS LIGNE"}</span></div>
+            {activeMeeting?<div className="space-y-3 bg-[#0b1732] p-3">
+              <div className="grid grid-cols-2 gap-2"><VideoTile name={displayName} stream={localStream??undefined} muted local videoOff={!cameraOn} hand={raised}/>{remotePeers.map(p=><VideoTile key={p.userId} name={profileName(p.userId)} stream={p.stream} hand={hands.includes(p.userId)} onModerate={()=>void moderer(p.userId,"audio")}/>)}</div>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={()=>toggleTrack("audio")} className={"grid h-10 w-10 place-items-center rounded-xl "+(micOn?"bg-white/15 text-white":"bg-red-500 text-white")} title="Microphone">{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button>
+                <button type="button" onClick={()=>toggleTrack("video")} className={"grid h-10 w-10 place-items-center rounded-xl "+(cameraOn?"bg-white/15 text-white":"bg-red-500 text-white")} title="Caméra">{cameraOn?<Video className="h-4 w-4"/>:<VideoOff className="h-4 w-4"/>}</button>
+                <button type="button" onClick={()=>void partagerEcran()} className={"grid h-10 w-10 place-items-center rounded-xl "+(screenOn?"bg-orange-500 text-white":"bg-white/15 text-white")} title="Partager l’écran"><MonitorUp className="h-4 w-4"/></button>
+                <button type="button" onClick={()=>void toggleHand()} className={"grid h-10 w-10 place-items-center rounded-xl "+(raised?"bg-orange-500 text-white":"bg-white/15 text-white")} title="Lever la main"><Hand className="h-4 w-4"/></button>
+                <button type="button" onClick={()=>setAnnotation(v=>!v)} className={"grid h-10 w-10 place-items-center rounded-xl "+(annotation?"bg-orange-500 text-white":"bg-white/15 text-white")} title="Annoter"><Pencil className="h-4 w-4"/></button>
+                <button type="button" onClick={()=>void quitter()} className="grid h-10 w-10 place-items-center rounded-xl bg-red-600 text-white" title="Quitter"><PhoneOff className="h-4 w-4"/></button>
+              </div>
+              <div className="rounded-xl bg-white/5 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold text-white">Réactions rapides</span><span className="text-[10px] text-blue-200">{participants.length} connecté(s)</span></div><div className="flex flex-wrap gap-1">{QUICK_EMOJIS.map(e=><button key={e} onClick={()=>void envoyerReaction(e)} className="rounded-lg bg-white/10 px-2 py-1.5 text-base hover:bg-white/20">{e}</button>)}</div></div>
+              <div className="rounded-xl bg-white/5 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold text-white">Tableau d’annotation partagé</span><button type="button" onClick={nettoyerTableau} className="text-[10px] text-blue-200">Effacer ici</button></div><canvas ref={canvasRef} width={640} height={280} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={()=>void pointerUp()} onPointerCancel={()=>void pointerUp()} className={"h-28 w-full rounded-lg bg-white touch-none "+(annotation?"cursor-crosshair":"cursor-default")}/><p className="mt-1 text-[10px] text-blue-200">{annotation?"Dessinez pour partager vos annotations.":"Activez Annoter pour dessiner sur le tableau partagé."}</p></div>
+              <div className="space-y-2">{participants.filter(p=>p.user_id!==userId).map(p=><div key={p.user_id} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2"><span className="truncate text-xs text-white">{profileName(p.user_id)}</span><div className="flex gap-1"><button type="button" onClick={()=>void moderer(p.user_id,"audio")} className="rounded-md bg-white/10 p-1.5 text-white" title="Couper le micro"><MicOff className="h-3.5 w-3.5"/></button><button type="button" onClick={()=>void moderer(p.user_id,"video")} className="rounded-md bg-white/10 p-1.5 text-white" title="Couper la caméra"><VideoOff className="h-3.5 w-3.5"/></button></div></div>)}</div>
+              {activeMeeting.created_by===userId&&<Button size="sm" variant="destructive" onClick={()=>void finirReunion()} className="w-full"><CircleStop className="mr-2 h-4 w-4"/> Clôturer la réunion</Button>}
+              {activity.length>0&&<div className="space-y-1 text-[10px] text-blue-100">{activity.slice(-3).map((a,i)=><p key={i}>{a}</p>)}</div>}
+            </div>:<div className="p-5 text-center"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><Headphones className="h-7 w-7"/></div><p className="mt-3 text-sm font-semibold text-slate-700">Échangez en direct</p><p className="mt-1 text-xs leading-relaxed text-slate-500">Démarrez une réunion audio ou vidéo, partagez votre écran et échangez avec les autres membres.</p><Button onClick={()=>void creerReunion(true)} className="mt-4 w-full bg-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Démarrer un appel</Button></div>}
+          </section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-3 flex items-center justify-between"><h2 className="font-bold text-[#10275a]">À venir</h2><button type="button" onClick={()=>setTab("meetings")} className="text-xs font-semibold text-orange-600">Tout voir</button></div>{upcoming.slice(0,3).map(m=><div key={m.id} className="border-t border-slate-100 py-3 first:border-0 first:pt-0"><p className="text-sm font-semibold text-slate-700">{m.title}</p><p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400"><Clock3 className="h-3 w-3"/>{dateLabel(m.scheduled_at)}</p></div>)}{upcoming.length===0&&<p className="text-xs text-slate-400">Aucune réunion programmée.</p>}</section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-bold text-[#10275a]">Espace du Bureau</h2><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-xl bg-blue-50 p-3"><p className="text-xl font-extrabold text-[#10275a]">{messages.length}</p><p className="text-[10px] text-slate-500">Messages chargés</p></div><div className="rounded-xl bg-orange-50 p-3"><p className="text-xl font-extrabold text-orange-700">{sharedFiles.length}</p><p className="text-[10px] text-slate-500">Documents partagés</p></div></div><p className="mt-3 text-[10px] leading-relaxed text-slate-400">Les messages et documents sont stockés dans la base LE GARROT. Les flux audio et vidéo sont échangés directement entre les navigateurs, sans plateforme de visioconférence externe.</p></section>
+        </aside>
+      </div>
+    </div>
+  </BureauAppLayout>;
+}
