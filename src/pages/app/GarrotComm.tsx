@@ -183,7 +183,7 @@ export default function GarrotComm() {
         const {data,error}=await neon.auth.getSession();
         const accessToken=data.session?.access_token;
         if(error||!accessToken){if(active)setNotificationsEnabled(false);return;}
-        const saved=await fetch("/api/push/subscribe",{
+        const saved=await fetch("/api/push?operation=subscribe",{
           method:"POST",
           headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
           body:JSON.stringify({subscription}),
@@ -224,7 +224,7 @@ export default function GarrotComm() {
         return;
       }
       const registration=await navigator.serviceWorker.ready;
-      const keyResponse=await fetch("/api/push/key",{cache:"no-store"});
+      const keyResponse=await fetch("/api/push?operation=key",{cache:"no-store"});
       if(!keyResponse.ok)throw new Error("La clé de notification est indisponible.");
       const keyData=await keyResponse.json() as {publicKey?:string};
       if(!keyData.publicKey)throw new Error("La clé de notification est manquante.");
@@ -233,7 +233,7 @@ export default function GarrotComm() {
       const {data,error}=await neon.auth.getSession();
       const accessToken=data.session?.access_token;
       if(error||!accessToken)throw new Error("Votre session a expiré. Reconnectez-vous.");
-      const saved=await fetch("/api/push/subscribe",{
+      const saved=await fetch("/api/push?operation=subscribe",{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
         body:JSON.stringify({subscription}),
@@ -258,7 +258,7 @@ export default function GarrotComm() {
       const {data,error}=await neon.auth.getSession();
       const accessToken=data.session?.access_token;
       if(error||!accessToken)return;
-      const response=await fetch("/api/push/send",{
+      const response=await fetch("/api/push?operation=send",{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
         body:JSON.stringify(payload),
