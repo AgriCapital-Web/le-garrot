@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ScanLine, Search } from "lucide-react";
 import MemberScanner from "@/components/MemberScanner";
@@ -31,7 +31,58 @@ export default function Gestion() {
   const [rechercheMembre, setRechercheMembre] = useState("");
   const [membreSelectionne, setMembreSelectionne] = useState("");
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
+  const pdfSyncRef = useRef(false);
   const d = q.data;
+  useEffect(() => {
+    if (!estBureau || !d?.adhesions?.length || pdfSyncRef.current) return;
+    pdfSyncRef.current = true;
+    let actif = true;
+    void (async () => {
+      const aValidees = d.adhesions.filter((a) => a.validationStatut === "valide");
+      if (!aValidees.length) return;
+      const { data: documents, error: documentsError } = await neon.from("adhesion_documents")
+        .select("adhesion_id,file_name")
+        .in("adhesion_id", aValidees.map((a) => a.id))
+        .eq("document_type", "fiche_adhesion_pdf");
+      if (documentsError) throw documentsError;
+      const nomsExistants = new Map((documents ?? []).map((document) => [document.adhesion_id, document.file_name]));
+      const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
+      let misesAJour = 0;
+      for (const a of aValidees) {
+        if (!actif) return;
+        const fileName = "Fiche-adhesion-" + a.numero + ".pdf";
+        if (nomsExistants.get(a.id) === fileName) continue;
+        const { data: photoDocument, error: photoError } = await neon.from("adhesion_documents")
+          .select("object_key").eq("adhesion_id", a.id).eq("document_type", "photo_tuteur").maybeSingle();
+        if (photoError) throw photoError;
+        if (!photoDocument?.object_key) continue;
+        const photoDataUrl = await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key));
+        const { data: signatureDocument, error: signatureError } = await neon.from("adhesion_documents")
+          .select("object_key").eq("adhesion_id", a.id).eq("document_type", "signature_demandeur").maybeSingle();
+        if (signatureError) throw signatureError;
+        const signatureDataUrl = signatureDocument?.object_key
+          ? await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key))
+          : undefined;
+        const pdf = await genererFicheAdhesionPdf({
+          numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl, signatureDataUrl,
+          dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
+          tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece, departement: a.departement, paysResidence: a.paysResidence },
+          membres: a.membres.filter((m) => m.lien !== "Tuteur").map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: "/verify/" + m.id })),
+          ayantDroit: { nomComplet: a.ayantDroitNom ?? "", filiation: a.ayantDroitFiliation, adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "", secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail },
+        }, true);
+        const objectKey = await televerserDocument(a.id, "pieces-adhesion", new File([pdf], fileName, { type: "application/pdf" }));
+        const { error: saveError } = await neon.from("adhesion_documents").update({
+          object_key: objectKey, file_name: fileName, content_type: "application/pdf",
+        }).eq("adhesion_id", a.id).eq("document_type", "fiche_adhesion_pdf");
+        if (saveError) throw saveError;
+        misesAJour++;
+      }
+      if (actif && misesAJour > 0) setMsg(misesAJour + " fiche(s) PDF actualisée(s).");
+    })().catch((error) => {
+      if (actif) setMsg("Actualisation des fiches PDF impossible : " + (error instanceof Error ? error.message : "erreur inconnue"));
+    });
+    return () => { actif = false; };
+  }, [estBureau, d?.adhesions?.length]);
   useEffect(() => {
     if (!estBureau) return;
     let actif = true;
