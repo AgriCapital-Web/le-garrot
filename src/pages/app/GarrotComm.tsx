@@ -166,7 +166,7 @@ export default function GarrotComm() {
   useEffect(()=>{
     if(!channelId)return;
     void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
-    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(!knownMeetings.current.has(m.id)&&m.status==="live"&&m.created_by!==userId){setIncomingMeeting(m);garrotTone(740,0.3);garrotVibrate([250,120,250,120,500]);}knownMeetings.current.add(m.id);}setMeetings(rows);});},1800);
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(!knownMeetings.current.has(m.id)&&m.status==="live"&&m.created_by!==userId){setIncomingMeeting(m);}knownMeetings.current.add(m.id);}setMeetings(rows);});},1800);
     return()=>window.clearInterval(timer);
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
@@ -185,7 +185,6 @@ export default function GarrotComm() {
     if(permission==="granted"){garrotTone(880,0.16);garrotVibrate([80,50,80]);toast.success("Notifications autorisées sur cet appareil.");}
     else toast.info("Autorisez les notifications dans les réglages du navigateur.");
   };
-  const accepterAppel=async()=>{if(!incomingMeeting)return;const meeting=incomingMeeting;setIncomingMeeting(null);await rejoindre(meeting);};
   const refuserAppel=()=>{setIncomingMeeting(null);garrotVibrate(0);};
 
   const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
@@ -285,6 +284,8 @@ export default function GarrotComm() {
       setTab("meetings");
     }catch(e){toast.error(e instanceof Error?e.message:"Impossible de rejoindre la réunion. Vérifiez les autorisations du navigateur.");}
   };
+
+  const accepterAppel=async()=>{if(!incomingMeeting)return;const meeting=incomingMeeting;setIncomingMeeting(null);await rejoindre(meeting);};
 
   useEffect(()=>{
     if(!activeMeeting||!userId)return;
