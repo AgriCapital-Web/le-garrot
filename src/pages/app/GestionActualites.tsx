@@ -18,7 +18,7 @@ const imagesDepot = [
   "/1797408209930.png", "/1797408214629.png", "/1797408223969.png", "/1797408228582.png",
   "/1797408249772.png", "/1797408275942.png", "/1797408324672.png", "/1797408330004.png",
 ];
-const normaliserTexte = (value?: string) => (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n");
+const normaliserTexte = (value?: string) => (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim();
 const table = () => neon.from("actualites");
 const slugifier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const lecture = (blocks: Bloc[]) => Math.max(1, Math.ceil(blocks.reduce((n, b) => n + (b.text?.length ?? b.items?.join(" ").length ?? 0), 0) / 900));
