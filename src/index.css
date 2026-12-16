@@ -134,3 +134,18 @@
 @keyframes garrot-dialog-in { from { opacity: 0; transform: translate3d(0,64px,0) scale(.88); filter: blur(12px); } 65% { opacity: 1; transform: translate3d(0,-5px,0) scale(1.012); filter: blur(0); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); } }
 @keyframes garrot-logo-float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.045); } }
 @keyframes garrot-logo-orbit { from { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.06); } to { transform: rotate(360deg) scale(1); } }
+
+
+/* LE GARROT 2.0 — garde-fous de compacité et de responsivité des espaces privés */
+.app-shell { min-width: 0; width: 100%; }
+.app-shell main { min-width: 0; max-width: 100%; overflow-x: clip; }
+.app-shell table { display: block; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.app-shell input, .app-shell select, .app-shell textarea { min-width: 0; max-width: 100%; }
+.app-shell [class*="grid"] > * { min-width: 0; }
+.app-shell img, .app-shell video { max-width: 100%; }
+.app-shell p, .app-shell a, .app-shell td, .app-shell th { overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .app-shell main { padding-bottom: max(5.25rem, env(safe-area-inset-bottom)); }
+  .app-shell table { font-size: .75rem; }
+  .app-shell button { max-width: 100%; }
+}
