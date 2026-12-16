@@ -1,5 +1,5 @@
-const CACHE_NAME = "le-garrot-app-v6";
-const APP_SHELL = ["/", "/login", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"];
+const CACHE_NAME = "le-garrot-app-v7";
+const APP_SHELL = ["/", "/login", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/favicon.svg", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);

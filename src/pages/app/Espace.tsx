@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ export default function Espace() {
   const [montantReconstitutions, setMontantReconstitutions] = useState("");
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
+  const dernierIdNotification = useRef<string | null>(null);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
   useEffect(() => {
     let actif = true;
@@ -32,18 +33,27 @@ export default function Espace() {
   useEffect(() => {
     if (!adhesionId) { setNotifications([]); setDecesValides([]); return; }
     let actif = true;
-    void neon.from("notifications")
-      .select("id,titre,message,type,created_at,lu")
-      .eq("adhesion_id", adhesionId)
-      .order("created_at", { ascending: false })
-      .limit(20)
-      .then(({ data, error }) => {
-        if (actif && !error) setNotifications(data ?? []);
-      });
+    const chargerNotifications = async (alerter = false) => {
+      const { data, error } = await neon.from("notifications").select("id,titre,message,type,created_at,lu").eq("adhesion_id", adhesionId).order("created_at", { ascending: false }).limit(20);
+      if (!actif || error || !data) return;
+      const liste = data as Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>;
+      const plusRecent = liste[0]?.id ?? null;
+      if (alerter && dernierIdNotification.current) {
+        const nouvelles = liste.filter((n) => n.id !== dernierIdNotification.current);
+        if (nouvelles.length && "Notification" in window && Notification.permission === "granted") {
+          const reg = await navigator.serviceWorker.ready.catch(() => null);
+          for (const n of nouvelles.reverse()) reg?.showNotification(n.titre || "LE GARROT", { body: n.message, icon: "/pwa-icon-192.png", badge: "/pwa-icon-192.png", data: { url: "/me/notifications" }, tag: n.id });
+        }
+      }
+      if (plusRecent) dernierIdNotification.current = plusRecent;
+      setNotifications(liste);
+    };
+    void chargerNotifications(false);
+    const timerNotifications = window.setInterval(() => { void chargerNotifications(true); }, 30000);
     void neon.rpc("lister_deces_valides_publics", {}).then(({ data, error }) => {
       if (actif && !error) setDecesValides(data ?? []);
     });
-    return () => { actif = false; };
+    return () => { actif = false; window.clearInterval(timerNotifications); };
   }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
   const [pret, setPret] = useState({ montant: 50000, mois: 5, motif: "" });
@@ -61,8 +71,8 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       <div className="container space-y-3 py-6">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
       <div className="container space-y-3 pb-4">{showPage("notifications") && <>
         <section className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="font-bold text-[#10275a]">Notifications sur cet appareil</h2>{pushMsg && <p role="status" className="mt-2 text-sm font-medium text-slate-700">{pushMsg}</p>}</div>
-          <Button variant="outline" onClick={async () => { setPushMsg(""); try { const result = await activerNotificationsPush(a.id); setPushMsg(result.message); } catch (error) { setPushMsg(error instanceof Error ? error.message : "Activation impossible."); } }}>Activer les notifications</Button>
+          <div><h2 className="font-bold text-[#10275a]">Alertes sur cet appareil</h2>{pushMsg && <p role="status" className="mt-2 text-sm font-medium text-slate-700">{pushMsg}</p>}</div>
+          <Button variant="outline" onClick={async () => { setPushMsg(""); try { const result = await activerNotificationsPush(a.id); setPushMsg(result.message); } catch (error) { setPushMsg(error instanceof Error ? error.message : "Activation impossible."); } }}>Activer les alertes</Button>
         </section>
         </>}
         {showPage("notifications") && decesValides.length > 0 && <section className="rounded-2xl border bg-white p-4">

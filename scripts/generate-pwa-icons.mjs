@@ -11,7 +11,7 @@ async function createIcon(size, output, scale) {
   const logoSize = Math.round(size * scale);
   const logo = await sharp(source)
     .rotate()
-    .resize(logoSize, logoSize, { fit: "contain", background: { r: 16, g: 39, b: 90, alpha: 0 } })
+    .resize(logoSize, logoSize, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } })
     .png()
     .toBuffer();
   const offset = Math.round((size - logoSize) / 2);
@@ -20,7 +20,7 @@ async function createIcon(size, output, scale) {
       width: size,
       height: size,
       channels: 4,
-      background: { r: 16, g: 39, b: 90, alpha: 1 },
+      background: { r: 255, g: 255, b: 255, alpha: 1 },
     },
   })
     .composite([{ input: logo, left: offset, top: offset }])

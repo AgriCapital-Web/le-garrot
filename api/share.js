@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import postgres from "postgres";
 
 const PAGES = {
   "/": {
@@ -52,7 +53,7 @@ function escapeHtml(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   if (!host) {
     res.status(400).send("Host header is required");
@@ -63,9 +64,20 @@ export default function handler(req, res) {
   const origin = protocol + "://" + host;
   const requestedPath = typeof req.query?.path === "string" ? req.query.path : "/";
   const pathname = requestedPath.startsWith("/") ? requestedPath.split("?")[0] : "/";
-  const page = PAGES[pathname] || PAGES["/"];
+  let page = PAGES[pathname] || PAGES["/"];
+  let articleImage = "";
+  const articleMatch = pathname.match(/^\/actualites\/([^/]+)\/?$/);
+  if (articleMatch && process.env.DATABASE_URL) {
+    const db = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 3, connect_timeout: 8, prepare: false });
+    try {
+      const rows = await db.unsafe("select titre, chapeau, meta_titre, meta_description, image_couverture from public.actualites where slug = $1 and statut = 'publie' and publie_le is not null and publie_le <= now() limit 1", [decodeURIComponent(articleMatch[1])]);
+      const article = rows[0];
+      if (article) { page = { title: article.meta_titre || article.titre + " | LE GARROT", description: article.meta_description || article.chapeau || "Découvrez cette actualité de la Mutuelle LE GARROT." }; articleImage = article.image_couverture || ""; }
+    } catch (error) { console.error("Unable to load article metadata", error instanceof Error ? error.message : "unknown"); }
+    finally { await db.end({ timeout: 3 }); }
+  }
   const isPrivate = PRIVATE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
-  const image = origin + "/og-image-share-v4.jpg";
+  const image = articleImage.startsWith("data:image/") ? origin + "/api/article-image?slug=" + encodeURIComponent(articleMatch?.[1] || "") : /^https?:\/\//i.test(articleImage) ? articleImage : origin + "/og-image-share-v4.jpg";
   const canonical = origin + pathname;
   const shareKey = typeof req.query?.share === "string" ? req.query.share : "";
   const shareUrl = shareKey ? canonical + "?share=" + encodeURIComponent(shareKey) : canonical;

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 
-type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image"; text?: string; items?: string[]; src?: string; alt?: string };
+type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image" | "video"; text?: string; items?: string[]; src?: string; alt?: string };
 type Article = { id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string | null; image_alt: string; auteur: string; publie_le: string; temps_lecture: number; a_la_une: boolean };
 const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
@@ -34,12 +34,16 @@ function BlocArticle({ bloc, index }: { bloc: Bloc; index: number }) {
   if (bloc.type === "heading") return <Reveal delay={index * 35}><h2 className="mt-14 text-2xl font-extrabold leading-tight text-[#10275a] sm:text-3xl">{bloc.text}</h2></Reveal>;
   if (bloc.type === "quote") return <Reveal><blockquote className="my-10 rounded-r-2xl border-l-4 border-orange-500 bg-[#f3f6fb] px-6 py-6 text-lg font-semibold leading-8 text-[#10275a] sm:px-8">{bloc.text}</blockquote></Reveal>;
   if (bloc.type === "list") return <ul className="my-7 list-disc space-y-3 pl-6 text-base leading-8 text-slate-700">{(bloc.items ?? []).map((x, i) => <li key={i}>{x}</li>)}</ul>;
-  if (bloc.type === "image" && bloc.src) return <Reveal><figure className="my-12"><img src={bloc.src} alt={bloc.alt || ""} className="max-h-[620px] w-full rounded-2xl object-cover shadow-xl" loading="lazy" /><figcaption className="mt-3 text-center text-sm text-slate-500">{bloc.alt}</figcaption></figure></Reveal>;
+  if (bloc.type === "image" && bloc.src) return <Reveal><figure className="my-12 overflow-hidden rounded-2xl"><img src={bloc.src} alt={bloc.alt || ""} className="max-h-[720px] w-full rounded-2xl object-cover shadow-xl transition-transform duration-[1600ms] hover:scale-[1.035]" loading="lazy" /><figcaption className="mt-3 text-center text-sm text-slate-500">{bloc.alt}</figcaption></figure></Reveal>;
+  if (bloc.type === "video" && bloc.src) return <Reveal><figure className="my-12 overflow-hidden rounded-2xl bg-[#071735] shadow-xl"><video src={bloc.src} controls playsInline preload="metadata" className="max-h-[760px] w-full" aria-label={bloc.alt || "Vidéo LE GARROT"} /><figcaption className="px-4 py-3 text-sm text-slate-300">{bloc.alt}</figcaption></figure></Reveal>;
   return <p className="my-6 whitespace-pre-line text-base leading-8 text-slate-700 sm:text-lg sm:leading-9">{bloc.text}</p>;
 }
 
 function Newsletter() {
+  const [nom, setNom] = useState("");
+  const [prenoms, setPrenoms] = useState("");
   const [email, setEmail] = useState("");
+  const [unsubscribeUrl, setUnsubscribeUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
@@ -48,10 +52,14 @@ function Newsletter() {
     try {
       const normalized = email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error("Saisissez une adresse e-mail valide.");
+      if (!nom.trim() || !prenoms.trim()) throw new Error("Renseignez votre nom et vos prénoms.");
       const newsletterApi = neon as unknown as { rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }> };
-      const { error } = await newsletterApi.rpc("inscrire_newsletter", { _email: normalized });
+      const { data, error } = await newsletterApi.rpc<string>("inscrire_newsletter", { _nom: nom.trim(), _prenoms: prenoms.trim(), _email: normalized });
       if (error) throw error;
-      setDone(true); setEmail(""); setMessage("Votre adresse est enregistrée. Vous recevrez les prochaines actualités de LE GARROT.");
+      const token = typeof data === "string" ? data : "";
+      if (token) setUnsubscribeUrl(window.location.origin + "/api/newsletter-unsubscribe?token=" + encodeURIComponent(token));
+      const prenomUsuel = prenoms.trim().split(/\s+/).filter(Boolean).pop() || prenoms.trim();
+      setDone(true); setEmail(""); setMessage("Bonjour " + prenomUsuel + " " + nom.trim().toUpperCase() + ", votre inscription à la lettre de LE GARROT est confirmée.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Inscription impossible pour le moment."); }
     finally { setBusy(false); }
   };
@@ -61,9 +69,11 @@ function Newsletter() {
     <div className="container grid gap-10 lg:grid-cols-[1fr_.85fr] lg:items-center">
       <div><p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.22em] text-orange-300"><Sparkles className="h-4 w-4"/> La lettre de LE GARROT</p><h2 className="mt-4 max-w-xl text-3xl font-extrabold leading-tight sm:text-4xl">Les nouvelles de la mutuelle, directement dans votre boîte mail.</h2><p className="mt-4 max-w-xl leading-8 text-white/75">Recevez les actualités, les annonces et les informations utiles de la vie de LE GARROT.</p></div>
       <form onSubmit={submit} className="rounded-2xl border border-white/15 bg-white/10 p-5 shadow-2xl backdrop-blur-md sm:p-7">
-        <label htmlFor="newsletter-email" className="mb-2 block text-sm font-semibold text-white">Votre adresse e-mail</label>
+        <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold text-white">Nom<Input required autoComplete="family-name" value={nom} onChange={e=>setNom(e.target.value)} placeholder="Votre nom" className="mt-2 h-12 border-white/20 bg-white text-slate-900"/></label><label className="block text-sm font-semibold text-white">Prénoms<Input required autoComplete="given-name" value={prenoms} onChange={e=>setPrenoms(e.target.value)} placeholder="Vos prénoms" className="mt-2 h-12 border-white/20 bg-white text-slate-900"/></label></div>
+        <label htmlFor="newsletter-email" className="mb-2 mt-3 block text-sm font-semibold text-white">Votre adresse e-mail</label>
         <div className="flex flex-col gap-3 sm:flex-row"><Input id="newsletter-email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nom@exemple.com" className="h-12 border-white/20 bg-white text-slate-900 placeholder:text-slate-400"/><Button type="submit" disabled={busy || done} className="h-12 shrink-0 bg-orange-500 px-5 font-bold text-white hover:bg-orange-600"><Send className="mr-2 h-4 w-4"/>{busy ? "Enregistrement…" : done ? "Inscrit" : "M’inscrire"}</Button></div>
         {message && <p role="status" className="mt-3 text-sm leading-6 text-white/90">{message}</p>}
+        {unsubscribeUrl && <a href={unsubscribeUrl} className="mt-2 inline-block text-xs font-semibold text-orange-200 underline underline-offset-4">Se désinscrire de la lettre</a>}
         <p className="mt-3 text-xs leading-5 text-white/60">Votre adresse est utilisée uniquement pour les communications de LE GARROT. Vous pourrez demander votre désinscription à tout moment.</p>
       </form>
     </div>
@@ -117,7 +127,7 @@ export default function Actualites() {
         <div className="mt-7 flex gap-2 overflow-x-auto pb-3">{familles.map(f=><button key={f} onClick={()=>setCategorie(f)} className={"shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition "+(categorie===f?"border-[#10275a] bg-[#10275a] text-white":"border-slate-200 bg-white text-slate-600 hover:border-orange-400 hover:text-[#10275a]")}>{f}</button>)}</div>
         {q.isLoading ? <p className="py-16 text-center text-slate-500">Chargement des actualités…</p> : q.isError ? <p className="py-16 text-center text-red-700">Les actualités ne sont pas disponibles pour le moment.</p> : visibles.length===0 ? <div className="py-16 text-center"><Newspaper className="mx-auto h-10 w-10 text-slate-300"/><p className="mt-3 font-semibold text-slate-600">Aucune publication pour cette recherche.</p></div> :
           <div className="mt-7 space-y-7">{visibles.map((x,i)=><Reveal key={x.id} delay={Math.min(i%3,2)*90}><article className={"group grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-2xl "+(i===0?"md:grid-cols-[1.15fr_.85fr]":"md:grid-cols-[.8fr_1.2fr]")}>
-            <Link to={"/actualites/"+x.slug} className={"relative block min-h-[250px] overflow-hidden bg-[#10275a] "+(i>0?"md:order-2":"")}><img src={x.image_couverture||fallbackImages[i%fallbackImages.length]} alt={x.image_alt||""} className="absolute inset-0 h-full w-full object-cover transition duration-[1200ms] ease-out group-hover:scale-110" loading="lazy"/><div className="absolute inset-0 bg-gradient-to-t from-[#071735]/55 via-transparent to-transparent"/><span className="absolute bottom-5 left-5 rounded-full bg-orange-500 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">{x.categorie}</span></Link>
+            <Link to={"/actualites/"+x.slug} className={"relative block min-h-[250px] overflow-hidden bg-[#10275a] "+(i>0?"md:order-2":"")}><img src={x.image_couverture||fallbackImages[i%fallbackImages.length]} alt={x.image_alt||""} className="absolute inset-0 h-full w-full object-cover transition duration-[1800ms] ease-out group-hover:scale-[1.13] motion-safe:animate-[heroZoom_28s_ease-in-out_infinite_alternate]" loading="lazy"/><div className="absolute inset-0 bg-gradient-to-t from-[#071735]/55 via-transparent to-transparent"/><span className="absolute bottom-5 left-5 rounded-full bg-orange-500 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">{x.categorie}</span></Link>
             <div className="flex flex-col justify-center p-6 sm:p-9"><div className="flex items-center gap-3 text-xs font-semibold text-slate-500"><span>{dateFr(x.publie_le)}</span><span className="h-1 w-1 rounded-full bg-orange-500"/><span>{x.temps_lecture} min de lecture</span></div><h3 className="mt-4 text-2xl font-extrabold leading-tight text-[#10275a] sm:text-3xl">{x.titre}</h3><p className="mt-4 line-clamp-4 leading-8 text-slate-600">{x.chapeau}</p><Link to={"/actualites/"+x.slug} className="mt-7 inline-flex items-center gap-2 font-bold text-orange-600 transition group-hover:gap-3">Lire le reportage <ArrowRight className="h-4 w-4"/></Link></div>
           </article></Reveal>)}</div>}
       </section>
