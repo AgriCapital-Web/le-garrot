@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
-import { Logo } from "./Logo";
 
 type Reponses = Record<string, string | string[]>;
 type Question = { key: string; title: string; options: string[]; multiple?: boolean };
@@ -124,7 +123,7 @@ export function QuestionnaireAvis() {
           <div className="relative mx-auto mb-7 grid h-36 w-36 place-items-center">
             <span className="absolute inset-0 rounded-full border border-orange-300/80 animate-[garrot-logo-orbit_5s_linear_infinite]" />
             <span className="absolute inset-3 rounded-full bg-orange-50 shadow-[0_0_55px_rgba(242,140,40,.22)] animate-pulse" />
-            <Logo className="relative z-10 h-24 w-auto animate-[garrot-logo-float_3s_ease-in-out_infinite]" />
+            <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Logo animé de LE GARROT" className="relative z-10 h-28 w-48 rounded-2xl bg-[#071735] object-contain shadow-xl animate-[garrot-logo-float_3s_ease-in-out_infinite]" />
           </div>
           <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-6 w-6" /></span>
           <h2 id="garrot-avis-title" className="mt-5 text-3xl font-black text-[#10275a]">Merci pour le temps que vous avez accordé à LE GARROT.</h2>
