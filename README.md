@@ -12,7 +12,7 @@ LE GARROT 2.0 réunit la vitrine publique de la mutuelle, les démarches d’adh
 - Affichage des formules, des règles de cotisation et des informations pratiques.
 - Parcours d’adhésion en ligne, formulaire multi-étapes et dépôt des pièces nécessaires.
 - Génération d’un récépissé PDF après enregistrement du dossier.
-- Questionnaire anonyme de retour visiteur, avec un parcours membre et un parcours non-membre.
+- Questionnaire anonyme de retour visiteur, proposé après 30 secondes, avec deux parcours distincts : membre et non-membre, puis un écran de remerciement.
 - Site responsive et expérience PWA sur les appareils compatibles.
 
 ### Espace membre
@@ -36,11 +36,11 @@ LE GARROT 2.0 réunit la vitrine publique de la mutuelle, les démarches d’adh
 
 ### Droits d’adhésion
 
-| Formule | Montant |
-|---|---:|
-| Tuteur + 1 personne | 11 000 FCFA |
-| Tuteur + 2 personnes | 16 000 FCFA |
-| Tuteur + 3 personnes et plus | 21 000 FCFA |
+| Formule | Droit d’adhésion | Carences sur 8 mois |
+|---|---:|---:|
+| Tuteur + 1 personne | 11 000 FCFA | 32 000 FCFA |
+| Tuteur + 2 personnes | 16 000 FCFA | 48 000 FCFA |
+| Tuteur + 3 personnes et plus | 21 000 FCFA | 64 000 FCFA |
 
 ### Carences et cotisations
 - Durée de carence : 8 mois.
@@ -88,7 +88,7 @@ Le projet utilise Neon pour ses données et son authentification. Il ne dépend 
 
 ## Publication des actualités
 
-La rédaction et la publication s’effectuent depuis l’éditeur du Bureau Exécutif, directement dans l’application. Il permet de choisir une couverture, d’ajouter des images ou vidéos, de prévisualiser le résultat et de publier ou conserver un brouillon. Aucun recours à la ligne de commande n’est nécessaire pour rédiger ou publier une actualité.
+La rédaction et la publication s’effectuent entièrement depuis l’éditeur du Bureau Exécutif, dans l’application. Il permet de choisir une couverture, d’ajouter des images ou vidéos, de prévisualiser le résultat et de publier ou conserver un brouillon.
 
 ## Identité
 
