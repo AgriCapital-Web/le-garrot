@@ -276,7 +276,7 @@ function drawMemberCard(page: PDFPage, fonts: Fonts, members: FicheAdhesion["mem
     const member = members[0];
     drawValue(page, fonts, member?.nomComplet, 53, 413.2, 210, 13.2);
     drawValue(page, fonts, pieceLabel(member?.typePiece), 290.8, 413.2, 154, 12.4);
-    drawValue(page, fonts, member?.numeroPiece, 53, 436.2, 210, 12.4);
+    drawValue(page, fonts, member?.numeroPiece, 53, 440, 210, 11.8);
     return;
   }
 
