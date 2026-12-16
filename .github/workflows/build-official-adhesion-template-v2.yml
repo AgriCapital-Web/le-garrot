@@ -5,6 +5,7 @@ on:
       - pdf-template-fix
     paths:
       - ".github/workflows/build-official-adhesion-template-v2.yml"
+      - "docs/reference/Fiche_Adhesion_GAR-00003.pdf"
 permissions:
   contents: write
 jobs:
@@ -136,4 +137,5 @@ jobs:
           git config user.email "246775369+adminagricapital@users.noreply.github.com"
           git add -A
           git commit -m "Créer le modèle PDF vierge et protéger le document source"
+          git pull --rebase origin pdf-template-fix
           git push origin pdf-template-fix
