@@ -30,6 +30,8 @@ AS $function$
     'id', m.id,
     'nom', concat_ws(' ', m.prenoms, m.nom),
     'numero', a.numero,
+    'telephone', 'Coordonnées confidentielles',
+    'adresse', 'Non communiquée',
     'photo_key', photo.object_key
   )
   FROM public.membres m
