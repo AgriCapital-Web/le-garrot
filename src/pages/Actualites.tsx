@@ -101,6 +101,40 @@ function ArticleMediaSequence({ cover, alt, media = [] }: { cover: string | null
   </div>;
 }
 
+type GalleryMedia = { type: "image" | "video"; src: string; alt?: string };
+function ArticleGallery({ cover, coverAlt, media }: { cover: string | null; coverAlt: string; media: GalleryMedia[] }) {
+  const slides = [{ type: "image" as const, src: cover || "", alt: coverAlt }, ...media].filter((item) => item.src);
+  const [index, setIndex] = useState(0);
+  useEffect(() => { setIndex(0); }, [cover, media.length]);
+  useEffect(() => {
+    if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % slides.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+  if (!slides.length) return null;
+  const current = slides[index] ?? slides[0];
+  const change = (step: number) => setIndex((value) => (value + step + slides.length) % slides.length);
+  return <section className="bg-[#071735] py-7 sm:py-9" aria-label="Diaporama de l’actualité">
+    <div className="container max-w-6xl">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">En images</p>
+        <p className="text-xs font-semibold tabular-nums text-white/65">{index + 1} / {slides.length}</p>
+      </div>
+      <figure className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
+        {current.type === "video"
+          ? <video key={current.src} src={current.src} controls autoPlay muted playsInline preload="metadata" className="h-[min(68vh,680px)] w-full object-contain" aria-label={current.alt || "Vidéo LE GARROT"} />
+          : <img key={current.src} src={current.src} alt={current.alt || "Photographie LE GARROT"} className="article-media-motion h-[min(68vh,680px)] w-full object-contain" loading="lazy" />}
+        {slides.length > 1 && <>
+          <button type="button" onClick={() => change(-1)} aria-label="Image précédente" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-[#071735]/75 text-white backdrop-blur transition hover:bg-orange-500"><ChevronLeft className="h-5 w-5" /></button>
+          <button type="button" onClick={() => change(1)} aria-label="Image suivante" className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-[#071735]/75 text-white backdrop-blur transition hover:bg-orange-500"><ChevronRight className="h-5 w-5" /></button>
+        </>}
+      </figure>
+      {current.alt && <figcaption className="mt-3 text-center text-xs text-white/70">{current.alt}</figcaption>}
+      {slides.length > 1 && <div className="mt-3 flex justify-center gap-1.5" aria-label="Choisir une image">{slides.map((slide, i) => <button key={slide.src + i} type="button" onClick={() => setIndex(i)} aria-label={`Afficher l’image ${i + 1}`} aria-current={i === index ? "true" : undefined} className={`h-1.5 rounded-full transition-all ${i === index ? "w-7 bg-orange-400" : "w-1.5 bg-white/35 hover:bg-white/70"}`} />)}</div>}
+    </div>
+  </section>;
+}
+
 export default function Actualites() {
   const { slug } = useParams();
   const [categorie, setCategorie] = useState("Toutes");
@@ -142,17 +176,7 @@ export default function Actualites() {
           <div className="mt-7 flex flex-wrap gap-5 text-sm text-white/75"><span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{dateFr(article.publie_le)}</span><span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4"/>{article.temps_lecture} min de lecture</span></div>
         </div></div>
       </section>
-      {(article.media_diaporama ?? []).length > 0 && <section className="bg-[#071735] py-7 sm:py-9" aria-label="Images et vidéos de l’actualité">
-        <div className="container max-w-6xl">
-          <p className="mb-4 text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">En images</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(article.media_diaporama ?? []).map((media, index) => <figure key={media.src + index} className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-              {media.type === "video" ? <video src={media.src} controls playsInline preload="metadata" className="h-56 w-full bg-black object-contain sm:h-64" aria-label={media.alt || "Vidéo LE GARROT"} /> : <img src={media.src} alt={media.alt || "Photographie LE GARROT"} className="h-56 w-full object-cover sm:h-64" loading="lazy" />}
-              {media.alt && <figcaption className="px-3 py-2 text-xs text-white/75">{media.alt}</figcaption>}
-            </figure>)}
-          </div>
-        </div>
-      </section>}
+      {(article.image_couverture || (article.media_diaporama ?? []).length > 0) && <ArticleGallery cover={article.image_couverture} coverAlt={article.image_alt} media={article.media_diaporama ?? []} />}
       <article lang="fr" className="container max-w-4xl py-8 sm:py-12">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <span className="text-[#10275a]">InovDigit_Studio</span></p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
       <Newsletter/>
     </> : <>
