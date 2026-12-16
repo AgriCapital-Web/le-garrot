@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteLayout } from "@/components/site/SiteLayout";
+import { AppEntryLayout } from "@/components/app/AppLayout";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
@@ -24,7 +24,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
     if (bureau && user && !estBureau) void neon.auth.signOut();
   }, [bureau, user, estBureau]);
 
-  if (user && bureau && !estBureau) return <SiteLayout><div className="grid min-h-[65vh] place-items-center px-5 text-center text-sm text-slate-500">Ouverture de la connexion au Bureau Exécutif…</div></SiteLayout>;
+  if (user && bureau && !estBureau) return <AppEntryLayout><div className="grid min-h-[65vh] place-items-center px-5 text-center text-sm text-slate-500">Ouverture de la connexion au Bureau Exécutif…</div></AppEntryLayout>;
   if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
 
   const envoyer = async (e: React.FormEvent) => {
@@ -59,9 +59,9 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   };
 
   return (
-    <SiteLayout>
-      <div className="flex min-h-[calc(100vh-76px)] items-stretch bg-slate-50">
-        <section className="hidden w-[46%] flex-col justify-between bg-[#10275a] px-12 py-12 text-white lg:flex xl:px-16">
+    <AppEntryLayout>
+      <div className="flex min-h-[calc(100svh-56px)] items-stretch bg-slate-50">
+        <section className="hidden w-[46%] flex-col justify-between bg-[#10275a] px-10 py-10 text-white lg:flex xl:px-16 xl:py-12">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-300">Mutuelle d’assistance</p>
             <p className="mt-3 text-2xl font-black tracking-tight">LE GARROT <span className="text-orange-300">2.0</span></p>
@@ -73,7 +73,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           </div>
           <p className="text-xs text-white/55">Une plateforme numérique au service des membres.</p>
         </section>
-        <section className="flex min-w-0 flex-1 items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
+        <section className="flex min-w-0 flex-1 items-center justify-center px-4 py-7 sm:px-8 lg:px-12">
           <div className="w-full max-w-[470px] rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
             <div className="mb-8">
               <p className="text-xs font-bold uppercase tracking-[.16em] text-orange-600">LE GARROT 2.0</p>
@@ -102,6 +102,6 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           </div>
         </section>
       </div>
-    </SiteLayout>
+    </AppEntryLayout>
   );
 }
