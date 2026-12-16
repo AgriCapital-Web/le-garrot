@@ -26,6 +26,26 @@ jobs:
           output = "public/Fiche_Adhesion_Modele_Vierge.pdf"
           doc = fitz.open(source)
           page = doc[0]
+          os.makedirs("public/fonts", exist_ok=True)
+          for xref, filename in [
+              (16, "poppins-bold.ttf"),
+              (20, "poppins-light.ttf"),
+              (24, "poppins-medium.ttf"),
+              (28, "texgyrechorus-italic-subset.ttf"),
+          ]:
+              name, ext, font_type, data = doc.extract_font(xref)
+              if not data:
+                  raise SystemExit("Unable to extract embedded font xref " + str(xref))
+              with open(os.path.join("public/fonts", filename), "wb") as f:
+                  f.write(data)
+              print("EXTRACTED_FONT", name, ext, font_type, len(data), filename)
+          font_candidates = glob.glob("/usr/share/fonts/**/*chorus*.otf", recursive=True) + glob.glob("/usr/share/fonts/**/*chorus*.ttf", recursive=True)
+          if not font_candidates:
+              raise SystemExit("TeX Gyre Chorus font not found: " + repr(glob.glob("/usr/share/fonts/**/*texgyre*", recursive=True)[:20]))
+          full_font = font_candidates[0]
+          ext = ".otf" if full_font.endswith(".otf") else ".ttf"
+          shutil.copyfile(full_font, "public/fonts/texgyrechorus-italic" + ext)
+          print("FULL_SCRIPT_FONT", full_font)
           removed = []
           dynamic_labels = {
               "GAR-00003",
@@ -56,24 +76,6 @@ jobs:
               "subject": "Modèle officiel vierge destiné au remplissage numérique",
           })
           doc.save(output, garbage=4, deflate=True)
-          os.makedirs("public/fonts", exist_ok=True)
-          for xref, filename in [
-              (16, "poppins-bold.ttf"),
-              (20, "poppins-light.ttf"),
-              (24, "poppins-medium.ttf"),
-              (28, "texgyrechorus-italic-subset.ttf"),
-          ]:
-              name, ext, font_type, data = doc.extract_font(xref)
-              with open(os.path.join("public/fonts", filename), "wb") as f:
-                  f.write(data)
-              print("EXTRACTED_FONT", name, ext, font_type, len(data), filename)
-          font_candidates = glob.glob("/usr/share/fonts/**/*chorus*italic*.otf", recursive=True) + glob.glob("/usr/share/fonts/**/*chorus*italic*.ttf", recursive=True)
-          if not font_candidates:
-              raise SystemExit("TeX Gyre Chorus italic font not found")
-          full_font = font_candidates[0]
-          ext = ".otf" if full_font.endswith(".otf") else ".ttf"
-          shutil.copyfile(full_font, "public/fonts/texgyrechorus-italic" + ext)
-          print("FULL_SCRIPT_FONT", full_font)
           print("REMOVED_SPANS", len(removed))
           for item in removed:
               print("REMOVED", item)
