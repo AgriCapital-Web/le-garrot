@@ -21,17 +21,6 @@ function getDatabase() {
 function hash(value) {
   return createHash("sha256").update(value).digest("hex");
 }
-async function consommerLimite(sql, key, maximum) {
-  const [row] = await sql.unsafe(
-    "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
-    "VALUES ($1,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
-    "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
-    "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
-    "updated_at=now() RETURNING attempt_count",
-    [key],
-  );
-  return Number(row?.attempt_count || 0) <= maximum;
-}
 
 export default async function handler(req, res) {
   const origin = String(req.headers.origin || "");
@@ -43,8 +32,8 @@ export default async function handler(req, res) {
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (origin && !ORIGINS.has(origin)) return res.status(403).json({ error: "Origine non autorisée." });
-  if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (origin && !ORIGINS.has(origin)) return res.status(403).json({ ok: false, error: "Origine non autorisée." });
+  if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Méthode non autorisée." });
 
   const numero = String(req.body?.numero || "").trim().toUpperCase();
   let telephone = String(req.body?.telephone || "").replace(/\D/g, "");
@@ -57,39 +46,46 @@ export default async function handler(req, res) {
     const sql = getDatabase();
     const forwarded = req.headers["x-forwarded-for"];
     const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
-    const ipAllowed = await consommerLimite(sql, hash("garrot-member-ip:" + ip), 25);
-    const pairAllowed = await consommerLimite(sql, hash("garrot-member-pair:" + numero + ":" + telephone), 5);
-    if (!ipAllowed || !pairAllowed) {
-      return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
-    }
-
+    const ipKey = hash("garrot-member-ip:" + ip);
+    const pairKey = hash("garrot-member-pair:" + numero + ":" + telephone);
     const [match] = await sql.unsafe(
-      "SELECT id,numero,user_id FROM public.adhesions WHERE upper(numero)=$1 AND archive_at IS NULL " +
-      "AND statut <> 'archivee' AND (" +
-      "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$2 OR " +
-      "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$2 OR " +
-      "regexp_replace(coalesce(telephone_secondaire,''),'[^0-9]','','g')=$2) LIMIT 1",
-      [numero, telephone],
+      "WITH ip_limit AS (" +
+        "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
+        "VALUES ($1,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
+        "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
+        "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
+        "updated_at=now() RETURNING attempt_count" +
+      "), pair_limit AS (" +
+        "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
+        "VALUES ($2,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
+        "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
+        "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
+        "updated_at=now() RETURNING attempt_count" +
+      "), matched_member AS (" +
+        "SELECT id,numero,user_id FROM public.adhesions WHERE upper(numero)=$3 AND archive_at IS NULL " +
+        "AND statut <> 'archivee' AND (" +
+          "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$4 OR " +
+          "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$4 OR " +
+          "regexp_replace(coalesce(telephone_secondaire,''),'[^0-9]','','g')=$4" +
+        ") LIMIT 1" +
+      ") " +
+      "SELECT matched_member.id,matched_member.numero,matched_member.user_id, " +
+      "(ip_limit.attempt_count<=25 AND pair_limit.attempt_count<=5) AS allowed " +
+      "FROM ip_limit CROSS JOIN pair_limit LEFT JOIN matched_member ON true",
+      [ipKey, pairKey, numero, telephone],
     );
-    if (!match) {
-      return res.status(401).json({ ok: false, error: "Identifiant membre ou numéro de téléphone incorrect." });
-    }
+    if (!match?.allowed) return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
+    if (!match.id) return res.status(401).json({ ok: false, error: "Identifiant membre ou numéro de téléphone incorrect." });
+
     const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
     if (!authSecret) throw new Error("MEMBER_AUTH_SECRET_MISSING");
     const authReference = String(match.numero || numero).trim().toUpperCase();
     const email = "m-" + hash("garrot-member-email:" + authReference).slice(0, 28) + "@members.legarrot.ci";
-    // Le couple identifiant + téléphone constitue la vérification forte du membre.
-    // Les comptes techniques n'ont pas de boîte mail personnelle : on confirme
-    // donc leur adresse interne après validation des deux données enregistrées.
-    await sql.unsafe(
-      'UPDATE neon_auth."user" SET "emailVerified"=true, "updatedAt"=now() WHERE lower(email)=lower($1)',
-      [email],
-    );
     const password = createHmac("sha256", authSecret)
       .update("garrot-member-account:" + authReference)
       .digest("base64url") + "G9!";
-    const userId = match.user_id;
-    if (userId) {
+
+    if (match.user_id) {
       const salt = randomBytes(16).toString("hex");
       const passwordHash = scryptSync(password, salt, 64, {
         N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2,
@@ -97,13 +93,18 @@ export default async function handler(req, res) {
       await sql.begin(async (tx) => {
         await tx.unsafe(
           'UPDATE neon_auth."user" SET email=$2,"emailVerified"=true,"updatedAt"=now() WHERE id=$1',
-          [userId, email],
+          [match.user_id, email],
         );
         await tx.unsafe(
           'UPDATE neon_auth.account SET password=$2,"updatedAt"=now() WHERE "userId"=$1 AND "providerId"=\'credential\'',
-          [userId, salt + ":" + passwordHash],
+          [match.user_id, salt + ":" + passwordHash],
         );
       });
+    } else {
+      await sql.unsafe(
+        'UPDATE neon_auth."user" SET "emailVerified"=true,"updatedAt"=now() WHERE lower(email)=lower($1)',
+        [email],
+      );
     }
     return res.status(200).json({ ok: true, email, password });
   } catch (error) {
