@@ -21,6 +21,18 @@ function getDatabase() {
 function hash(value) {
   return createHash("sha256").update(value).digest("hex");
 }
+function getClientIp(req) {
+  const real = String(req.headers["x-real-ip"] || "").trim();
+  if (real) return real.slice(0, 64);
+  const forwarded = req.headers["x-forwarded-for"];
+  const first = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+  return first.slice(0, 64) || "unknown";
+}
+function setSecurityHeaders(res) {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+}
 async function consommerLimite(sql, key, maximum) {
   const [row] = await sql.unsafe(
     "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
@@ -35,16 +47,18 @@ async function consommerLimite(sql, key, maximum) {
 
 export default async function handler(req, res) {
   const origin = String(req.headers.origin || "");
-  res.setHeader("Cache-Control", "no-store, max-age=0");
+  setSecurityHeaders(res);
   res.setHeader("Vary", "Origin");
   if (origin && ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
-  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "OPTIONS") return origin && ORIGINS.has(origin) ? res.status(204).end() : res.status(403).end();
   if (origin && !ORIGINS.has(origin)) return res.status(403).json({ error: "Origine non autorisée." });
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (!origin || !ORIGINS.has(origin)) return res.status(403).json({ ok: false, error: "Origine non autorisée." });
+  if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) return res.status(415).json({ ok: false, error: "Format de requête non pris en charge." });
 
   const numero = String(req.body?.numero || "").trim().toUpperCase();
   let telephone = String(req.body?.telephone || "").replace(/\D/g, "");
@@ -55,11 +69,13 @@ export default async function handler(req, res) {
 
   try {
     const sql = getDatabase();
-    const forwarded = req.headers["x-forwarded-for"];
-    const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
-    const ipAllowed = await consommerLimite(sql, hash("garrot-member-ip:" + ip), 25);
+    const ip = getClientIp(req);
+    const ipAllowed = await consommerLimite(sql, hash("garrot-member-ip:" + ip), 40);
     const pairAllowed = await consommerLimite(sql, hash("garrot-member-pair:" + numero + ":" + telephone), 5);
-    if (!ipAllowed || !pairAllowed) {
+    const referenceAllowed = await consommerLimite(sql, hash("garrot-member-reference:" + numero), 12);
+    if (!ipAllowed || !pairAllowed || !referenceAllowed) {
+      console.warn("[GARROT_AUTH_RATE_LIMIT] member-login", { ipHash: hash(ip).slice(0, 12), referenceHash: hash(numero).slice(0, 12) });
+      res.setHeader("Retry-After", "900");
       return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
     }
 
