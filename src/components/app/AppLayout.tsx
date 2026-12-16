@@ -4,7 +4,6 @@ import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, 
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
-import { SiteLayout } from "@/components/site/SiteLayout";
 
 type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home; permission?: string };
@@ -105,7 +104,17 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 
 export function MemberAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="member">{children}</AppLayout>; }
 export function BureauAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="bureau">{children}</AppLayout>; }
+export function AppEntryLayout({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-[100svh] flex-col bg-slate-50 text-slate-900">
+    <main className="min-w-0 flex-1">{children}</main>
+    <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-center">
+      <p className="text-xs font-extrabold tracking-[.14em] text-[#10275a]">LE GARROT 2.0</p>
+      <p className="mt-1 text-xs text-slate-500">Support · <a className="font-semibold text-slate-600 hover:text-[#10275a]" href="tel:+2250502022805">(+225) 05 02 02 28 05</a> / <a className="font-semibold text-slate-600 hover:text-[#10275a]" href="tel:+2250709253090">07 09 25 30 90</a></p>
+    </footer>
+  </div>;
+}
+
 export function AuthAwareLayout({ area, children }: { area: Area | "public"; children: ReactNode }) {
-  if (area === "public") return <SiteLayout>{children}</SiteLayout>;
+  if (area === "public") return <AppEntryLayout>{children}</AppEntryLayout>;
   return <AppLayout area={area}>{children}</AppLayout>;
 }
