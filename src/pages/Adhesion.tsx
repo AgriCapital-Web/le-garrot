@@ -399,7 +399,8 @@ export default function Adhesion() {
         },
       };
       const signatureBlob = await (await fetch(signature)).blob();
-      const signatureFile = new File([signatureBlob], "signature-demandeur.png", { type: signatureBlob.type || "image/png" });
+      const extensionSignature = signatureBlob.type === "image/jpeg" ? "jpg" : signatureBlob.type === "image/webp" ? "webp" : "png";
+      const signatureFile = new File([signatureBlob], "signature-demandeur." + extensionSignature, { type: signatureBlob.type || "image/png" });
       const fichiers: Array<{ file: File | null; memberIndex: number | null; type: string }> = [
         { file: signatureFile, memberIndex: null, type: "signature_demandeur" },
         { file: photo, memberIndex: null, type: "photo_tuteur" },

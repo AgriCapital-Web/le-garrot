@@ -63,8 +63,13 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       const photoBlob = await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key);
       const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
       const photoDataUrl = await blobVersDataUrl(photoBlob);
+      const { data: signatureDocument, error: signatureError } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", a.id).eq("document_type", "signature_demandeur").maybeSingle();
+      if (signatureError) throw signatureError;
+      const signatureDataUrl = signatureDocument?.object_key
+        ? await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key))
+        : undefined;
       const pdf = await genererFicheAdhesionPdf({
-        numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl,
+        numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl, signatureDataUrl,
         dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
         tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece, departement: a.departement, paysResidence: a.paysResidence },
         membres: a.membres.filter((m) => m.lien !== "Tuteur").map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: "/verify/" + m.id })),
