@@ -13,17 +13,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
   useEffect(() => {
     let active = true;
+    let eventReceived = false;
+    let revision = 0;
     if (!backendConfigured) {
       setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
       return () => { active = false; };
     }
     const maj = async (user: User | null) => {
+      const currentRevision = ++revision;
+      setS((current) => ({ ...current, user, roles: [], permissions: [], pret: false, forcePasswordChange: false }));
       try {
         const [result, permissionResult] = user ? await Promise.all([
           neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
           (neon as unknown as PermissionRpcClient).rpc<string[]>("mes_permissions", {}),
         ]) : [{ data: [], error: null }, { data: [], error: null }];
-        if (!active) return;
+        if (!active || currentRevision !== revision) return;
         setS({
           user,
           roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
@@ -32,15 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           pret: true,
         });
       } catch {
-        if (active) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
+        if (active && currentRevision === revision) setS({ user, roles: [], permissions: [], pret: true, forcePasswordChange: false });
       }
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
-      queueMicrotask(() => void maj((session?.user as User | undefined) ?? null));
+      eventReceived = true;
+      queueMicrotask(() => { if (active) void maj((session?.user as User | undefined) ?? null); });
     });
     void neon.auth.getSession()
-      .then(({ data }) => maj((data.session?.user as User | undefined) ?? null))
-      .catch(() => { if (active) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
+      .then(({ data }) => { if (!eventReceived) void maj((data.session?.user as User | undefined) ?? null); })
+      .catch(() => { if (active && !eventReceived) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
   return <C.Provider value={s}>{children}</C.Provider>;
