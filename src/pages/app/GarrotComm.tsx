@@ -148,7 +148,7 @@ export default function GarrotComm() {
     if(res.error)throw res.error;
     const rows=(res.data??[]).reverse() as Message[];
     const newest=rows.at(-1);
-    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
+    if(newest&&lastMessageId.current&&newest.id!==lastMessageId.current&&newest.author_id!==userId){garrotTone(660,0.16);window.setTimeout(()=>garrotTone(880,0.18),180);garrotVibrate([120,70,120]);if(document.visibilityState==="hidden"&&"serviceWorker" in navigator&&Notification.permission==="granted"){void navigator.serviceWorker.ready.then(reg=>reg.showNotification("Nouveau message · Garrot_Comm",{body:(profiles.find(p=>p.user_id===newest.author_id)?.username||"Un membre du Bureau")+" : "+newest.body.slice(0,120),icon:"/pwa-icon-192.png",vibrate:[120,70,120],tag:"garrot-comm-message",data:{url:"/be/garrot-comm"}}));}}
     if(newest)lastMessageId.current=newest.id;
     setMessages(rows);
     const ids=rows.map(x=>x.id);
@@ -178,7 +178,7 @@ export default function GarrotComm() {
     const pulse=()=>{garrotTone(incomingMeeting?760:620,0.34);window.setTimeout(()=>garrotTone(incomingMeeting?980:820,0.34),390);garrotVibrate([280,130,280]);};
     pulse();ringInterval.current=window.setInterval(pulse,1900);
     return()=>{if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);};
-  },[incomingMeeting?.id,waitingForAnswer]);
+  },[incomingMeeting,waitingForAnswer]);
 
   const activerNotifications=async()=>{
     if(!("Notification" in window)){toast.error("Les notifications ne sont pas prises en charge par ce navigateur.");return;}
@@ -280,7 +280,7 @@ export default function GarrotComm() {
       if(part.error)throw part.error;
       if(meeting.status==="scheduled")await db.from("garrot_comm_meetings").update({status:"live",started_at:new Date().toISOString()}).eq("id",meeting.id);
       setActiveMeeting({...meeting,status:"live"});
-      const p=await db.from("garrot_comm_participants").select("*").eq("meeting_id",meeting.id);
+      const p=await db.from("garrot_comm_participants").select("*").eq("meeting_id",meeting.id).is("left_at",null);
       if(!p.error)setParticipants(p.data??[]);
       setTab("meetings");
     }catch(e){toast.error(e instanceof Error?e.message:"Impossible de rejoindre la réunion. Vérifiez les autorisations du navigateur.");}
@@ -292,7 +292,7 @@ export default function GarrotComm() {
     const params=new URLSearchParams(window.location.search);
     if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void accepterAppel();}
     else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));refuserAppel();}
-  },[incomingMeeting?.id]);
+  },[incomingMeeting,accepterAppel,refuserAppel]);
 
   useEffect(()=>{
     if(!activeMeeting||!userId)return;
