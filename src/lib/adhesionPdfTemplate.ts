@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { GARROT_OFFICIAL_ASSETS } from "@/lib/garrot-official-assets";
 
@@ -347,7 +347,7 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   // Les textes fixes, les lignes, le logo, le filigrane et la géométrie proviennent du PDF officiel original.
   fitTextTop(page, numero, 419.3, 61.5, 130, fonts.bold, 13.1, 9, NAVY);
   fitTextTop(page, "Établie le " + date, 419.3, 74.5, 135, fonts.light, 7.1, 6, MUTED);
-  const title = officielle ? "FICHE OFFICIELLE D'ADHÉSION" : "RÉCÉPISSÉ DE DEMANDE D'ADHÉSION";
+  const title = "FICHE OFFICIELLE D'ADHÉSION";
   let titleSize = 16;
   while (titleSize > 12 && fonts.bold.widthOfTextAtSize(title, titleSize) > 500) titleSize -= 0.5;
   drawTextTop(page, title, PAGE_WIDTH / 2, 130.5, titleSize, fonts.bold, NAVY, "center");
