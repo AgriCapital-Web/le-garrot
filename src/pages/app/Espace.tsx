@@ -189,7 +189,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       const fiche = await genererFicheAdhesionPdf({
         numero: a.numero,
         formule: FORMULES[a.formule].label,
-        statut: a.statut === "active" && a.validationStatut === "valide" ? "valide" : a.validationStatut === "refuse" ? "refuse" : "en_attente",
+        statut: a.validationStatut ?? "en_attente",
         dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
         photoDataUrl: photoBlob ? await blobVersDataUrl(photoBlob) : undefined,
         signatureDataUrl: await blobVersDataUrl(signatureBlob),
