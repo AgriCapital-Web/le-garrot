@@ -13,7 +13,7 @@ import { ouvrirAccesMembre } from "@/lib/member-access";
 const MEMBER_LOGIN_KEY = "garrot.member.login.v2";
 
 export default function Connexion({ bureau = false }: { bureau?: boolean }) {
-  const { user, estBureau } = useAuth();
+  const { user, estBureau, pret } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "reset">("in");
@@ -37,13 +37,14 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   const [fermetureSession, setFermetureSession] = useState(false);
 
   useEffect(() => {
-    if (!bureau || !user || estBureau) return;
+    if (!bureau || !user || !pret || estBureau) return;
     let actif = true;
     setFermetureSession(true);
     void neon.auth.signOut().finally(() => { if (actif) setFermetureSession(false); });
     return () => { actif = false; };
-  }, [bureau, user, estBureau]);
+  }, [bureau, user, estBureau, pret]);
 
+  if (user && !pret) return <AppEntryLayout><div className="grid min-h-[55svh] place-items-center px-5 text-center text-sm text-slate-500">Vérification de vos accès…</div></AppEntryLayout>;
   if (user && bureau && !estBureau) return <AppEntryLayout><div className="grid min-h-[55svh] place-items-center px-5 text-center text-sm text-slate-500">{fermetureSession ? "Fermeture de la session précédente…" : "Préparation de la connexion…"}</div></AppEntryLayout>;
   if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
 
