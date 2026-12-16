@@ -38,10 +38,9 @@ export default async function handler(req, res) {
     const source = pdf.toString("latin1");
     const pageStream = decodeStream(getObject(source, 32)).toString("latin1");
     const imageDefs = [
-      { id: 3, mask: 4, width: 1240, height: 1269 },
-      { id: 5, mask: 6, width: 680, height: 680 },
-      { id: 8, mask: 9, width: 874, height: 876 },
-      { id: 10, mask: 11, width: 720, height: 480 }
+      { id: 3, mask: 4, width: 1240, height: 1269, target: 420 },
+      { id: 8, mask: 9, width: 874, height: 876, target: 300 },
+      { id: 10, mask: 11, width: 720, height: 480, target: 360 }
     ];
     const images = [];
     for (const item of imageDefs) {
@@ -49,8 +48,8 @@ export default async function handler(req, res) {
       const alpha = decodeStream(getObject(source, item.mask));
       const preview = await sharp(rgb, { raw: { width: item.width, height: item.height, channels: 3 } })
         .joinChannel(alpha, { raw: { width: item.width, height: item.height, channels: 1 } })
-        .resize({ width: 480, withoutEnlargement: true })
-        .jpeg({ quality: 58 })
+        .resize({ width: item.target, withoutEnlargement: true })
+        .png({ compressionLevel: 9 })
         .toBuffer();
       images.push({ id: item.id, width: item.width, height: item.height, image: preview.toString("base64") });
     }
