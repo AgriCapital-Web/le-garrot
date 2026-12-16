@@ -672,6 +672,10 @@ export type Database = {
         Args: { _adhesion_id: string; _object_key: string; _file_name: string }
         Returns: undefined
       }
+      enregistrer_signature_membre: {
+        Args: { _adhesion_id: string; _object_key: string; _file_name: string; _content_type: string }
+        Returns: undefined
+      }
       enregistrer_avis_visiteur: { Args: { _type: string; _reponses: Json; _page?: string }; Returns: string }
       enregistrer_paiement: {
         Args: {
