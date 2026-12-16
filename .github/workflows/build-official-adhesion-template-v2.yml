@@ -31,18 +31,8 @@ jobs:
           doc = fitz.open(source)
           page = doc[0]
           os.makedirs("public/fonts", exist_ok=True)
-          for xref, filename in [
-              (16, "poppins-bold.ttf"),
-              (20, "poppins-light.ttf"),
-              (24, "poppins-medium.ttf"),
-              (28, "texgyrechorus-italic-subset.ttf"),
-          ]:
-              name, ext, font_type, data = doc.extract_font(xref)
-              if not data:
-                  raise SystemExit("Unable to extract embedded font xref " + str(xref))
-              with open(os.path.join("public/fonts", filename), "wb") as f:
-                  f.write(data)
-              print("EXTRACTED_FONT", name, ext, font_type, len(data), filename)
+          if os.path.exists("public/fonts/texgyrechorus-italic-subset.ttf"):
+              os.remove("public/fonts/texgyrechorus-italic-subset.ttf")
           removed = []
           dynamic_labels = {
               "GAR-00003",
@@ -143,6 +133,8 @@ jobs:
           git config user.name "AgriCapital"
           git config user.email "246775369+adminagricapital@users.noreply.github.com"
           git add -A
-          git commit -m "Créer le modèle PDF vierge et protéger le document source"
-          git pull --rebase origin pdf-template-fix
-          git push origin pdf-template-fix
+          if ! git diff --cached --quiet; then
+            git commit -m "Créer le modèle PDF vierge et protéger le document source"
+            git pull --rebase origin pdf-template-fix
+            git push origin pdf-template-fix
+          fi
