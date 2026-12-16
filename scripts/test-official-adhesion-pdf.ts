@@ -18,6 +18,7 @@ globalThis.fetch = async (input: RequestInfo | URL) => {
 
 const signatureSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="140"><path d="M20 95 C90 15 110 130 185 62 S300 20 350 78 S470 25 575 82" fill="none" stroke="#1b2a9b" stroke-width="8" stroke-linecap="round"/></svg>`;
 const signaturePng = await sharp(Buffer.from(signatureSvg)).png().toBuffer();
+assert.ok(signaturePng.length > 1000, "La signature de test doit être correctement produite.");
 const signatureDataUrl = "data:image/png;base64," + signaturePng.toString("base64");
 
 const makeData = (members: number) => ({
