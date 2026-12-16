@@ -176,7 +176,16 @@ export default function GarrotComm() {
       try{
         const registration=await navigator.serviceWorker.ready;
         const subscription=await registration.pushManager.getSubscription();
-        if(active)setNotificationsEnabled(Boolean(subscription));
+        if(!subscription){if(active)setNotificationsEnabled(false);return;}
+        const {data,error}=await neon.auth.getSession();
+        const accessToken=data.session?.access_token;
+        if(error||!accessToken){if(active)setNotificationsEnabled(false);return;}
+        const saved=await fetch("/api/push/subscribe",{
+          method:"POST",
+          headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
+          body:JSON.stringify({subscription}),
+        });
+        if(active)setNotificationsEnabled(saved.ok);
       }catch{if(active)setNotificationsEnabled(false);}
     };
     void verifierAbonnement();
