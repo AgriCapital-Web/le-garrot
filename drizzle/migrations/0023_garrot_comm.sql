@@ -35,17 +35,6 @@ AS $$
   );
 $$;
 
-CREATE OR REPLACE FUNCTION public.garrot_comm_is_participant(_meeting_id uuid)
-RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path=pg_catalog,public
-AS $$
-  SELECT public.garrot_comm_can_access() AND EXISTS (
-    SELECT 1 FROM public.garrot_comm_participants p
-    WHERE p.meeting_id=_meeting_id AND p.user_id=auth.uid()
-  );
-$$;
-
 CREATE TABLE IF NOT EXISTS public.garrot_comm_channels (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
@@ -119,6 +108,19 @@ CREATE TABLE IF NOT EXISTS public.garrot_comm_signals (
   payload jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+
+CREATE OR REPLACE FUNCTION public.garrot_comm_is_participant(_meeting_id uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,public
+AS $$
+  SELECT public.garrot_comm_can_access() AND EXISTS (
+    SELECT 1 FROM public.garrot_comm_participants p
+    WHERE p.meeting_id=_meeting_id AND p.user_id=auth.uid() AND p.left_at IS NULL
+  );
+$$;
+
 
 CREATE INDEX IF NOT EXISTS garrot_comm_messages_channel_created_idx ON public.garrot_comm_messages(channel_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS garrot_comm_files_message_idx ON public.garrot_comm_files(message_id);
