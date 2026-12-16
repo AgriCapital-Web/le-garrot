@@ -50,8 +50,10 @@ function tarifs(effectif) {
   return { effectif: n, adhesion: 6000 + Math.max(0, n - 1) * 5000, carences: n * CARENCE_PAR_PERSONNE * CARENCE_MOIS, parEcheance: n * CARENCE_PAR_PERSONNE };
 }
 
-function knowledgeAnswer(question, news) {
+function knowledgeAnswer(question, news, history = []) {
   const q = normalize(question);
+  const prior = normalize(history.filter((item) => item.role === "user").slice(-2).map((item) => item.content).join(" "));
+  const intent = q + " " + (q.length < 55 ? prior : "");
   if (/^(bonjour|bonsoir|salut|hello|merci|merci beaucoup|ok|d accord)$/.test(q)) {
     return "Bonjour et bienvenue chez LE GARROT. Je suis Garrot, l’assistant d’information de la mutuelle. Je peux vous expliquer les formules, les carences, les reconstitutions, l’assistance décès, les prêts scolaires et les démarches.";
   }
@@ -69,8 +71,8 @@ function knowledgeAnswer(question, news) {
     return "Je n’ai pas pu charger les dernières publications à cet instant. Vous pouvez consulter la rubrique Actualités : /actualites. Pour une information précise, contactez le Bureau.";
   }
 
-  const n = nombrePersonnes(q);
-  if (/combien|tarif|cout|prix|payer|droit d adhesion|adhesion|formule/.test(q) && (n || /adhesion|formule|tarif|prix|cout/.test(q))) {
+  const n = nombrePersonnes(q) ?? nombrePersonnes(intent);
+  if (/combien|tarif|cout|prix|payer|droit d adhesion|adhesion|formule/.test(intent) && (n || /adhesion|formule|tarif|prix|cout/.test(intent))) {
     if (n) {
       const t = tarifs(n);
       return "Pour " + n + " personne" + (n > 1 ? "s" : "") + " au total, tuteur compris :\n• Droit d’adhésion : " + money(t.adhesion) + "\n• Carences sur huit échéances : " + money(t.carences) + "\n• Échéance de carence : " + money(t.parEcheance) + " tous les 30 jours.\n\nLe droit d’adhésion et les carences sont deux montants distincts. Le montant exact est confirmé lors de l’examen du dossier.";
@@ -174,6 +176,6 @@ export default async function handler(req, res) {
   const question = messages[messages.length - 1].content;
   const needsNews = /actualit|nouveaut|publication|evenement|arbre de noel|noel 2026|rentree scolaire/i.test(question);
   const news = needsNews ? await loadNews() : [];
-  const reply = knowledgeAnswer(question, news);
+  const reply = knowledgeAnswer(question, news, messages.slice(0, -1));
   return res.status(200).json({ reply, engine: "LE GARROT — moteur interne", updatedAt: new Date().toISOString() });
 }
