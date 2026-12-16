@@ -205,6 +205,7 @@ function Bloc({ titre, description, children }: { titre: string; description?: s
 function SignaturePad({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
+  const hasDrawn = useRef(false);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -220,10 +221,33 @@ function SignaturePad({ value, onChange }: { value: string; onChange: (value: st
     if (value) { const image = new Image(); image.onload = () => context.drawImage(image, 0, 0, bounds.width, 170); image.src = value; }
   }, [value]);
   return <canvas ref={canvasRef} aria-label="Zone de signature manuscrite" className="h-[170px] w-full touch-none rounded-xl border border-dashed border-slate-300 bg-white"
-    onPointerDown={(event) => { const canvas=event.currentTarget, context=canvas.getContext("2d"); if(!context)return; const bounds=canvas.getBoundingClientRect(); canvas.setPointerCapture(event.pointerId); drawing.current=true; context.beginPath(); context.moveTo(event.clientX-bounds.left,event.clientY-bounds.top); }}
-    onPointerMove={(event) => { if(!drawing.current)return; const canvas=event.currentTarget, context=canvas.getContext("2d"); if(!context)return; const bounds=canvas.getBoundingClientRect(); context.lineTo(event.clientX-bounds.left,event.clientY-bounds.top); context.stroke(); }}
-    onPointerUp={(event) => { if(!drawing.current)return; drawing.current=false; onChange(event.currentTarget.toDataURL("image/png")); }}
-    onPointerCancel={() => { drawing.current=false; }} />;
+    onPointerDown={(event) => {
+      const canvas = event.currentTarget, context = canvas.getContext("2d");
+      if (!context) return;
+      const bounds = canvas.getBoundingClientRect();
+      canvas.setPointerCapture(event.pointerId);
+      drawing.current = true;
+      hasDrawn.current = false;
+      context.clearRect(0, 0, bounds.width, 170);
+      context.beginPath();
+      context.moveTo(event.clientX - bounds.left, event.clientY - bounds.top);
+    }}
+    onPointerMove={(event) => {
+      if (!drawing.current) return;
+      const canvas = event.currentTarget, context = canvas.getContext("2d");
+      if (!context) return;
+      const bounds = canvas.getBoundingClientRect();
+      context.lineTo(event.clientX - bounds.left, event.clientY - bounds.top);
+      context.stroke();
+      hasDrawn.current = true;
+    }}
+    onPointerUp={(event) => {
+      if (!drawing.current) return;
+      drawing.current = false;
+      onChange(hasDrawn.current ? event.currentTarget.toDataURL("image/png") : "");
+      hasDrawn.current = false;
+    }}
+    onPointerCancel={() => { drawing.current = false; hasDrawn.current = false; onChange(""); }} />;
 }
 
 export default function Adhesion() {
