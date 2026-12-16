@@ -97,7 +97,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
               {bureau ? <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <button type="button" className="text-primary underline underline-offset-4" onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}>{mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}</button>
                 <Link to="/" className="text-primary underline underline-offset-4">Retour à l’accueil</Link>
-              </div> : <div className="text-center text-sm"><Link to="/join" className="font-semibold text-primary underline underline-offset-4">Faire une demande d’adhésion</Link></div>}
+              </div> : <div className="text-center text-sm"><Link to="/join" className="font-semibold text-primary underline underline-offset-4">Adhérer</Link></div>}
             </form>
           </div>
         </section>
