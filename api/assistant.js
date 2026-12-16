@@ -50,9 +50,8 @@ function tarifs(effectif) {
   return { effectif: n, adhesion: 6000 + Math.max(0, n - 1) * 5000, carences: n * CARENCE_PAR_PERSONNE * CARENCE_MOIS, parEcheance: n * CARENCE_PAR_PERSONNE };
 }
 
-function knowledgeAnswer(question, history, news) {
+function knowledgeAnswer(question, news) {
   const q = normalize(question);
-  const previous = normalize(history.slice(-2).map((m) => m.content).join(" "));
   if (/^(bonjour|bonsoir|salut|hello|merci|merci beaucoup|ok|d accord)$/.test(q)) {
     return "Bonjour et bienvenue chez LE GARROT. Je suis Garrot, l’assistant d’information de la mutuelle. Je peux vous expliquer les formules, les carences, les reconstitutions, l’assistance décès, les prêts scolaires et les démarches.";
   }
@@ -173,7 +172,8 @@ export default async function handler(req, res) {
   if (!limited(key)) return res.status(429).json({ error: "Vous avez envoyé plusieurs demandes. Réessayez dans quelques minutes." });
 
   const question = messages[messages.length - 1].content;
-  const news = await loadNews();
-  const reply = knowledgeAnswer(question, messages.slice(0, -1), news);
+  const needsNews = /actualit|nouveaut|publication|evenement|arbre de noel|noel 2026|rentree scolaire/i.test(question);
+  const news = needsNews ? await loadNews() : [];
+  const reply = knowledgeAnswer(question, news);
   return res.status(200).json({ reply, engine: "LE GARROT — moteur interne", updatedAt: new Date().toISOString() });
 }
