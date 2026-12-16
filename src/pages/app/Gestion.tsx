@@ -24,13 +24,17 @@ export default function Gestion() {
   const estSuperAdmin = roles.includes("super_admin");
   const can = (permission: string) => estSuperAdmin || permissions.includes(permission);
   const modulePermission: Record<string,string> = { overview:"dashboard.view", adhesions:"adhesions.view", members:"members.view", payments:"payments.view", notifications:"communication.view", users:"users.view", contributions:"contributions.manage", deaths:"deaths.view", loans:"loans.view" };
-  const moduleTitle: Record<string,string> = { overview:"Tableau de bord", adhesions:"Gestion des adhésions", members:"Registre des adhérents", payments:"Suivi des paiements", notifications:"Notifications", users:"Utilisateurs et accès", contributions:"Relances et cotisations", deaths:"Dossiers décès", loans:"Gestion des prêts" };
+  const moduleTitle: Record<string,string> = { overview:"Tableau de bord", adhesions:"Gestion des adhésions", members:"Registre des membres", payments:"Suivi des paiements", notifications:"Notifications", users:"Utilisateurs et accès", contributions:"Relances et cotisations", deaths:"Dossiers décès", loans:"Gestion des prêts" };
   const [msg, setMsg] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
   const [rechercheMembre, setRechercheMembre] = useState("");
   const [membreSelectionne, setMembreSelectionne] = useState("");
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
+  const [rechercheRegistreMembres, setRechercheRegistreMembres] = useState("");
+  const [rechercheRegistreAdhesions, setRechercheRegistreAdhesions] = useState("");
+  const [ficheRegistreMembre, setFicheRegistreMembre] = useState("");
+  const [ficheRegistreAdhesion, setFicheRegistreAdhesion] = useState("");
   const d = q.data;
   useEffect(() => {
     if (!estBureau) return;
@@ -47,7 +51,7 @@ export default function Gestion() {
     return () => { actif = false; };
   }, [estBureau, q.dataUpdatedAt]);
 if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargement…</p></BureauAppLayout>;
-  if (q.error || !d) return <BureauAppLayout><div className="mx-auto max-w-3xl p-8"><h1 className="text-xl font-bold">Bureau Exécutif</h1><p className="mt-3 text-sm text-destructive">Impossible de charger les données du bureau. Réessayez.</p><Button className="mt-4" variant="outline" onClick={() => void q.refetch()}>Réessayer</Button></div></BureauAppLayout>;
+  if (q.error || !d) return <BureauAppLayout><div className="mx-auto grid min-h-[65vh] max-w-xl place-items-center px-5"><div className="w-full rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm"><div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-orange-500"/><p className="mt-4 text-sm font-semibold text-[#10275a]">Synchronisation des données du Bureau Exécutif…</p><p className="mt-1 text-xs text-slate-500">Le tableau se met à jour automatiquement.</p><Button className="mt-4" size="sm" variant="outline" onClick={() => void q.refetch()}>Actualiser</Button></div></div></BureauAppLayout>;
   if (modulePermission[activeModule] && !can(modulePermission[activeModule])) return <BureauAppLayout><div className="mx-auto max-w-2xl p-8"><h1 className="text-xl font-bold">Accès non autorisé</h1><p className="mt-2 text-sm text-slate-600">Votre rôle ne permet pas d’accéder à ce module.</p></div></BureauAppLayout>;
   const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
@@ -83,54 +87,52 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
     raf();
   };
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
+  const lignesRegistreMembres = d.adhesions.flatMap((a) => a.membres.map((m) => ({ a, m }))).filter(({ a, m }) => [m.id, m.nom, m.prenoms, m.statut, m.lien, a.numero, a.telephone, a.formule].join(" ").toLocaleLowerCase("fr").includes(rechercheRegistreMembres.toLocaleLowerCase("fr"))).slice(0, 200);
+  const lignesRegistreAdhesions = d.adhesions.filter((a) => [a.numero, a.nom, a.prenoms, a.telephone, a.formule, a.statut, a.validationStatut].join(" ").toLocaleLowerCase("fr").includes(rechercheRegistreAdhesions.toLocaleLowerCase("fr"))).slice(0, 200);
+  const ficheMembreActive = lignesRegistreMembres.find(({ m }) => m.id === ficheRegistreMembre);
+  const ficheAdhesionActive = d.adhesions.find((a) => a.id === ficheRegistreAdhesion);
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   return (
-    <BureauAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-sm text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} adhérents · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
+    <BureauAppLayout><div className="border-b bg-white px-6 py-4"><h1 className="text-xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-xs font-medium text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} membres · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}</div>
       <div className="container space-y-4 py-5">
         {can("dashboard.view") && showModule("overview") && (
-        <section id="overview" className="grid scroll-mt-24 grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
-          <a href="#adhesions" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Adhésions actives</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.adhesions.filter((a) => a.statut === "active").length}</p><p className="mt-1 text-xs text-slate-500">Dossiers en cours</p></a>
-          <a href="#adhesions" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Demandes à valider</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length}</p><p className="mt-1 text-xs text-slate-500">Traitement Bureau</p></a>
-          <a href="#adherents" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Membres actifs</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.adhesions.reduce((n, a) => n + (a.statut === "active" ? a.membres.filter((m) => m.statut === "actif").length : 0), 0)}</p><p className="mt-1 text-xs text-slate-500">Tuteurs et personnes couvertes</p></a>
-          <a href="#relances" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Montant des retards</p><p className="mt-1 text-xl font-extrabold tabular-nums">{formatFCFA(retards.reduce((n, x) => n + x.s.retardCarences + x.s.retardRecons, 0))}</p><p className="mt-1 text-xs text-slate-500">Carences et reconstitutions</p></a>
-          <a href="#deces" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Dossiers décès à traiter</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.dossiers.filter((x) => x.etape === "soumis" || x.etape === "verification").length}</p><p className="mt-1 text-xs text-slate-500">En attente de vérification</p></a>
-          <a href="#prets" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Demandes de prêts</p><p className="mt-1 text-xl font-extrabold tabular-nums">{d.prets.filter((p) => p.statut === "demande").length}</p><p className="mt-1 text-xs text-slate-500">À examiner</p></a>
-          <a href="#paiements" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Paiements enregistrés</p><p className="mt-1 text-xl font-extrabold tabular-nums">{formatFCFA(d.paiements.reduce((n, p) => n + p.montant, 0))}</p><p className="mt-1 text-xs text-slate-500">{d.paiements.length} opération(s)</p></a>
-          <a href="#notifications" className="rounded-xl border bg-white p-3 transition hover:border-orange-300 hover:shadow-sm"><p className="text-[11px] font-medium text-muted-foreground">Notifications non lues</p><p className="mt-1 text-xl font-extrabold tabular-nums">{notifications.filter((n) => !n.lu).length}</p><p className="mt-1 text-xs text-slate-500">Sur les 20 dernières</p></a>
-          <div className="col-span-full grid gap-3 lg:grid-cols-3">
-            <div className="rounded-xl border bg-white p-3">
-              <h3 className="text-sm font-bold text-[#10275a]">Répartition des dossiers</h3>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{background: `conic-gradient(#f97316 0 ${d.adhesions.length ? d.adhesions.filter(a=>a.statut==="active").length/d.adhesions.length*100 : 0}%, #1e3a8a 0 ${d.adhesions.length ? (d.adhesions.filter(a=>a.statut==="active").length+d.adhesions.filter(a=>a.statut==="attente_paiement").length)/d.adhesions.length*100 : 0}%, #e2e8f0 0)`}}>
-                  <div className="grid h-14 w-14 place-items-center rounded-full bg-card text-center"><b className="text-xl tabular-nums">{d.adhesions.length}</b><span className="text-[9px] text-muted-foreground">dossiers</span></div>
-                </div>
-                <div className="min-w-0 space-y-2 text-xs">
-                  <p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-orange-500"/>Actifs <b>{d.adhesions.filter(a=>a.statut==="active").length}</b></p>
-                  <p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-900"/>En attente <b>{d.adhesions.filter(a=>a.statut==="attente_paiement").length}</b></p>
-                  <p className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-slate-300"/>Autres <b>{d.adhesions.filter(a=>!["active","attente_paiement"].includes(a.statut)).length}</b></p>
-                </div>
+        <section id="overview" className="grid gap-3 xl:h-[calc(100dvh-172px)] xl:min-h-0 xl:grid-rows-[auto_minmax(0,1fr)]">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {[
+              { label: "Adhésions actives", value: d.adhesions.filter(a => a.statut === "active").length, href: "/be/adhesions" },
+              { label: "Demandes à valider", value: d.adhesions.filter(a => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length, href: "/be/adhesions" },
+              { label: "Membres actifs", value: d.adhesions.reduce((n,a) => n + (a.statut === "active" ? a.membres.filter(m => m.statut === "actif").length : 0), 0), href: "/be/adherents" },
+              { label: "Retards", value: formatFCFA(retards.reduce((n,x) => n + x.s.retardCarences + x.s.retardRecons, 0)), href: "/be/relances" },
+              { label: "Dossiers décès", value: d.dossiers.filter(x => x.etape === "soumis" || x.etape === "verification").length, href: "/be/deces" },
+              { label: "Prêts à examiner", value: d.prets.filter(p => p.statut === "demande").length, href: "/be/prets" },
+              { label: "Total encaissé", value: formatFCFA(d.paiements.reduce((n,p) => n + p.montant, 0)), href: "/be/paiements" },
+              { label: "Notifications non lues", value: notifications.filter(n => !n.lu).length, href: "/be/notifications" },
+            ].map((item) => <a key={item.label} href={item.href} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-orange-300 hover:shadow-sm"><p className="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">{item.label}</p><p className="mt-1 truncate text-lg font-extrabold tabular-nums text-[#10275a] sm:text-xl">{item.value}</p></a>)}
+            <div className="col-span-full flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><b className="text-[#10275a]">Journal des opérations</b><span className="text-slate-500">{d.paiements.length} opération(s) récente(s)</span></div>
+          </div>
+          <div className="grid min-h-0 gap-3 xl:grid-cols-2">
+            <section className="flex min-h-[320px] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white xl:min-h-0">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3"><h2 className="text-sm font-extrabold text-[#10275a]">Registre des membres</h2><div className="relative w-full sm:max-w-[230px]"><Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"/><Input value={rechercheRegistreMembres} onChange={e=>setRechercheRegistreMembres(e.target.value)} placeholder="Nom, ID, dossier, téléphone…" className="h-8 pl-8 text-xs"/></div></header>
+              <div className="min-h-0 flex-1 overflow-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Membre</th><th className="px-2 py-2">Dossier</th><th className="px-2 py-2">Statut</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">{lignesRegistreMembres.map(({a,m})=><tr key={m.id} className={ficheRegistreMembre===m.id?"bg-orange-50/60":"hover:bg-slate-50"}><td className="px-3 py-2"><button type="button" onClick={()=>setFicheRegistreMembre(ficheRegistreMembre===m.id?"":m.id)} className="text-left font-semibold text-[#10275a] hover:text-orange-600">{m.prenoms} {m.nom}</button><p className="text-[10px] text-slate-400">{m.lien||"Membre"} · {m.id.slice(0,8).toUpperCase()}</p></td><td className="px-2 py-2 whitespace-nowrap text-slate-600">{a.numero}</td><td className="px-2 py-2"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px]">{m.statut}</span></td></tr>)}</tbody>
+                </table>
+                {lignesRegistreMembres.length===0&&<p className="p-5 text-center text-xs text-slate-400">Aucun membre correspondant.</p>}
               </div>
-            </div>
-            <div className="rounded-xl border bg-white p-3">
-              <h3 className="text-sm font-bold text-[#10275a]">Activité des dossiers</h3>
-              <div className="mt-3 space-y-2 text-[11px]">
-                {[
-                  {label:"Adhésions actives",value:d.adhesions.filter(a=>a.statut==="active").length},
-                  {label:"Demandes à valider",value:d.adhesions.filter(a=>a.validationStatut==="en_attente").length},
-                  {label:"Dossiers décès",value:d.dossiers.length},
-                  {label:"Demandes de prêts",value:d.prets.length}
-                ].map(item=><div key={item.label}><div className="mb-1 flex justify-between gap-2"><span>{item.label}</span><b>{item.value}</b></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-orange-500" style={{width:`${Math.min(100,item.value/Math.max(1,d.adhesions.length,d.dossiers.length,d.prets.length)*100)}%`}}/></div></div>)}
+              {ficheMembreActive&&<div className="max-h-32 overflow-y-auto border-t border-orange-100 bg-orange-50/50 p-3 text-[11px]"><div className="flex items-center justify-between gap-2"><b className="text-[#10275a]">Fiche membre · {ficheMembreActive.m.prenoms} {ficheMembreActive.m.nom}</b><button type="button" onClick={()=>setFicheRegistreMembre("")} className="text-slate-500">Fermer</button></div><div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600"><span>ID : {ficheMembreActive.m.id}</span><span>Statut : {ficheMembreActive.m.statut}</span><span>Pièce : {ficheMembreActive.m.typePiece||"—"} · {ficheMembreActive.m.numeroPiece||"—"}</span><span>Rôle : {ficheMembreActive.m.lien||"—"}</span><span>Dossier : {ficheMembreActive.a.numero}</span><span>Tuteur : {ficheMembreActive.a.prenoms} {ficheMembreActive.a.nom}</span><span>Téléphone : {ficheMembreActive.a.telephone}</span><span>Formule : {ficheMembreActive.a.formule}</span></div></div>}
+            </section>
+            <section className="flex min-h-[320px] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white xl:min-h-0">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3"><h2 className="text-sm font-extrabold text-[#10275a]">Registre des adhésions</h2><div className="relative w-full sm:max-w-[230px]"><Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"/><Input value={rechercheRegistreAdhesions} onChange={e=>setRechercheRegistreAdhesions(e.target.value)} placeholder="N° dossier, tuteur, statut…" className="h-8 pl-8 text-xs"/></div></header>
+              <div className="min-h-0 flex-1 overflow-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Dossier / tuteur</th><th className="px-2 py-2">Formule</th><th className="px-2 py-2">Statut</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">{lignesRegistreAdhesions.map(a=><tr key={a.id} className={ficheRegistreAdhesion===a.id?"bg-orange-50/60":"hover:bg-slate-50"}><td className="px-3 py-2"><button type="button" onClick={()=>setFicheRegistreAdhesion(ficheRegistreAdhesion===a.id?"":a.id)} className="text-left font-semibold text-[#10275a] hover:text-orange-600">{a.numero} · {a.prenoms} {a.nom}</button><p className="text-[10px] text-slate-400">{a.telephone} · {a.membres.length} personne(s)</p></td><td className="px-2 py-2 text-slate-600">{a.formule}</td><td className="px-2 py-2"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px]">{a.statut}</span></td></tr>)}</tbody>
+                </table>
+                {lignesRegistreAdhesions.length===0&&<p className="p-5 text-center text-xs text-slate-400">Aucune adhésion correspondante.</p>}
               </div>
-            </div>
-            <div className="rounded-xl border bg-white p-3">
-              <h3 className="text-sm font-bold text-[#10275a]">Indicateurs financiers</h3>
-              <div className="mt-3 space-y-2">
-                <div><p className="text-xs text-muted-foreground">Total encaissé</p><p className="text-xl font-bold tabular-nums">{formatFCFA(d.paiements.reduce((n,p)=>n+p.montant,0))}</p></div>
-                <div className="h-px bg-border"/>
-                <div className="flex items-center justify-between text-xs"><span>Opérations enregistrées</span><b>{d.paiements.length}</b></div>
-                <div className="flex items-center justify-between text-xs"><span>Retards à régulariser</span><b>{formatFCFA(retards.reduce((n,x)=>n+x.s.retardCarences+x.s.retardRecons,0))}</b></div>
-              </div>
-            </div>
+              {ficheAdhesionActive&&<div className="max-h-32 overflow-y-auto border-t border-orange-100 bg-orange-50/50 p-3 text-[11px]"><div className="flex items-center justify-between gap-2"><b className="text-[#10275a]">Fiche adhésion · {ficheAdhesionActive.numero}</b><button type="button" onClick={()=>setFicheRegistreAdhesion("")} className="text-slate-500">Fermer</button></div><div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600"><span>Tuteur : {ficheAdhesionActive.prenoms} {ficheAdhesionActive.nom}</span><span>Téléphone : {ficheAdhesionActive.telephone}</span><span>Formule : {ficheAdhesionActive.formule}</span><span>Effectif : {ficheAdhesionActive.effectifTotal ?? ficheAdhesionActive.membres.length}</span><span>Statut : {ficheAdhesionActive.statut}</span><span>Validation : {ficheAdhesionActive.validationStatut}</span><span>Adresse : {ficheAdhesionActive.adresse||ficheAdhesionActive.commune}</span><span>E-mail : {ficheAdhesionActive.email||"—"}</span><span>Ayant droit : {ficheAdhesionActive.ayantDroitNom||"—"}</span><span>Création : {new Date(ficheAdhesionActive.createdAt).toLocaleDateString("fr-FR")}</span></div></div>}
+            </section>
           </div>
         </section>
       )}
