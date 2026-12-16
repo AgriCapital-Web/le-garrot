@@ -16,11 +16,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
-      - name: Extract exact PDF geometry and text coordinates
+      - name: Extract exact PDF geometry, fonts and text coordinates
         run: |
           pdfinfo "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          pdffonts "public/Fiche_Adhesion_GAR-00003 (1).pdf"
           pdftotext -bbox-layout "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template-bbox.html
           cat /tmp/garrot-template-bbox.html
+          pdftohtml -xml -hidden "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template-layout.xml
+          cat /tmp/garrot-template-layout.xml
           pdftoppm -png -r 160 -f 1 -singlefile "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template
       - name: Save visual inspection artifacts
         uses: actions/upload-artifact@v4
@@ -28,5 +31,6 @@ jobs:
           name: garrot-pdf-template-inspection
           path: |
             /tmp/garrot-template-bbox.html
+            /tmp/garrot-template-layout.xml
             /tmp/garrot-template.png
           retention-days: 2
