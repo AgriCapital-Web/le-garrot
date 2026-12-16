@@ -23,7 +23,7 @@ function getObject(source, id) {
   return match[1];
 }
 function decodeStream(body) {
-  const match = body.match(/stream[ \\t]*\\r?\\n?([\\s\\S]*?)\\r?\\nendstream/);
+  const match = body.match(/stream[ \t]*\r?\n?([\s\S]*?)\r?\nendstream/);
   if (!match) throw new Error("PDF stream missing");
   let data = Buffer.from(match[1], "latin1");
   if (body.includes("/ASCII85Decode")) data = decodeAscii85(data.toString("latin1"));
