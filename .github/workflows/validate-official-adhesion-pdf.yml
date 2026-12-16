@@ -1,0 +1,39 @@
+name: Validate official adhesion PDF integration
+on:
+  push:
+    branches:
+      - pdf-template-fix
+    paths:
+      - "package.json"
+      - "src/lib/adhesionPdf.ts"
+      - "src/lib/adhesionPdfTemplate.ts"
+      - "public/Fiche_Adhesion_Modele_Vierge.pdf"
+      - "public/fonts/**"
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Synchronize dependencies and lockfile
+        run: |
+          CI=false bun install
+      - name: Run lint, tests, typecheck and production build
+        run: |
+          bun run lint
+          bun run test
+          bun run typecheck
+          bun run build
+      - name: Commit the synchronized Bun lockfile
+        run: |
+          if ! git diff --quiet -- bun.lock; then
+            git config user.name "AgriCapital"
+            git config user.email "246775369+adminagricapital@users.noreply.github.com"
+            git add bun.lock
+            git commit -m "Mettre à jour le verrouillage des dépendances PDF"
+            git push origin pdf-template-fix
+          fi
