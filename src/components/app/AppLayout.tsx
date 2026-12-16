@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, ShieldCheck, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
@@ -18,6 +18,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
     { label: "Actualités", href: "/be/actualites", icon: Newspaper, permission: "communication.manage" },
     { label: "Avis visiteurs", href: "/be/avis", icon: MessageSquareText, permission: "feedback.view" },
+    { label: "Garrot_Comm", href: "/be/garrot-comm", icon: MessageCircle, permission: "garrot_comm.access" },
     { label: "Adhésions", href: base + "/adhesions", icon: ClipboardList, permission: "adhesions.view" },
     { label: "Adhérents", href: base + "/adherents", icon: Users, permission: "members.view" },
     { label: "Paiements", href: base + "/paiements", icon: CreditCard, permission: "payments.view" },
