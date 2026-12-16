@@ -25,7 +25,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Dossiers décès", href: base + "/deces", icon: FileText, permission: "deaths.view" },
     { label: "Prêts", href: base + "/prets", icon: CreditCard, permission: "loans.view" },
     { label: "Relances", href: base + "/relances", icon: Bell, permission: "contributions.manage" },
-    { label: "Notifications", href: base + "/notifications", icon: Bell, permission: "communication.manage" },
+    { label: "Communication", href: base + "/notifications", icon: Bell, permission: "communication.view" },
     { label: "Comptes et accès", href: base + "/comptes", icon: Settings, permission: "users.view" },
   ] : [
     { label: "Mon espace", href: base, icon: Home },
