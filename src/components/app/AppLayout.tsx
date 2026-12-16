@@ -68,7 +68,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 
     <div className="mx-auto flex max-w-[1680px]">
       <aside className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-[220px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-4 lg:flex">
-        <p className="mb-4 truncate px-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">{nom}</p>
+        <p className="mb-4 truncate px-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"}</p>
         <nav className="space-y-1" aria-label={area === "bureau" ? "Navigation du Bureau Exécutif" : "Navigation membre"}>
           {visibleItems.map((item) => {
             const Icon = item.icon;
