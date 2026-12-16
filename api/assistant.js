@@ -113,8 +113,8 @@ export default async function handler(req, res) {
           return /actualit|nouveaut/.test(question) || question.split(/\s+/).some((mot) => mot.length > 3 && texte.includes(mot));
         }).slice(0, 3);
         const selection = matches.length ? matches : actualites.slice(0, 3);
-        const reply = selection.map((a) => a.titre + "\n" + a.chapeau + "\\nLire : /actualites/" + a.slug).join("\\n\\n");
-        return res.status(200).json({ reply: "Voici les dernières informations publiées par LE GARROT :\\n\\n" + reply });
+        const reply = selection.map((a) => a.titre + "\n" + a.chapeau + "\nLire : /actualites/" + a.slug).join("\n\n");
+        return res.status(200).json({ reply: "Voici les dernières informations publiées par LE GARROT :\n\n" + reply });
       }
       return res.status(503).json({ error: "Je peux répondre aux questions courantes et consulter les actualités publiées. Pour une question plus spécifique, le service IA complet doit être activé." });
     }
