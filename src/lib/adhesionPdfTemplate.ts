@@ -244,8 +244,18 @@ async function svgToPng(svg: string, size = 160): Promise<string> {
   }
 }
 
-async function drawQr(page: PDFPage, pdf: PDFDocument, url: string | undefined, numero: string, fonts: Fonts) {
-  drawRectTop(page, 478, 369, 70, 77, WHITE);
+async function drawQr(page: PDFPage, pdf: PDFDocument, url: string | undefined, numero: string, fonts: Fonts, restorePanel = false) {
+  if (restorePanel) {
+    page.drawRectangle({
+      x: 478,
+      y: PAGE_HEIGHT - 446,
+      width: 70,
+      height: 77,
+      color: WHITE,
+      borderColor: LINE,
+      borderWidth: 0.6,
+    });
+  }
   if (!url) return;
   const [{ QRCodeSVG }, { createElement }, { renderToStaticMarkup }] = await Promise.all([
     import("qrcode.react"),
@@ -356,7 +366,6 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   drawValue(page, fonts, t.numeroPiece, 252.6, 326.2, 190, 11.8);
 
   // Photo : l'image de l'exemplaire est masquée, le cercle et son encadrement d'origine sont conservés.
-  drawRectTop(page, 468.2756, 197, 86, 86, WHITE);
   if (data.photoDataUrl) {
     const circular = await imageToCircle(data.photoDataUrl);
     const image = await pdf.embedPng(dataUrlBytes(circular));
@@ -370,7 +379,7 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   const count = members.length;
   drawTextTop(page, count === 1 ? "PERSONNE COUVERTE (1)" : "PERSONNES COUVERTES (" + count + ")", 61, 359.5, 8.6, fonts.bold, NAVY);
   drawMemberCard(page, fonts, members);
-  await drawQr(page, pdf, members[0]?.verifyUrl, numero, fonts);
+  await drawQr(page, pdf, members[0]?.verifyUrl, numero, fonts, members.length > 1);
 
   // 3. Ayant droit
   const a = data.ayantDroit;
