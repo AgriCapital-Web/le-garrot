@@ -40,11 +40,12 @@ const PAGES = {
   "/notre-mutuelle": { title: "La Mutuelle LE GARROT", description: "Découvrez les valeurs et l’organisation de la mutuelle." },
   "/fonctionnement": { title: "Fonctionnement de la mutuelle | LE GARROT", description: "Les étapes d’adhésion et le suivi des droits." },
   "/simulateur": { title: "Repères et estimations | LE GARROT", description: "Les montants et repères prévus par la mutuelle." },
-  "/adhesion": { title: "Demande d’adhésion | LE GARROT", description: "Préparez votre demande d’adhésion." }
+  "/adhesion": { title: "Demande d’adhésion | LE GARROT", description: "Préparez votre demande d’adhésion." },
+  "/actualites": { title: "Actualités | LE GARROT", description: "Les nouvelles, les actions et les informations de la Mutuelle d’Assistance LE GARROT." }
 };
 
 const PRIVATE_PATHS = [
-  "/login", "/team/login", "/signup", "/reset", "/me", "/team", "/admin", "/verify",
+  "/login", "/team/login", "/signup", "/reset", "/me", "/team", "/admin", "/be", "/verify",
   "/connexion", "/bureau/connexion", "/inscription-membre", "/reinitialiser-mot-de-passe",
   "/espace", "/espace-membre", "/gestion", "/bureau", "/verification"
 ];
