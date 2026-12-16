@@ -100,6 +100,7 @@ const App = () => (
               <Route path="/be/comptes" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/be/roles" element={<Protege bureau><GestionRoles /></Protege>} />
               <Route path="/be/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
+              <Route path="/be/garrot-comm" element={<Protege bureau permission="garrot_comm.access"><GarrotComm /></Protege>} />
               <Route path="/be/avis" element={<Protege bureau permission="feedback.view"><AvisVisiteurs /></Protege>} />
               <Route path="/team" element={<LegacyRedirect to="/be" />} />
               <Route path="/team/login" element={<LegacyRedirect to="/be/login" />} />
