@@ -48,7 +48,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       window.location.replace(area === "bureau" ? "/be/login" : "/login");
     }
   };
-  const nom = user?.name || user?.email || (area === "bureau" ? "Bureau Exécutif" : "Adhérent");
+  const nom = user?.name || (area === "bureau" ? "Bureau Exécutif" : "Mon espace membre");
   const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
   const quickItems = visibleItems.slice(0, 4);
   const extraItems = visibleItems.slice(4);
@@ -58,11 +58,11 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
           <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v1.0.7</span></span>
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
-          <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>
+          <span className="hidden max-w-[180px] truncate text-sm text-slate-600 lg:block">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"}</span>
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
         </div>
       </div>
@@ -107,13 +107,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
 export function MemberAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="member">{children}</AppLayout>; }
 export function BureauAppLayout({ children }: { children: ReactNode }) { return <AppLayout area="bureau">{children}</AppLayout>; }
 export function AppEntryLayout({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-[100svh] flex-col bg-slate-50 text-slate-900">
-    <main className="min-w-0 flex-1">{children}</main>
-    <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-center">
-      <p className="text-xs font-extrabold tracking-[.14em] text-[#10275a]">LE GARROT 2.0</p>
-      <p className="mt-1 text-xs text-slate-500">Support · <a className="font-semibold text-slate-600 hover:text-[#10275a]" href="tel:+2250502022805">(+225) 05 02 02 28 05</a> / <a className="font-semibold text-slate-600 hover:text-[#10275a]" href="tel:+2250709253090">07 09 25 30 90</a></p>
-    </footer>
-  </div>;
+  return <div className="min-h-[100svh] bg-slate-50 text-slate-900"><main className="min-w-0">{children}</main></div>;
 }
 
 export function AuthAwareLayout({ area, children }: { area: Area | "public"; children: ReactNode }) {
