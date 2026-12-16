@@ -43,6 +43,13 @@
       "when": 1797442200000,
       "tag": "0024_deces_photo_memorial",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797454894695,
+      "tag": "0025_member_signature_pdf",
+      "breakpoints": true
     }
   ]
 }
