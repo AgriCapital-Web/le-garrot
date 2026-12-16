@@ -36,6 +36,17 @@ const prestations = [
   { icon: Users, titre: "Vie communautaire", texte: "Des rencontres et des activités qui entretiennent les liens entre les membres et leurs familles.", image: "/1797287532997.png", alt: "Une réunion de membres de la mutuelle", lien: "/about" },
 ];
 
+const partnerPhotos = [
+  "/1797287425961.png", "/1797287466519.png", "/1797408175784.jpg", "/1797408190436.jpg",
+  "/1797408204116.png", "/1797408209930.png", "/1797408214629.png", "/1797408223969.png",
+  "/1797408249772.png", "/1797414042488.jpg",
+];
+const partenaires = [
+  "NSIA Assurances", "SUNU Assurances", "Allianz Côte d’Ivoire", "PISAM",
+  "Polyclinique de l’Indénié", "Polyclinique Farah", "Orange Money", "Wave",
+  "MTN Mobile Money", "Moov Money", "MUGEF-CI", "CIMA",
+];
+
 const tempsForts = [
   { icon: Gift, titre: "Arbre de Noël", texte: "Un rendez-vous dédié aux enfants des membres." },
   { icon: PartyPopper, titre: "Dîners et rencontres", texte: "Des occasions de se retrouver et de partager." },
@@ -143,6 +154,27 @@ export default function Index() {
         </div>
       </section>
 
+      <section aria-labelledby="partenaires-title" className="overflow-hidden bg-white py-10 md:py-14">
+        <style>{`@keyframes garrot-partners-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}.garrot-partners-track{display:flex;width:max-content;animation:garrot-partners-marquee 42s linear infinite}.garrot-partners-track:hover{animation-play-state:paused}@media(prefers-reduced-motion:reduce){.garrot-partners-track{animation:none}}`}</style>
+        <div className="container">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Écosystème</p><h2 id="partenaires-title" className="mt-2 text-3xl font-extrabold text-[#10275a] sm:text-4xl">Partenaires</h2></div>
+            <p className="text-sm font-medium text-slate-500">Un réseau au service des membres.</p>
+          </div>
+        </div>
+        <div className="mt-7 overflow-hidden">
+          <div className="garrot-partners-track gap-4">
+            {[...partnerPhotos, ...partnerPhotos].map((src, index) => <div key={src + index} className="w-[210px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:w-[250px]">
+              <img src={src} alt="Illustration de la vie de la mutuelle" className="h-32 w-full object-cover sm:h-36" loading="lazy" decoding="async" />
+            </div>)}
+          </div>
+        </div>
+        <div className="container mt-7">
+          <div className="flex flex-wrap gap-2.5">
+            {partenaires.map((nom) => <span key={nom} className="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-[#10275a]">{nom}</span>)}
+          </div>
+        </div>
+      </section>
       <ActualitesTeaser />
       <QuestionnaireAvis />
 
