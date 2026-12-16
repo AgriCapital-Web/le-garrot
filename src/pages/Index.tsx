@@ -102,10 +102,10 @@ export default function Index() {
       </section>
 
       <section className="container py-9 md:py-12">
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto w-full text-center">
           <p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Notre raison d’être</p>
-          <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#10275a] sm:text-4xl">Faire de la solidarité une force concrète pour les familles.</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-600">LE GARROT s’appuie sur des règles communes, une organisation dédiée et l’engagement de ses membres. Chacun connaît les conditions d’adhésion, les droits associés et les démarches à suivre.</p>
+          <h2 className="mt-4 whitespace-normal text-3xl font-extrabold leading-tight text-[#10275a] sm:text-4xl lg:whitespace-nowrap">Faire de la solidarité une force concrète pour les familles.</h2>
+          <p className="mx-auto mt-5 max-w-5xl text-base leading-8 text-slate-600">LE GARROT s’appuie sur des règles communes, une organisation dédiée et l’engagement de ses membres. Chacun connaît les conditions d’adhésion, les droits associés et les démarches à suivre.</p>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
