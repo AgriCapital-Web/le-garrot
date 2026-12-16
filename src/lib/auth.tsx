@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { neon, backendConfigured } from "@/integrations/neon/client";
 
@@ -11,19 +11,20 @@ const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: fal
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
+  const authRevision = useRef(0);
   useEffect(() => {
     let active = true;
     if (!backendConfigured) {
       setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
       return () => { active = false; };
     }
-    const maj = async (user: User | null) => {
+    const maj = async (user: User | null, revision: number) => {
       try {
         const [result, permissionResult] = user ? await Promise.all([
           neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
           (neon as unknown as PermissionRpcClient).rpc<string[]>("mes_permissions", {}),
         ]) : [{ data: [], error: null }, { data: [], error: null }];
-        if (!active) return;
+        if (!active || revision !== authRevision.current) return;
         setS({
           user,
           roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
@@ -32,18 +33,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           pret: true,
         });
       } catch {
-        if (active) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
+        if (active && revision === authRevision.current) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
       }
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
       const nextUser = (session?.user as User | undefined) ?? null;
+      const revision = ++authRevision.current;
       // Publish identity immediately while protected routes wait for role hydration.
       setS((previous) => ({ ...previous, user: nextUser, pret: false }));
-      queueMicrotask(() => void maj(nextUser));
+      queueMicrotask(() => void maj(nextUser, revision));
     });
+    const initialRevision = authRevision.current;
     void neon.auth.getSession()
-      .then(({ data }) => maj((data.session?.user as User | undefined) ?? null))
-      .catch(() => { if (active) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
+      .then(({ data }) => { if (initialRevision === authRevision.current) void maj((data.session?.user as User | undefined) ?? null, initialRevision); })
+      .catch(() => { if (active && initialRevision === authRevision.current) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
   return <C.Provider value={s}>{children}</C.Provider>;
