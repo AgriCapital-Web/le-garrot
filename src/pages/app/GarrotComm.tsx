@@ -221,7 +221,7 @@ export default function GarrotComm() {
     setError("");
     try{
       let media:MediaStream;
-      try{media=await navigator.mediaDevices.getUserMedia({audio:true,video:true});}
+      try{media=await navigator.mediaDevices.getUserMedia({audio:true,video:meeting.media_mode!=="audio"});}
       catch{media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});setCameraOn(false);toast.info("Caméra indisponible : vous rejoignez en audio.");}
       localStreamRef.current=media;setLocalStream(media);setMicOn(true);setCameraOn(media.getVideoTracks().length>0);
       const part=await db.from("garrot_comm_participants").upsert({meeting_id:meeting.id,user_id:userId,left_at:null},{onConflict:"meeting_id,user_id"});
@@ -360,7 +360,7 @@ export default function GarrotComm() {
       <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15"><MessageCircle className="h-6 w-6"/></div><div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p><h1 className="text-2xl font-extrabold tracking-tight text-[#10275a]">Garrot_Comm</h1><p className="text-xs text-slate-500">Espace privé de communication · Bureau Exécutif</p></div></div>
-          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Réunion vidéo</Button></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
         </div>
       </div>
       <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_350px]">
