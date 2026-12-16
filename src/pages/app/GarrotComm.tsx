@@ -134,6 +134,7 @@ export default function GarrotComm() {
   const lastMessageId=useRef<string|null>(null);
   const ringInterval=useRef<number|undefined>(undefined);
   const handledCallLinks=useRef<Set<string>>(new Set());
+  const declinedCallLinks=useRef<Set<string>>(new Set());
 
   const loadBase=useCallback(async()=>{
     if(!userId)return;
@@ -194,7 +195,7 @@ export default function GarrotComm() {
   useEffect(()=>{
     if(!channelId)return;
     void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
-    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"&&!declinedCallLinks.current.has(m.id)){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
     return()=>window.clearInterval(timer);
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
@@ -247,7 +248,7 @@ export default function GarrotComm() {
       toast.error(error instanceof Error?error.message:"Activation des alertes impossible.");
     }
   };
-  const refuserAppel=()=>{setIncomingMeeting(null);garrotVibrate(0);};
+  const refuserAppel=()=>{if(incomingMeeting)declinedCallLinks.current.add(incomingMeeting.id);setIncomingMeeting(null);garrotVibrate(0);};
 
   const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
   const envoyerPush=useCallback(async(payload:{kind:"message"|"call";messageId?:string;meetingId?:string})=>{
@@ -377,14 +378,14 @@ export default function GarrotComm() {
       if(meeting){handledCallLinks.current.add(callId);params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));void rejoindre(meeting);}
     }
     const declineId=params.get("declineCall");
-    if(declineId){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));}
+    if(declineId){declinedCallLinks.current.add(declineId);setIncomingMeeting(current=>current?.id===declineId?null:current);params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));}
   },[userId,activeMeeting,meetings,rejoindre]);
 
   useEffect(()=>{
     if(!incomingMeeting)return;
     const params=new URLSearchParams(window.location.search);
     if(params.get("answerCall")===incomingMeeting.id){params.delete("answerCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);void rejoindre(incomingMeeting);}
-    else if(params.get("declineCall")===incomingMeeting.id){params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);}
+    else if(params.get("declineCall")===incomingMeeting.id){declinedCallLinks.current.add(incomingMeeting.id);params.delete("declineCall");window.history.replaceState({}, "", window.location.pathname+(params.toString()?"?"+params.toString():""));setIncomingMeeting(null);}
   },[incomingMeeting,rejoindre]);
 
   useEffect(()=>{
