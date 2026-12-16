@@ -95,3 +95,17 @@ La rédaction et la publication s’effectuent entièrement depuis l’éditeur 
 - Nom : **Mutuelle d’Assistance LE GARROT**.
 - Produit numérique : **LE GARROT 2.0**.
 - Signature de réalisation : **InovDigit_Studio**.
+
+
+## Garrot_Comm — communication interne du Bureau Exécutif
+
+Garrot_Comm est l’espace privé de communication du Bureau Exécutif, accessible depuis `/be/garrot-comm`.
+
+- Discussion de groupe, réponses, réactions, recherche et partage de documents.
+- Réunions audio ou vidéo, immédiates ou programmées.
+- Partage d’écran, lever de main, réactions en direct et tableau d’annotation collaboratif.
+- Commandes de modération du micro et de la caméra, individuellement ou en groupe.
+- Données et signalisation stockées dans Neon, avec politiques RLS et permission dédiée `garrot_comm.access`.
+- Audio et vidéo transmis directement entre navigateurs avec WebRTC, sans fournisseur de visioconférence externe.
+
+Les appels de groupe sont limités à six participants en mode pair-à-pair afin de préserver les ressources des appareils. Aucun serveur TURN n’est utilisé : selon le réseau, certains appels peuvent ne pas parvenir à établir une connexion. Les fonctions audio, vidéo et partage d’écran nécessitent un navigateur compatible et l’autorisation explicite de l’utilisateur.
