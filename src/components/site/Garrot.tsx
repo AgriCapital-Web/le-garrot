@@ -21,7 +21,7 @@ export function Garrot() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [sending, setSending] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([{ de: "garrot", texte: "Bonjour, je suis Garrot, l’assistant de la mutuelle LE GARROT. Posez-moi vos questions sur l’adhésion, les carences ou les prestations." }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ de: "garrot", texte: "Bonjour, je suis Garrot, l’assistant de la mutuelle LE GARROT. Je peux vous renseigner sur les adhésions, les carences, les reconstitutions, les prestations et les démarches." }]);
   const messages = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export function Garrot() {
           <header className="shrink-0 bg-[#102b50] p-4 text-white">
             <div className="flex items-center justify-between gap-3">
               <div><p className="font-semibold text-lg">Garrot</p><p className="text-xs text-white/75">Assistant de la mutuelle LE GARROT</p></div>
-              <span className="rounded-full border border-white/25 px-2 py-1 text-[10px] font-semibold">Assistant IA</span>
+              <span className="rounded-full border border-white/25 px-2 py-1 text-[10px] font-semibold">Moteur interne</span>
             </div>
           </header>
           <div ref={messages} aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
