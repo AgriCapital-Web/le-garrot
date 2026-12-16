@@ -37,8 +37,14 @@ function timeLabel(value:string) {
 function fileDataUrl(file:File):Promise<string> {
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Lecture du fichier impossible."));reader.readAsDataURL(file);});
 }
-function downloadFile(file:FileRow) {
-  const raw=atob(file.content_base64); const bytes=new Uint8Array(raw.length);
+async function downloadFile(file:FileRow) {
+  let payload=file.content_base64;
+  if(!payload){
+    const result=await db.from("garrot_comm_files").select("content_base64").eq("id",file.id).single();
+    if(result.error)throw result.error;
+    payload=result.data.content_base64;
+  }
+  const raw=atob(payload||""); const bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([bytes],{type:file.content_type}));
   const a=document.createElement("a");a.href=url;a.download=file.file_name;a.click();URL.revokeObjectURL(url);
