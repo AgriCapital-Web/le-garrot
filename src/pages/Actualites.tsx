@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, Newspaper, Search, Send, Sparkles } from "lucide-react";
-import { SiteLayout, PageTitre } from "@/components/site/SiteLayout";
+import { ArrowLeft, ArrowRight, CalendarDays, Clock3, Newspaper, Search, Send, Sparkles, Pause, Play, ChevronLeft, ChevronRight } from "lucide-react";
+import { SiteLayout } from "@/components/site/SiteLayout";
+import { Logo } from "@/components/site/Logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
@@ -11,7 +12,6 @@ type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image" | "vide
 type Article = { id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string | null; image_alt: string; auteur: string; publie_le: string; temps_lecture: number; a_la_une: boolean };
 const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
-const fallbackImages = ["/1797287425961.png", "/1797287526727.png", "/1797287532997.png", "/1797287466519.png"];
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
@@ -38,6 +38,8 @@ function BlocArticle({ bloc, index }: { bloc: Bloc; index: number }) {
   if (bloc.type === "video" && bloc.src) return <Reveal><figure className="my-12 overflow-hidden rounded-2xl bg-[#071735] shadow-xl"><video src={bloc.src} controls playsInline preload="metadata" className="max-h-[760px] w-full" aria-label={bloc.alt || "Vidéo LE GARROT"} /><figcaption className="px-4 py-3 text-sm text-slate-300">{bloc.alt}</figcaption></figure></Reveal>;
   return <p className="my-6 whitespace-pre-line text-base leading-8 text-slate-700 sm:text-lg sm:leading-9">{bloc.text}</p>;
 }
+
+const JournalHeader = () => (<div className="relative z-50 flex min-h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xl sm:px-8"><Link to="/" className="flex items-center gap-3 text-sm font-extrabold tracking-tight text-[#10275a]"><Logo className="h-10 sm:h-11"/></Link><nav className="flex items-center gap-3 text-xs font-semibold sm:gap-6 sm:text-sm"><Link to="/" className="text-slate-500 transition hover:text-[#10275a]">Accueil</Link><Link to="/login" className="text-slate-500 transition hover:text-[#10275a]">Espace membre</Link><Link to="/join" className="rounded-full bg-orange-500 px-4 py-2.5 text-white transition hover:bg-orange-600">Adhérer</Link></nav></div>);
 
 function Newsletter() {
   const [nom, setNom] = useState("");
@@ -84,6 +86,8 @@ export default function Actualites() {
   const { slug } = useParams();
   const [categorie, setCategorie] = useState("Toutes");
   const [recherche, setRecherche] = useState("");
+  const [diapoIndex, setDiapoIndex] = useState(0);
+  const [diapoLecture, setDiapoLecture] = useState(true);
   const q = useQuery({ queryKey: ["actualites-publiques"], queryFn: async () => {
     const { data, error } = await table().select("id,titre,slug,chapeau,categorie,contenu,image_couverture,image_alt,auteur,publie_le,temps_lecture,a_la_une").eq("statut", "publie").not("publie_le", "is", null).lte("publie_le", new Date().toISOString()).order("publie_le", { ascending: false });
     if (error) throw error;
@@ -92,13 +96,21 @@ export default function Actualites() {
   const articles = useMemo(() => q.data ?? [], [q.data]);
   const article = slug ? articles.find((x) => x.slug === slug) : undefined;
   const visibles = useMemo(() => articles.filter((x) => (categorie === "Toutes" || x.categorie === categorie) && (x.titre + " " + x.chapeau + " " + x.categorie).toLowerCase().includes(recherche.toLowerCase())), [articles, categorie, recherche]);
-  const une = articles.find(x => x.a_la_une && x.image_couverture) ?? articles.find(x => x.image_couverture);
-  if (slug && q.isLoading) return <SiteLayout><div className="container py-20 text-center text-slate-500">Chargement de l’actualité…</div></SiteLayout>;
-  if (slug && q.isSuccess && !article) return <SiteLayout><PageTitre titre="Actualité introuvable" sous="Cette publication n’est plus disponible ou n’existe pas."/><div className="container py-16 text-center"><Link to="/actualites" className="font-bold text-orange-600">Voir toutes les actualités</Link></div></SiteLayout>;
+  const une = articles.find(x => x.a_la_une) ?? articles[0];
+  const diapoArticles = visibles.length ? visibles : articles;
+  const diapo = diapoArticles[Math.min(diapoIndex, Math.max(0, diapoArticles.length - 1))] ?? une;
+  useEffect(() => { setDiapoIndex(0); }, [categorie, recherche]);
+  useEffect(() => {
+    if (slug || !diapoLecture || diapoArticles.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setDiapoIndex(index => (index + 1) % diapoArticles.length), 7200);
+    return () => window.clearInterval(timer);
+  }, [slug, diapoLecture, diapoArticles.length, categorie, recherche]);
+  if (slug && q.isLoading) return <SiteLayout chrome={false}>\n\n<style>{`@keyframes heroZoom{from{transform:scale(1)}to{transform:scale(1.12)}}@keyframes slideIn{from{opacity:0;transform:translate3d(0,32px,0) scale(.985);filter:blur(7px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}@keyframes diapoProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}`}</style>\n    <div className="relative z-50 flex min-h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xl sm:px-8"><Link to="/" className="flex items-center gap-3 text-sm font-extrabold tracking-tight text-[#10275a]"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#10275a] text-lg text-white">G</span><span>LE GARROT <span className="block text-[9px] font-bold uppercase tracking-[.2em] text-orange-600">Le journal</span></span></Link><nav className="flex items-center gap-3 text-xs font-semibold sm:gap-6 sm:text-sm"><Link to="/" className="text-slate-500 transition hover:text-[#10275a]">Accueil</Link><Link to="/login" className="text-slate-500 transition hover:text-[#10275a]">Espace membre</Link><Link to="/join" className="rounded-full bg-orange-500 px-4 py-2.5 text-white transition hover:bg-orange-600">Adhérer</Link></nav></div><div className="container py-20 text-center text-slate-500">Chargement de l’actualité…</div></SiteLayout>;
+  if (slug && q.isSuccess && !article) return <SiteLayout chrome={false}><JournalHeader/><div className="grid min-h-[65vh] place-items-center bg-[#071735] px-5 text-center text-white"><div><Newspaper className="mx-auto h-12 w-12 text-orange-400"/><h1 className="mt-5 text-3xl font-black">Actualité introuvable</h1><p className="mt-3 text-white/70">Cette publication n’est plus disponible ou n’existe pas.</p><Link to="/actualites" className="mt-6 inline-flex rounded-lg bg-orange-500 px-5 py-3 font-bold text-white">Voir toutes les actualités</Link></div></div></SiteLayout>;
   return <SiteLayout>
     {slug && article ? <>
       <section className="relative isolate min-h-[460px] overflow-hidden bg-[#10275a] text-white sm:min-h-[560px]">
-        {article.image_couverture && <img src={article.image_couverture} alt="" className="absolute inset-0 -z-20 h-full w-full animate-[heroZoom_18s_ease-in-out_infinite_alternate] object-cover"/>}
+        {(() => { const video = (article.contenu ?? []).find(b => b.type === "video" && b.src)?.src; return video ? <video src={video} autoPlay muted loop playsInline className="absolute inset-0 -z-20 h-full w-full object-cover" aria-label="Vidéo de présentation de l’actualité"/> : article.image_couverture ? <img src={article.image_couverture} alt={article.image_alt || ""} className="absolute inset-0 -z-20 h-full w-full animate-[heroZoom_18s_ease-in-out_infinite_alternate] object-cover"/> : null; })()}
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071735]/95 via-[#10275a]/80 to-[#10275a]/25"/>
         <div className="container flex min-h-[460px] items-end pb-12 pt-20 sm:min-h-[560px] sm:pb-16"><div className="max-w-4xl">
           <Link to="/actualites" className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4"/> Toutes les actualités</Link>
@@ -111,23 +123,25 @@ export default function Actualites() {
       <article className="container max-w-4xl py-10 sm:py-16">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
       <Newsletter/>
     </> : <>
-      <section className="relative isolate min-h-[560px] overflow-hidden bg-[#10275a] text-white sm:min-h-[660px]">
-        <img src={une?.image_couverture || fallbackImages[0]} alt={une?.image_alt || "La vie de la Mutuelle LE GARROT"} className="absolute inset-0 -z-20 h-full w-full animate-[heroZoom_24s_ease-in-out_infinite_alternate] object-cover"/>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071735]/95 via-[#10275a]/75 to-[#10275a]/15"/>
-        <div className="container flex min-h-[560px] items-end pb-14 pt-24 sm:min-h-[660px] sm:pb-20"><div className="max-w-4xl">
-          <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.22em] text-orange-300"><span className="h-2 w-2 rounded-full bg-orange-400"/>{une ? "À la une · Le journal de la mutuelle" : "Le journal de la mutuelle"}</p>
-          <h1 className="mt-6 max-w-4xl text-balance text-5xl font-extrabold leading-[.98] tracking-tight sm:text-6xl md:text-7xl">La vie de <span className="text-orange-300">LE GARROT.</span><br/>En images et en récits.</h1>
-          <p className="mt-6 max-w-2xl text-base leading-8 text-white/85 sm:text-lg">Les actualités, les actions, les annonces et les histoires qui font vivre notre mutuelle.</p>
-          {une && <Link to={"/actualites/"+une.slug} className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-orange-500 px-6 font-bold text-white transition hover:bg-orange-600">Découvrir le dossier à la une <ArrowRight className="h-4 w-4"/></Link>}
+      <section className="relative isolate min-h-[min(82vh,850px)] overflow-hidden bg-[#071735] text-white sm:min-h-[min(88vh,900px)]">
+        {diapo && (() => { const video = (diapo.contenu ?? []).find(b => b.type === "video" && b.src)?.src; return video ? <video key={diapo.id} src={video} autoPlay muted loop playsInline className="absolute inset-0 -z-20 h-full w-full object-cover" aria-label="Vidéo de l’actualité"/> : diapo.image_couverture ? <img key={diapo.id} src={diapo.image_couverture} alt={diapo.image_alt || ""} className="absolute inset-0 -z-20 h-full w-full animate-[heroZoom_22s_ease-in-out_infinite_alternate] object-cover"/> : <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_70%_25%,#31558d,transparent_40%),linear-gradient(130deg,#071735,#10275a)]"/>; })()}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#06142e]/95 via-[#10275a]/70 to-[#10275a]/15"/><div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#06142e]/75 via-transparent to-[#06142e]/20"/>
+        <div className="container flex min-h-[min(82vh,850px)] items-end pb-16 pt-20 sm:min-h-[min(88vh,900px)] sm:pb-24"><div key={diapo?.id || "empty"} className="max-w-5xl animate-[slideIn_900ms_cubic-bezier(.2,.8,.2,1)_both]">
+          <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.22em] text-orange-300"><span className="h-2 w-2 animate-pulse rounded-full bg-orange-400"/>Le journal vivant de LE GARROT</p>
+          <p className="mt-8 text-xs font-bold uppercase tracking-[.2em] text-white/70">{diapo?.categorie || "Actualités"} · {diapo ? dateFr(diapo.publie_le) : ""}</p>
+          <h1 className="mt-4 max-w-5xl text-balance text-4xl font-black leading-[.98] tracking-tight drop-shadow-2xl sm:text-6xl md:text-7xl">{diapo?.titre || "La vie de LE GARROT."}</h1>
+          <p className="mt-6 max-w-3xl text-base leading-8 text-white/85 drop-shadow sm:text-xl">{diapo?.chapeau || "Les actualités, les actions et les informations de la mutuelle."}</p>
+          {diapo && <Link to={"/actualites/"+diapo.slug} className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-orange-500 px-6 font-bold text-white shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:bg-orange-600">Lire cette actualité <ArrowRight className="h-4 w-4"/></Link>}
         </div></div>
-        <div className="absolute bottom-5 right-6 hidden text-right text-[10px] font-bold uppercase tracking-[.25em] text-white/55 sm:block">Actualités · LE GARROT</div>
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20"><div key={diapoIndex} className="h-full origin-left bg-orange-400" style={{animation:diapoLecture && diapoArticles.length>1 ? "diapoProgress 7.2s linear both" : "none",width:diapoLecture ? "100%" : "0%"}}/></div>
+        <div className="absolute bottom-7 right-5 flex items-center gap-2 sm:right-10"><span className="mr-2 text-xs font-bold tabular-nums text-white/80">{String(Math.min(diapoIndex+1,diapoArticles.length)).padStart(2,"0")} / {String(diapoArticles.length).padStart(2,"0")}</span><button aria-label="Actualité précédente" onClick={()=>setDiapoIndex(i=>(i-1+diapoArticles.length)%diapoArticles.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20"><ChevronLeft className="h-5 w-5"/></button><button aria-label={diapoLecture ? "Mettre le diaporama en pause" : "Lire le diaporama"} onClick={()=>setDiapoLecture(v=>!v)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20">{diapoLecture?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}</button><button aria-label="Actualité suivante" onClick={()=>setDiapoIndex(i=>(i+1)%diapoArticles.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20"><ChevronRight className="h-5 w-5"/></button></div>
       </section>
       <section className="container py-12 sm:py-16">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Le fil de la mutuelle</p><h2 className="mt-3 text-3xl font-extrabold text-[#10275a] sm:text-4xl">À suivre en ce moment</h2><p className="mt-3 max-w-2xl leading-7 text-slate-600">Des informations présentées clairement, avec des images et des récits qui donnent à voir la vie de la mutuelle.</p></div><div className="relative w-full md:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"/><Input value={recherche} onChange={e=>setRecherche(e.target.value)} placeholder="Rechercher une actualité" className="h-11 border-slate-300 bg-white pl-9"/></div></div>
         <div className="mt-7 flex gap-2 overflow-x-auto pb-3">{familles.map(f=><button key={f} onClick={()=>setCategorie(f)} className={"shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition "+(categorie===f?"border-[#10275a] bg-[#10275a] text-white":"border-slate-200 bg-white text-slate-600 hover:border-orange-400 hover:text-[#10275a]")}>{f}</button>)}</div>
         {q.isLoading ? <p className="py-16 text-center text-slate-500">Chargement des actualités…</p> : q.isError ? <p className="py-16 text-center text-red-700">Les actualités ne sont pas disponibles pour le moment.</p> : visibles.length===0 ? <div className="py-16 text-center"><Newspaper className="mx-auto h-10 w-10 text-slate-300"/><p className="mt-3 font-semibold text-slate-600">Aucune publication pour cette recherche.</p></div> :
-          <div className="mt-7 space-y-7">{visibles.map((x,i)=><Reveal key={x.id} delay={Math.min(i%3,2)*90}><article className={"group grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-2xl "+(i===0?"md:grid-cols-[1.15fr_.85fr]":"md:grid-cols-[.8fr_1.2fr]")}>
-            <Link to={"/actualites/"+x.slug} className={"relative block min-h-[250px] overflow-hidden bg-[#10275a] "+(i>0?"md:order-2":"")}><img src={x.image_couverture||fallbackImages[i%fallbackImages.length]} alt={x.image_alt||""} className="absolute inset-0 h-full w-full object-cover transition duration-[1800ms] ease-out group-hover:scale-[1.13] motion-safe:animate-[heroZoom_28s_ease-in-out_infinite_alternate]" loading="lazy"/><div className="absolute inset-0 bg-gradient-to-t from-[#071735]/55 via-transparent to-transparent"/><span className="absolute bottom-5 left-5 rounded-full bg-orange-500 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">{x.categorie}</span></Link>
+          <div className="mt-7 grid gap-7 md:grid-cols-2">{visibles.map((x,i)=><Reveal key={x.id} delay={Math.min(i%3,2)*90}><article className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_45px_-25px_rgba(16,39,90,.35)] transition duration-700 hover:-translate-y-2 hover:shadow-[0_28px_65px_-25px_rgba(16,39,90,.45)]">
+            <Link to={"/actualites/"+x.slug} className="relative block min-h-[250px] overflow-hidden bg-[#10275a]">{x.image_couverture ? <img src={x.image_couverture} alt={x.image_alt||""} className="absolute inset-0 h-full w-full object-cover transition duration-[1800ms] ease-out group-hover:scale-[1.13] motion-safe:animate-[heroZoom_28s_ease-in-out_infinite_alternate]" loading="lazy"/> : <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_70%_25%,#31558d,transparent_40%),linear-gradient(130deg,#071735,#10275a)]"><Newspaper className="h-14 w-14 text-orange-300/80"/></div>}<div className="absolute inset-0 bg-gradient-to-t from-[#071735]/55 via-transparent to-transparent"/><span className="absolute bottom-5 left-5 rounded-full bg-orange-500 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white">{x.categorie}</span></Link>
             <div className="flex flex-col justify-center p-6 sm:p-9"><div className="flex items-center gap-3 text-xs font-semibold text-slate-500"><span>{dateFr(x.publie_le)}</span><span className="h-1 w-1 rounded-full bg-orange-500"/><span>{x.temps_lecture} min de lecture</span></div><h3 className="mt-4 text-2xl font-extrabold leading-tight text-[#10275a] sm:text-3xl">{x.titre}</h3><p className="mt-4 line-clamp-4 leading-8 text-slate-600">{x.chapeau}</p><Link to={"/actualites/"+x.slug} className="mt-7 inline-flex items-center gap-2 font-bold text-orange-600 transition group-hover:gap-3">Lire le reportage <ArrowRight className="h-4 w-4"/></Link></div>
           </article></Reveal>)}</div>}
       </section>

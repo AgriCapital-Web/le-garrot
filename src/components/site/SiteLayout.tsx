@@ -4,13 +4,11 @@ import { SiteFooter } from "./SiteFooter";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { Garrot } from "./Garrot";
 
-export const SiteLayout = ({ children }: { children: ReactNode }) => (
+export const SiteLayout = ({ children, chrome = true }: { children: ReactNode; chrome?: boolean }) => (
   <div className="flex min-h-screen flex-col bg-white">
-    <SiteHeader />
+    {chrome && <SiteHeader />}
     <main className="min-w-0 flex-1">{children}</main>
-    <SiteFooter />
-    <WhatsAppButton />
-    <Garrot />
+    {chrome && <><SiteFooter /><WhatsAppButton /><Garrot /></>}
   </div>
 );
 
