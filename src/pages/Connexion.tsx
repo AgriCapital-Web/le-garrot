@@ -77,7 +77,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           </div>
           <div className="relative z-10 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-300">{bureau ? "Accès institutionnel" : "Espace personnel"}</p>
-            <h1 className="mt-4 text-[clamp(1.35rem,2.2vw,2.15rem)] font-extrabold leading-tight tracking-tight whitespace-nowrap">{bureau ? "Le Bureau Exécutif, dans son espace sécurisé." : "Retrouvez votre espace membre en toute simplicité."}</h1>
+            <h1 className="mt-4 text-[clamp(1.25rem,1.7vw,1.8rem)] font-extrabold leading-tight tracking-tight whitespace-nowrap">{bureau ? "Le Bureau Exécutif, dans son espace sécurisé." : "Retrouvez votre espace membre en toute simplicité."}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/75">{bureau ? "Un accès réservé aux personnes habilitées pour assurer la gestion de la mutuelle." : "Consultez vos informations et suivez votre dossier avec vos accès personnels."}</p>
           </div>
           <p className="relative z-10 text-sm font-semibold text-white/85">Une plateforme numérique au service des membres. <span className="text-orange-300">— LE GARROT 2.0</span></p>
@@ -118,7 +118,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                   <Link to="/" className="text-slate-500 underline underline-offset-4">Retour à l’accueil</Link>
                 </div> : <div className="text-center text-xs"><Link to="/join" className="font-semibold text-[#10275a] underline underline-offset-4">Adhérer</Link></div>}
               </form>
-              <div className="mt-5 border-t border-slate-100 pt-3 text-center text-[11px] text-slate-500">
+              <div className="mt-5 border-t border-slate-100 pt-3 text-left text-[11px] text-slate-500">
                 Support · <a className="font-semibold text-[#10275a] hover:text-orange-600" href="tel:+2250502022805">(+225) 05 02 02 28 05</a> / <a className="font-semibold text-[#10275a] hover:text-orange-600" href="tel:+2250709253090">07 09 25 30 90</a>
               </div>
             </div>
