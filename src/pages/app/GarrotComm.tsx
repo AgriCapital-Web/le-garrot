@@ -53,9 +53,16 @@ function VideoTile({name,stream,muted,local,hand,videoOff,onModerate}:{
   name:string;stream?:MediaStream;muted?:boolean;local?:boolean;hand?:boolean;videoOff?:boolean;onModerate?:()=>void;
 }) {
   const ref=useRef<HTMLVideoElement>(null);
-  useEffect(()=>{const element=ref.current;if(element&&stream){element.srcObject=stream;void element.play().catch(()=>undefined);}return()=>{if(element)element.srcObject=null;}},[stream]);
+  const audioRef=useRef<HTMLAudioElement>(null);
+  const showVideo=Boolean(stream?.getVideoTracks().length)&&!videoOff;
+  useEffect(()=>{
+    const video=ref.current;const audio=audioRef.current;
+    if(showVideo&&video&&stream){video.srcObject=stream;void video.play().catch(()=>undefined);if(audio)audio.srcObject=null;}
+    else if(audio&&stream){audio.srcObject=stream;void audio.play().catch(()=>undefined);if(video)video.srcObject=null;}
+    return()=>{if(video)video.srcObject=null;if(audio)audio.srcObject=null;};
+  },[stream,showVideo]);
   return <div className="relative min-h-[150px] overflow-hidden rounded-2xl border border-white/10 bg-[#0b1732]">
-    {stream&&!videoOff?<video ref={ref} autoPlay playsInline muted={muted} className="h-full min-h-[150px] w-full object-cover"/>:<div className="grid min-h-[150px] place-items-center text-white"><div className="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl font-bold">{name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div></div>}
+    {showVideo?<video ref={ref} autoPlay playsInline muted={muted} className="h-full min-h-[150px] w-full object-cover"/>:<><audio ref={audioRef} autoPlay muted={muted} className="hidden"/><div className="grid min-h-[150px] place-items-center text-white"><div className="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl font-bold">{name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div></div></>}
     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-8 text-xs font-semibold text-white">
       <span className="truncate">{name}{local?" · Vous":""}</span><span className="flex items-center gap-2">{hand&&<Hand className="h-4 w-4 text-orange-300"/>}{muted&&<MicOff className="h-4 w-4"/>}</span>
     </div>
@@ -88,6 +95,7 @@ export default function GarrotComm() {
   const [activeMeeting,setActiveMeeting]=useState<Meeting|null>(null);
   const [localStream,setLocalStream]=useState<MediaStream|null>(null);
   const [remotePeers,setRemotePeers]=useState<PeerView[]>([]);
+  const [remoteScreens,setRemoteScreens]=useState<PeerView[]>([]);
   const [micOn,setMicOn]=useState(true);
   const [cameraOn,setCameraOn]=useState(true);
   const [screenOn,setScreenOn]=useState(false);
@@ -212,7 +220,7 @@ export default function GarrotComm() {
     const stream=localStreamRef.current;
     stream?.getTracks().forEach(track=>pc.addTrack(track,stream));
     pc.onicecandidate=e=>{if(e.candidate&&activeMeeting)void db.from("garrot_comm_signals").insert({meeting_id:activeMeeting.id,from_user:userId,to_user:peerId,kind:"candidate",payload:{candidate:e.candidate.toJSON()}});};
-    pc.ontrack=e=>{setRemotePeers(old=>{const found=old.find(p=>p.userId===peerId);if(found){if(!found.stream.getTracks().some(t=>t.id===e.track.id))found.stream.addTrack(e.track);return [...old];}return [...old,{userId:peerId,stream:e.streams[0]??new MediaStream([e.track])}];});};
+    pc.ontrack=e=>{const incoming=e.streams[0]??new MediaStream([e.track]);if(e.track.kind==="video"&&e.track.contentHint==="detail"){setRemoteScreens(old=>[...old.filter(p=>p.userId!==peerId),{userId:peerId,stream:incoming}]);e.track.onended=()=>setRemoteScreens(old=>old.filter(p=>p.userId!==peerId));return;}setRemotePeers(old=>{const found=old.find(p=>p.userId===peerId);if(found){if(!found.stream.getTracks().some(t=>t.id===e.track.id))found.stream.addTrack(e.track);return [...old];}return [...old,{userId:peerId,stream:incoming}];});};
     pc.ondatachannel=e=>{channels.current.set(peerId,e.channel);};
     pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"||pc.connectionState==="closed"||pc.connectionState==="disconnected"){setActivity(old=>[...old.slice(-5),profileName(peerId)+" : connexion interrompue"]);}};
     if(userId.localeCompare(peerId)<0){
@@ -319,7 +327,7 @@ export default function GarrotComm() {
     peers.current.forEach(pc=>pc.close());peers.current.clear();channels.current.clear();
     localStreamRef.current?.getTracks().forEach(t=>t.stop());localStreamRef.current=null;setLocalStream(null);
     screenStreamRef.current?.getTracks().forEach(t=>t.stop());screenStreamRef.current=null;
-    setRemotePeers([]);setParticipants([]);setActiveMeeting(null);setScreenOn(false);setRaised(false);setHands([]);setLocked({audio:false,video:false});
+    setRemotePeers([]);setRemoteScreens([]);setParticipants([]);setActiveMeeting(null);setScreenOn(false);setRaised(false);setHands([]);setLocked({audio:false,video:false});
   };
   const toggleHand=async()=>{const next=!raised;setRaised(next);await signal("hand",{raised:next});};
   const envoyerReaction=async(emoji:string)=>{await signal("reaction",{emoji});};
@@ -330,7 +338,7 @@ export default function GarrotComm() {
       const screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
       screenStreamRef.current=screen;setScreenOn(true);
       const track=screen.getVideoTracks()[0];
-      track.onended=()=>{setScreenOn(false);screenStreamRef.current=null;};
+      track.contentHint="detail";\n      track.onended=()=>{setScreenOn(false);screenStreamRef.current=null;peers.current.forEach((pc,peerId)=>{const sender=pc.getSenders().find(s=>s.track?.id===track.id);if(sender)pc.removeTrack(sender);if(userId.localeCompare(peerId)<0){if(pc.signalingState==="stable")void pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>signal("offer",{description:pc.localDescription?.toJSON()},peerId)).catch(()=>undefined);}else void signal("screen",{renegotiate:true},peerId);});};
       peers.current.forEach((pc,peerId)=>{
         pc.addTrack(track,screen);
         if(userId.localeCompare(peerId)<0){
@@ -425,7 +433,7 @@ export default function GarrotComm() {
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b px-4 py-3"><div><h2 className="font-bold text-[#10275a]">Réunion en direct</h2><p className="text-[11px] text-slate-400">{activeMeeting?activeMeeting.title:"Aucune réunion active"}</p></div><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(activeMeeting?"bg-emerald-100 text-emerald-700":"bg-slate-100 text-slate-500")}>{activeMeeting?"EN DIRECT":"HORS LIGNE"}</span></div>
             {activeMeeting?<div className="space-y-3 bg-[#0b1732] p-3">
-              <div className="grid grid-cols-2 gap-2"><VideoTile name={displayName} stream={localStream??undefined} muted local videoOff={!cameraOn} hand={raised}/>{remotePeers.map(p=><VideoTile key={p.userId} name={profileName(p.userId)} stream={p.stream} hand={hands.includes(p.userId)} onModerate={()=>void moderer(p.userId,"audio")}/>)}</div>
+              <div className="grid grid-cols-2 gap-2"><VideoTile name={displayName} stream={localStream??undefined} muted local videoOff={!cameraOn} hand={raised}/>{remotePeers.map(p=><VideoTile key={p.userId} name={profileName(p.userId)} stream={p.stream} videoOff={!p.stream.getVideoTracks().length} hand={hands.includes(p.userId)} onModerate={()=>void moderer(p.userId,"audio")}/>)}{screenOn&&screenStreamRef.current&&<VideoTile name="Votre écran partagé" stream={screenStreamRef.current} muted local/>}{remoteScreens.map(p=><VideoTile key={"screen-"+p.userId} name={profileName(p.userId)+" · Écran partagé"} stream={p.stream}/>) }</div>
               <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={()=>toggleTrack("audio")} className={"grid h-10 w-10 place-items-center rounded-xl "+(micOn?"bg-white/15 text-white":"bg-red-500 text-white")} title="Microphone">{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button>
                 <button type="button" onClick={()=>toggleTrack("video")} className={"grid h-10 w-10 place-items-center rounded-xl "+(cameraOn?"bg-white/15 text-white":"bg-red-500 text-white")} title="Caméra">{cameraOn?<Video className="h-4 w-4"/>:<VideoOff className="h-4 w-4"/>}</button>
