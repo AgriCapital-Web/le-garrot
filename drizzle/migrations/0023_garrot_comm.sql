@@ -183,7 +183,7 @@ CREATE POLICY garrot_comm_signals_read ON public.garrot_comm_signals FOR SELECT 
 DROP POLICY IF EXISTS garrot_comm_signals_insert ON public.garrot_comm_signals;
 CREATE POLICY garrot_comm_signals_insert ON public.garrot_comm_signals FOR INSERT TO authenticated WITH CHECK (public.garrot_comm_is_participant(meeting_id) AND from_user=auth.uid());
 
-GRANT SELECT ON public.garrot_comm_channels,public.garrot_comm_messages,public.garrot_comm_files,public.garrot_comm_reactions,public.garrot_comm_meetings,public.garrot_comm_participants,public.garrot_comm_signals TO authenticated;
+REVOKE ALL PRIVILEGES ON TABLE public.garrot_comm_channels,public.garrot_comm_messages,public.garrot_comm_files,public.garrot_comm_reactions,public.garrot_comm_meetings,public.garrot_comm_participants,public.garrot_comm_signals FROM PUBLIC,anonymous;\nGRANT SELECT ON public.garrot_comm_channels,public.garrot_comm_messages,public.garrot_comm_files,public.garrot_comm_reactions,public.garrot_comm_meetings,public.garrot_comm_participants,public.garrot_comm_signals TO authenticated;
 GRANT INSERT,UPDATE ON public.garrot_comm_messages,public.garrot_comm_files,public.garrot_comm_meetings,public.garrot_comm_participants TO authenticated;
 GRANT INSERT,DELETE ON public.garrot_comm_reactions TO authenticated;
 GRANT INSERT ON public.garrot_comm_signals TO authenticated;
