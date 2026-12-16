@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { PDFDocument } from "pdf-lib";
+import { genererFicheAdhesionPdf } from "../src/lib/adhesionPdfTemplate";
+
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = async (input: RequestInfo | URL) => {
+  const path = String(input).replace(/^\/+/, "");
+  try {
+    const bytes = await readFile(resolve(process.cwd(), "public", path));
+    return new Response(bytes, { status: 200 });
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+};
+
+const makeData = (members: number) => ({
+  numero: "GAR-TEST-001",
+  formule: "Adhésion test",
+  statut: "en_attente" as const,
+  dateDemande: "16 décembre 2026",
+  tuteur: {
+    nom: "KOFFI",
+    prenoms: "Inocent",
+    adresse: "Daloa",
+    email: "test@example.ci",
+    whatsapp: "+225 0700000000",
+    secondaire: "+225 0500000000",
+    typePiece: "cni",
+    numeroPiece: "CI-TEST-001",
+    departement: "Haut-Sassandra",
+  },
+  membres: Array.from({ length: members }, (_, index) => ({
+    nomComplet: "Personne test " + (index + 1),
+    typePiece: "cni",
+    numeroPiece: "CI-MEM-" + (index + 1),
+  })),
+  ayantDroit: {
+    nomComplet: "KOFFI Inocent",
+    filiation: "Époux",
+    adresse: "Daloa",
+    whatsapp: "+225 0700000000",
+    secondaire: "+225 0500000000",
+  },
+});
+
+try {
+  const pendingBlob = await genererFicheAdhesionPdf(makeData(1), false);
+  const pendingBytes = new Uint8Array(await pendingBlob.arrayBuffer());
+  const pendingPdf = await PDFDocument.load(pendingBytes);
+  assert.equal(pendingPdf.getPageCount(), 1, "Une fiche simple doit tenir sur une page.");
+  await writeFile("/tmp/garrot-pdf-pending-test.pdf", pendingBytes);
+
+  const officialBlob = await genererFicheAdhesionPdf(makeData(6), true);
+  const officialBytes = new Uint8Array(await officialBlob.arrayBuffer());
+  const officialPdf = await PDFDocument.load(officialBytes);
+  assert.equal(officialPdf.getPageCount(), 2, "Les personnes supplémentaires doivent être placées sur une annexe.");
+  await writeFile("/tmp/garrot-pdf-official-test.pdf", officialBytes);
+
+  console.log("ADHESION_PDF_TEMPLATE_TEST_OK", {
+    pendingPages: pendingPdf.getPageCount(),
+    officialPages: officialPdf.getPageCount(),
+    pendingBytes: pendingBytes.length,
+    officialBytes: officialBytes.length,
+  });
+} finally {
+  globalThis.fetch = nativeFetch;
+}
