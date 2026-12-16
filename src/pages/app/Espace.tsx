@@ -10,6 +10,7 @@ import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
 import { neon } from "@/integrations/neon/client";
+import { chargerFicheMembrePublique } from "@/lib/storage";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 export default function Espace() {
@@ -19,9 +20,18 @@ export default function Espace() {
   const showPage = (name: string) => activePage === name;
   const d = q.data; const [msg, setMsg] = useState(""); const [pushMsg, setPushMsg] = useState("");
   const [paiementDisponible, setPaiementDisponible] = useState(false);
+  const [photoProfil, setPhotoProfil] = useState("");
+  const [profilOuvert, setProfilOuvert] = useState(false);
   const [modeReconstitutions, setModeReconstitutions] = useState<"integral" | "partiel">("integral");
   const [montantReconstitutions, setMontantReconstitutions] = useState("");
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
+  const membrePhotoId = d?.adhesions.find((x) => x.userId === user?.id)?.membres?.[0]?.id;
+  useEffect(() => {
+    if (!membrePhotoId) return;
+    let actif = true;
+    void chargerFicheMembrePublique(membrePhotoId).then(({ photo }) => { if (actif && photo) setPhotoProfil(photo); }).catch(() => undefined);
+    return () => { actif = false; };
+  }, [membrePhotoId]);
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const dernierIdNotification = useRef<string | null>(null);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
@@ -67,7 +77,15 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
+    <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><div className="container flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h1 className="text-xl font-extrabold text-[#10275a] sm:text-2xl">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
+        <div className="relative shrink-0"><button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-left shadow-sm hover:border-orange-300">
+          {photoProfil ? <img src={photoProfil} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-[#10275a] text-sm font-extrabold text-white">{(a.prenoms[0] || "") + (a.nom[0] || "")}</span>}
+          <span className="hidden min-w-0 sm:block"><span className="block max-w-[150px] truncate text-xs font-bold text-[#10275a]">{a.prenoms} {a.nom}</span><span className="block text-[11px] text-slate-500">{a.telephone}</span></span>
+        </button>
+        {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="flex items-center gap-3">{photoProfil ? <img src={photoProfil} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-full bg-[#10275a] font-bold text-white">{(a.prenoms[0] || "") + (a.nom[0] || "")}</span>}<div className="min-w-0"><p className="truncate text-sm font-extrabold text-[#10275a]">{a.prenoms} {a.nom}</p><p className="text-xs text-slate-500">{a.numero}</p></div></div>
+          <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs"><p><span className="text-slate-500">Téléphone principal :</span> <b>{a.telephone}</b></p><p><span className="text-slate-500">Personnes couvertes :</span> <b>{a.effectifTotal ?? a.membres.length}</b></p></div>
+        </div>}</div></div></div>
       <div className="container space-y-3 py-6">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
       <div className="container space-y-3 pb-4">{showPage("notifications") && <>
         <section className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
