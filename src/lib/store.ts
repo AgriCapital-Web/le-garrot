@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { neon, backendConfigured } from "@/integrations/neon/client";
-import { FORMULES, cleIdentite, situationCarences, ageAns, issueDeces, tarifsPourEffectif, type Formule } from "./mutuelle";
+import { FORMULES, CARENCE_MOIS, CARENCE_PAR_PERSONNE, cleIdentite, situationCarences, ageAns, issueDeces, tarifsPourEffectif, type Formule } from "./mutuelle";
 import { televerserDocument, ouvrirDocument } from "./storage";
 
 export type StatutAdhesion = "attente_paiement" | "active" | "suspendue" | "archivee";
@@ -122,11 +122,43 @@ export function reconstitutionsDues(a: Adhesion, d: Data) {
   });
 }
 export function situationAdhesion(a: Adhesion, d: Data) {
-  const sits = a.membres.filter((m) => m.statut === "actif").map((m) => situationMembre(a, m));
+  const membresActifs = a.membres.filter((m) => m.statut === "actif");
+  const sits = membresActifs.map((m) => situationMembre(a, m));
   const recons = reconstitutionsDues(a, d);
   const retardCarences = sits.reduce((s, x) => s + x.montantRetard, 0);
   const retardRecons = recons.reduce((s, r) => s + (r.montantRestant ?? r.montantParAdherent), 0);
-  return { sits, recons, retardCarences, retardRecons, aJour: a.statut === "active" && retardCarences === 0 && retardRecons === 0, ancienneteMois: Math.max(0, ...sits.filter((s) => s.terminees).map((s) => s.ancienneteMois)) };
+
+  // Le solde global inclut les sommes restant à payer, y compris les échéances
+  // de carence à venir. Les retards échus restent calculés séparément.
+  const adhesionDejaPayee = d.paiements
+    .filter((p) => p.adhesionId === a.id && p.type === "adhesion")
+    .reduce((total, p) => total + p.montant, 0);
+  const adhesionRestante = Math.max(0, (a.montantAdhesion ?? FORMULES[a.formule].montant) - adhesionDejaPayee);
+  const carencesRestantes = membresActifs.reduce(
+    (total, membre) => total + Math.max(0, CARENCE_MOIS * CARENCE_PAR_PERSONNE - membre.carencesPayees),
+    0
+  );
+  const pretsRestants = d.prets
+    .filter((pret) => pret.adhesionId === a.id && pret.statut === "approuve")
+    .reduce((total, pret) => {
+      const rembourse = d.paiements
+        .filter((p) => p.adhesionId === a.id && p.type === "remboursement_pret" && p.lieA === pret.id)
+        .reduce((s, p) => s + p.montant, 0);
+      return total + Math.max(0, pret.montant - rembourse);
+    }, 0);
+  const totalDu = adhesionRestante + carencesRestantes + retardRecons + pretsRestants;
+  const aJour = a.statut === "active"
+    && adhesionRestante === 0
+    && retardCarences === 0
+    && retardRecons === 0
+    && pretsRestants === 0;
+
+  return {
+    sits, recons, retardCarences, retardRecons,
+    adhesionRestante, carencesRestantes, pretsRestants, totalDu,
+    aJour,
+    ancienneteMois: Math.max(0, ...sits.filter((s) => s.terminees).map((s) => s.ancienneteMois)),
+  };
 }
 /** Issue calculée à partir des données réelles (jamais saisie par l'adhérent). */
 export function issueDossier(x: Dossier, d: Data) {
