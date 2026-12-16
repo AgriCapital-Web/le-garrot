@@ -90,6 +90,8 @@ CREATE TABLE IF NOT EXISTS public.garrot_comm_meetings (
   ended_at timestamptz
 );
 
+ALTER TABLE public.garrot_comm_meetings ADD COLUMN IF NOT EXISTS media_mode text NOT NULL DEFAULT 'video' CHECK (media_mode IN ('audio','video'));
+
 CREATE TABLE IF NOT EXISTS public.garrot_comm_participants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   meeting_id uuid NOT NULL REFERENCES public.garrot_comm_meetings(id) ON DELETE CASCADE,
