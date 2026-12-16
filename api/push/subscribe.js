@@ -1,4 +1,4 @@
-import { authenticateRequest, isAllowedPushEndpoint, withDatabase } from "../../server/push.js";
+import { authenticateRequest, hasGarrotCommAccess, isAllowedPushEndpoint, withDatabase } from "../../server/push.js";
 
 export const config = { maxDuration: 15 };
 
@@ -33,6 +33,9 @@ export default async function handler(req, res) {
       `);
       return res.status(200).json({ success: true });
     }
+
+    const allowed = await withDatabase((sql) => hasGarrotCommAccess(sql, user.id));
+    if (!allowed) return res.status(403).json({ error: "Accès Garrot_Comm non autorisé." });
 
     const p256dh = subscription.keys?.p256dh;
     const auth = subscription.keys?.auth;
