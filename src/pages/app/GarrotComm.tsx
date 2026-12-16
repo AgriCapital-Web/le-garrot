@@ -43,12 +43,12 @@ function timeLabel(value:string) {
 function fileDataUrl(file:File):Promise<string> {
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Lecture du fichier impossible."));reader.readAsDataURL(file);});
 }
-function vapidKeyBytes(value:string):Uint8Array {
+function vapidKeyBytes(value:string):ArrayBuffer {
   const padded=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);
   const raw=window.atob(padded);
-  const bytes=new Uint8Array(new ArrayBuffer(raw.length));
+  const bytes=new Uint8Array(raw.length);
   for(let index=0;index<raw.length;index++)bytes[index]=raw.charCodeAt(index);
-  return bytes;
+  return bytes.buffer as ArrayBuffer;
 }
 async function downloadFile(file:FileRow) {
   let payload=file.content_base64;
