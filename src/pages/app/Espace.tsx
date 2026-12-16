@@ -97,10 +97,10 @@ export default function Espace() {
     let actif = true;
     void neon.from("adhesion_documents").select("id")
       .eq("adhesion_id", adhesionId).eq("document_type", "signature_demandeur").maybeSingle()
-      .then(({ data, error }) => {
-        if (actif) setSignatureEnregistree(!error && Boolean(data));
-      })
-      .catch(() => { if (actif) setSignatureEnregistree(false); });
+      .then(
+        ({ data, error }) => { if (actif) setSignatureEnregistree(!error && Boolean(data)); },
+        () => { if (actif) setSignatureEnregistree(false); }
+      );
     return () => { actif = false; };
   }, [adhesionId]);
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
