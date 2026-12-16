@@ -80,47 +80,51 @@ function knowledgeAnswer(question, news, history = []) {
     return "Les droits d’adhésion sont les suivants :\n" + FORMULES.map((f) => "• " + f.label + " : " + money(f.adhesion)).join("\n") + "\n• À partir de cinq personnes au total : " + money(26000) + ", puis 5 000 FCFA par personne supplémentaire.\n\nLes carences sont calculées séparément : 2 000 FCFA par personne et par échéance de 30 jours, pendant huit échéances.";
   }
 
-  if (/carence|delai d attente|attente|huit mois|8 mois|echeance/.test(q)) {
+  if (/carence|delai d attente|attente|huit mois|8 mois|echeance/.test(intent)) {
+    if (n) {
+      const montant = n * CARENCE_PAR_PERSONNE;
+      return "Pour " + n + " personne" + (n > 1 ? "s" : "") + " au total, tuteur compris, la carence représente " + money(montant) + " par échéance de 30 jours, pendant huit échéances, soit " + money(montant * CARENCE_MOIS) + " au total. Le règlement anticipé est possible, mais les huit échéances dues doivent être intégralement réglées pour toutes les personnes.";
+    }
     return "La période de carence comprend huit échéances espacées de 30 jours. Chaque échéance est de 2 000 FCFA par personne inscrite, tuteur compris.\n\nExemple : pour cinq personnes au total, l’échéance est de 10 000 FCFA tous les 30 jours, soit 80 000 FCFA sur les huit échéances. Le règlement anticipé est possible, mais la carence n’est considérée comme terminée qu’une fois les huit échéances dues réglées pour toutes les personnes.";
   }
 
-  if (/reconstitution|appel de fonds|cotisation apres|apres carence/.test(q)) {
+  if (/reconstitution|appel de fonds|cotisation apres|apres carence/.test(intent)) {
     return "Après la période de carence, chaque décès validé par le Bureau Exécutif déclenche une reconstitution de 2 000 FCFA par personne active de l’adhésion, tuteur compris. Le montant dépend donc du nombre de personnes concernées et du nombre de décès validés.\n\nUn règlement partiel réduit le solde, mais la situation reste à régulariser tant que la totalité des reconstitutions exigibles n’est pas payée.";
   }
 
-  if (/pret|scolaire|eleve|etudiant|rentre scolaire/.test(q)) {
+  if (/pret|scolaire|eleve|etudiant|rentre scolaire/.test(intent)) {
     return "Le prêt scolaire est accessible après huit mois de carence. Le plafond de départ est de 50 000 FCFA, puis augmente de 50 000 FCFA par année supplémentaire d’ancienneté, jusqu’à un maximum de 500 000 FCFA. Toute demande est étudiée individuellement et reste soumise aux règles et à la validation du Bureau Exécutif. Une demande ne vaut pas approbation.";
   }
 
-  if (/deces|obseque|assistance|remplacement|ayant droit|beneficiaire/.test(q)) {
+  if (/deces|obseque|assistance|remplacement|ayant droit|beneficiaire/.test(intent)) {
     return "L’assistance décès dépend de l’ancienneté et de la régularité du membre. Les montants bruts prévus sont :\n• De 9 mois à moins de 6 ans : 750 000 FCFA.\n• De 6 ans à moins de 10 ans : 850 000 FCFA.\n• À partir de 10 ans : 1 000 000 FCFA.\n\nAucune assistance n’est due avant neuf mois. Le membre doit avoir terminé et payé ses carences et être à jour de ses reconstitutions exigibles. Le Bureau Exécutif examine et valide chaque dossier. Le montant net tient compte de la retenue prévue pour le remplacement.";
   }
 
-  if (/condition|eligible|eligibilite|avoir droit|a jour|suspendu|suspension/.test(q)) {
+  if (/condition|eligible|eligibilite|avoir droit|a jour|suspendu|suspension/.test(intent)) {
     return "Pour ouvrir droit à l’assistance, le membre doit avoir achevé et intégralement réglé les huit échéances de carence, puis être à jour de toutes les reconstitutions exigibles. Une reconstitution échue et impayée suspend temporairement le droit à l’assistance jusqu’à sa régularisation. La validation d’un dossier relève du Bureau Exécutif.";
   }
 
-  if (/inscrire|inscription|adherer|comment rejoindre|demande d adhesion|nouveau membre/.test(q)) {
+  if (/inscrire|inscription|adherer|comment rejoindre|demande d adhesion|nouveau membre/.test(intent)) {
     return "Pour commencer une adhésion, ouvrez la page Demande d’adhésion : /join. Renseignez les informations du tuteur et des personnes à couvrir, puis suivez les étapes affichées jusqu’à l’enregistrement du dossier. Le Bureau Exécutif examine ensuite la demande. Vous pouvez consulter les conditions de fonctionnement ici : /how.";
   }
 
-  if (/connexion|connecter|mot de passe|espace membre|mon compte|identifiant/.test(q)) {
+  if (/connexion|connecter|mot de passe|espace membre|mon compte|identifiant/.test(intent)) {
     return "L’accès à l’Espace Membre se fait depuis la page de connexion : /login. Après authentification, vous accédez à votre espace personnel. Si la connexion échoue, vérifiez vos identifiants puis réessayez. Ne communiquez jamais votre mot de passe ni un code de vérification à une autre personne.";
   }
 
-  if (/bureau executif|acces de gestion|administrateur|gestion/.test(q)) {
+  if (/bureau executif|acces de gestion|administrateur|gestion/.test(intent)) {
     return "L’accès de gestion est réservé aux personnes autorisées du Bureau Exécutif. La page de connexion est ici : /be/login. Pour une demande d’accès ou un problème de droits, contactez directement le Bureau.";
   }
 
-  if (/document|piece|justificatif|dossier|pdf|fiche/.test(q)) {
+  if (/document|piece|justificatif|dossier|pdf|fiche/.test(intent)) {
     return "Les pièces à fournir dépendent de la situation et des personnes inscrites dans le dossier. Suivez la liste indiquée pendant la demande d’adhésion et transmettez uniquement les documents demandés dans l’espace sécurisé. Pour une vérification de dossier ou une fiche PDF, connectez-vous à l’Espace Membre : /login.";
   }
 
-  if (/contact|telephone|whatsapp|appeler|joindre|bureau/.test(q)) {
+  if (/contact|telephone|whatsapp|appeler|joindre|bureau/.test(intent)) {
     return "Vous pouvez joindre le Bureau Exécutif aux numéros suivants :\n• " + CONTACTS[0] + "\n• " + CONTACTS[1] + "\nLe premier numéro est également disponible sur WhatsApp. Vous pouvez aussi utiliser la page Contact : /contact.";
   }
 
-  if (/fonctionnement|reglement|statut|regle|mutuelle/.test(q)) {
+  if (/fonctionnement|reglement|statut|regle|mutuelle/.test(intent)) {
     return "LE GARROT fonctionne selon des règles communes, un suivi des adhésions et des cotisations, ainsi qu’un examen des dossiers par le Bureau Exécutif. Les principales étapes sont présentées dans la rubrique Fonctionnement : /how. Les prestations et leurs conditions sont détaillées ici : /services.";
   }
 
