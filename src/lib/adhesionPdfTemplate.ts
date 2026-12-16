@@ -266,8 +266,8 @@ async function drawQr(page: PDFPage, pdf: PDFDocument, url: string | undefined, 
   const svg = renderToStaticMarkup(createElement(QRCodeSVG, { value: absoluteUrl, size: 160, level: "H", includeMargin: true }));
   const png = await svgToPng(svg);
   const image = await pdf.embedPng(dataUrlBytes(png));
-  page.drawImage(image, { x: 480, y: PAGE_HEIGHT - 376 - 64, width: 64, height: 64 });
-  drawTextTop(page, "VÉRIFICATION · " + clean(numero), 480, 433.5, 5.3, fonts.light, MUTED);
+  page.drawImage(image, { x: 487, y: PAGE_HEIGHT - 370 - 52, width: 52, height: 52 });
+  drawTextTop(page, "VÉRIFICATION · " + clean(numero), 480, 435.5, 5.3, fonts.light, MUTED);
 }
 
 function drawMemberCard(page: PDFPage, fonts: Fonts, members: FicheAdhesion["membres"]) {
