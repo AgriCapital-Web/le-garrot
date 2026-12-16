@@ -1,37 +1,97 @@
-# LE GARROT — Mutuelle de solidarité et de prévoyance
+# LE GARROT 2.0
 
-Site public : (domaine configuré directement dans Vercel)
+**Mutuelle d’Assistance LE GARROT**  
+Site officiel : https://legarrot.ci
 
-Le dépôt regroupe le site public, le parcours de demande d’adhésion, l’espace adhérent et le Bureau Exécutif.
+LE GARROT 2.0 réunit la vitrine publique de la mutuelle, les démarches d’adhésion, l’espace membre et les outils de gestion du **Bureau Exécutif**.
 
-## Architecture
-- Frontend : React, TypeScript, Vite.
-- Base PostgreSQL : Neon.
-- Authentification : Neon Auth.
+## Fonctionnalités
+
+### Site public
+- Présentation de la mutuelle, de son fonctionnement, de ses prestations et de ses actualités.
+- Affichage des formules, des règles de cotisation et des informations pratiques.
+- Parcours d’adhésion en ligne, formulaire multi-étapes et dépôt des pièces nécessaires.
+- Génération d’un récépissé PDF après enregistrement du dossier.
+- Questionnaire anonyme de retour visiteur, avec un parcours membre et un parcours non-membre.
+- Site responsive et expérience PWA sur les appareils compatibles.
+
+### Espace membre
+- Accès sécurisé aux informations liées au dossier du membre.
+- Consultation des éléments de suivi et des notifications disponibles.
+- Affichage des informations personnelles et des démarches selon les droits accordés.
+
+### Bureau Exécutif
+- Gestion des adhésions, des dossiers, des paiements, des prêts, des reconstitutions et des relances.
+- Gestion des rôles et des autorisations.
+- Consultation des avis visiteurs.
+- Gestion éditoriale des actualités depuis l’interface : rédaction, aperçu, brouillon, publication et archivage.
+- Ajout d’une image de couverture et de médias complémentaires (images ou vidéos), avec sélection des visuels déjà présents dans le dépôt.
+- Jusqu’à 10 médias complémentaires par actualité.
+
+### Documents officiels
+- Récépissé de dépôt de dossier.
+- Fiche officielle avec les éléments graphiques de la mutuelle, la signature du demandeur, la signature du président et le cachet, selon le circuit de validation du Bureau Exécutif.
+
+## Tarifs et règles de fonctionnement
+
+### Droits d’adhésion
+
+| Formule | Montant |
+|---|---:|
+| Tuteur + 1 personne | 11 000 FCFA |
+| Tuteur + 2 personnes | 16 000 FCFA |
+| Tuteur + 3 personnes et plus | 21 000 FCFA |
+
+### Carences et cotisations
+- Durée de carence : 8 mois.
+- Cotisation de carence : 2 000 FCFA par personne et par mois.
+- Le montant total dépend du nombre de personnes couvertes.
+- Les droits d’adhésion, de carence et de reconstitution ne sont pas remboursables.
+- Les appels de reconstitution sont individualisés et visibles par les membres concernés.
+
+### Assistance décès
+- De 9 mois à moins de 6 ans d’ancienneté : 750 000 FCFA.
+- De 6 ans à moins de 10 ans : 850 000 FCFA.
+- À partir de 10 ans : 1 000 000 FCFA.
+- Un décès survenu pendant la période de carence entraîne le mécanisme de remplacement prévu par les règles de la mutuelle, sans nouvelle adhésion à payer ; la période de carence du remplaçant repart à zéro.
+- Le versement reste soumis aux conditions de régularité et aux règles applicables.
+
+### Prêts
+- Plafond de départ : 50 000 FCFA après validation de la période de carence.
+- Progression du plafond : 50 000 FCFA par année supplémentaire d’ancienneté.
+- Plafond maximal prévu par les règles applicatives : 500 000 FCFA.
+- Toute demande reste soumise aux conditions et à la validation de la mutuelle.
+
+## Architecture technique
+
+- Interface : React, TypeScript et Vite.
+- Base de données : PostgreSQL sur Neon.
+- Authentification : Neon Auth et mécanismes d’accès applicatifs.
 - API de données : Neon Data API.
 - Stockage privé : Neon Object Storage.
-- Fonctions serveur : Neon Function garrotapi.
+- Fonctions serveur : Neon Function `garrotapi`.
 - Hébergement : Vercel.
 - Paiement : Kkiapay.
-- Notifications : Senndo (SMS / WhatsApp).
+- Notifications : Senndo (SMS et WhatsApp).
 
-Le projet ne dépend d’aucun projet Supabase ni d’aucune base Supabase. Le paquet @neon/neon-js fournit un adaptateur de compatibilité PostgREST/Auth ; certaines dépendances transitives portent encore le préfixe historique @supabase, sans connexion à un service Supabase.
+Le projet utilise Neon pour ses données et son authentification. Il ne dépend pas d’un projet ni d’une base Supabase ; certaines dépendances transitives peuvent conserver un préfixe historique sans connexion à un service Supabase.
 
-## Parcours
-- Demande d’adhésion publique : formulaire multi-étapes, téléversement des pièces et enregistrement dans Neon.
-- Récépissé PDF : généré après l’enregistrement de la demande.
-- Accès adhérent : création d’un compte puis rattachement sécurisé par référence et téléphone.
-- Espace adhérent : consultation des informations et notifications qui concernent son dossier.
-- Bureau Exécutif : gestion des adhésions, dossiers, paiements, prêts, reconstitutions et relances selon les rôles.
-- Fiche PDF officielle : modèle avec logo, signature du président et cachet de la mutuelle, réservé à la validation du Bureau Exécutif.
+## Organisation du dépôt
 
-## Règles métier
-- Adhésion : 10 000 FCFA pour une personne ; 15 000 FCFA pour deux personnes.
-- Carence : huit mois.
-- Décès pendant la carence : remplacement direct, sans nouvelle adhésion payable ; les huit mois de carence du remplaçant repartent à zéro.
-- Assistance décès : 750 000 FCFA de 9 mois à 5 ans ; 850 000 FCFA de 6 à 9 ans ; 1 000 000 FCFA à partir de 10 ans.
-- Les droits d’adhésion, de carence et de reconstitution ne sont pas remboursables.
-- Les appels de reconstitution sont individualisés et visibles par les adhérents concernés.
+- `src/pages` : pages publiques et parcours applicatifs.
+- `src/pages/app` : interfaces du Bureau Exécutif et de l’espace membre.
+- `src/components/site` : navigation, identité visuelle et composants de la vitrine.
+- `src/lib` : règles métier, formats, documents et fonctions partagées.
+- `public` : logos, visuels publics et ressources statiques.
+- `api` : points d’entrée serveur déployés avec l’application.
+- `migrations` : évolutions versionnées de la base de données.
 
-## Configuration
-Variables frontend :...[truncated]
+## Publication des actualités
+
+La rédaction et la publication s’effectuent depuis l’éditeur du Bureau Exécutif, directement dans l’application. Il permet de choisir une couverture, d’ajouter des images ou vidéos, de prévisualiser le résultat et de publier ou conserver un brouillon. Aucun recours à la ligne de commande n’est nécessaire pour rédiger ou publier une actualité.
+
+## Identité
+
+- Nom : **Mutuelle d’Assistance LE GARROT**.
+- Produit numérique : **LE GARROT 2.0**.
+- Signature de réalisation : **InovDigit_Studio**.

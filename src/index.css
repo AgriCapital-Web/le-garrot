@@ -107,3 +107,23 @@
 @keyframes garrot-media-zoom { from { opacity: .35; transform: scale(1.08); filter: saturate(.82) blur(2px); } to { opacity: 1; transform: scale(1); filter: saturate(1) blur(0); } }
 @keyframes garrot-question-in { from { opacity: 0; transform: translate3d(0,24px,0) scale(.98); filter: blur(6px); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .article-media-motion { animation: none; } }
+
+
+/* LE GARROT 2.0 — rythme plus dense et lisible sur l’ensemble de la vitrine */
+@media (min-width: 640px) {
+  main > section[class*="py-14"],
+  main > section[class*="py-16"],
+  main > section[class*="py-20"] {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+  }
+}
+@media (max-width: 639px) {
+  main > section[class*="py-12"],
+  main > section[class*="py-14"],
+  main > section[class*="py-16"],
+  main > section[class*="py-20"] {
+    padding-top: 1.9rem !important;
+    padding-bottom: 1.9rem !important;
+  }
+}

@@ -29,7 +29,7 @@ export const SiteFooter = () => (
     </div>
     <div className="border-t border-white/10"><div className="container flex flex-col gap-2 py-4 text-center text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between sm:text-left">
       <span>© {new Date().getFullYear()} LE GARROT. Tous droits réservés.</span>
-      <span>par <a href="https://ikoffi.agricapital.ci" target="_blank" rel="noreferrer" className="font-semibold text-orange-400 hover:text-orange-300">IKOFFI_Dev</a> — Inocent KOFFI · <a href="https://wa.me/2250759566087" target="_blank" rel="noreferrer" className="hover:text-white">+225 07 59 56 60 87</a></span>
+      <span>par InovDigit_Studio</span>
     </div></div>
   </footer>
 );

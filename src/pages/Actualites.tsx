@@ -13,6 +13,7 @@ type Article = { media_diaporama?: { type: "image" | "video"; src: string; alt?:
 const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
+function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n"); }
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,12 +32,12 @@ function Reveal({ children, delay = 0, className = "" }: { children: React.React
 }
 
 function BlocArticle({ bloc, index }: { bloc: Bloc; index: number }) {
-  if (bloc.type === "heading") return <Reveal delay={index * 35}><h2 className="mt-14 text-2xl font-extrabold leading-tight text-[#10275a] sm:text-3xl">{bloc.text}</h2></Reveal>;
-  if (bloc.type === "quote") return <Reveal><blockquote className="my-10 rounded-r-2xl border-l-4 border-orange-500 bg-[#f3f6fb] px-6 py-6 text-lg font-semibold leading-8 text-[#10275a] sm:px-8">{bloc.text}</blockquote></Reveal>;
-  if (bloc.type === "list") return <ul className="my-7 list-disc space-y-3 pl-6 text-base leading-8 text-slate-700">{(bloc.items ?? []).map((x, i) => <li key={i}>{x}</li>)}</ul>;
-  if (bloc.type === "image" && bloc.src) return <Reveal><figure className="my-12 overflow-hidden rounded-2xl"><img src={bloc.src} alt={bloc.alt || ""} className="max-h-[720px] w-full rounded-2xl object-cover shadow-xl transition-transform duration-[1600ms] hover:scale-[1.035]" loading="lazy" /><figcaption className="mt-3 text-center text-sm text-slate-500">{bloc.alt}</figcaption></figure></Reveal>;
-  if (bloc.type === "video" && bloc.src) return <Reveal><figure className="my-12 overflow-hidden rounded-2xl bg-[#071735] shadow-xl"><video src={bloc.src} controls playsInline preload="metadata" className="max-h-[760px] w-full" aria-label={bloc.alt || "Vidéo LE GARROT"} /><figcaption className="px-4 py-3 text-sm text-slate-300">{bloc.alt}</figcaption></figure></Reveal>;
-  return <p className="my-6 whitespace-pre-line text-justify [hyphens:auto] break-words text-base leading-8 text-slate-700 sm:text-lg sm:leading-9">{bloc.text}</p>;
+  if (bloc.type === "heading") return <Reveal delay={index * 35}><h2 className="mt-9 text-2xl font-extrabold leading-tight text-[#10275a] sm:text-3xl">{normaliserTexte(bloc.text)}</h2></Reveal>;
+  if (bloc.type === "quote") return <Reveal><blockquote className="my-7 rounded-r-2xl border-l-4 border-orange-500 bg-[#f3f6fb] px-6 py-6 text-lg font-semibold leading-8 text-[#10275a] sm:px-8">{normaliserTexte(bloc.text)}</blockquote></Reveal>;
+  if (bloc.type === "list") return <ul className="my-7 list-disc space-y-3 pl-6 text-base leading-8 text-slate-700">{(bloc.items ?? []).map((x, i) => <li key={i}>{normaliserTexte(x)}</li>)}</ul>;
+  if (bloc.type === "image" && bloc.src) return <Reveal><figure className="my-7 overflow-hidden rounded-2xl"><img src={bloc.src} alt={bloc.alt || ""} className="max-h-[720px] w-full rounded-2xl object-cover shadow-xl transition-transform duration-[1600ms] hover:scale-[1.035]" loading="lazy" /><figcaption className="mt-3 text-center text-sm text-slate-500">{normaliserTexte(bloc.alt)}</figcaption></figure></Reveal>;
+  if (bloc.type === "video" && bloc.src) return <Reveal><figure className="my-7 overflow-hidden rounded-2xl bg-[#071735] shadow-xl"><video src={bloc.src} controls playsInline preload="metadata" className="max-h-[760px] w-full" aria-label={bloc.alt || "Vidéo LE GARROT"} /><figcaption className="px-4 py-3 text-sm text-slate-300">{normaliserTexte(bloc.alt)}</figcaption></figure></Reveal>;
+  return <p className="my-6 whitespace-pre-line text-justify [hyphens:auto] break-words text-base leading-8 text-slate-700 sm:text-lg sm:leading-9">{normaliserTexte(bloc.text)}</p>;
 }
 
 const JournalHeader = () => (<div className="relative z-50 flex min-h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xl sm:px-8"><Link to="/" className="flex items-center gap-3 text-sm font-extrabold tracking-tight text-[#10275a]"><Logo className="h-10 sm:h-11"/></Link><nav className="flex items-center gap-3 text-xs font-semibold sm:gap-6 sm:text-sm"><Link to="/" className="text-slate-500 transition hover:text-[#10275a]">Accueil</Link><Link to="/login" className="text-slate-500 transition hover:text-[#10275a]">Espace membre</Link><Link to="/join" className="rounded-full bg-orange-500 px-4 py-2.5 text-white transition hover:bg-orange-600">Adhérer</Link></nav></div>);
@@ -131,7 +132,7 @@ export default function Actualites() {
   return <SiteLayout>
     {slug && article ? <>
       <section className="relative isolate min-h-[460px] overflow-hidden bg-[#10275a] text-white sm:min-h-[560px]">
-        <ArticleMediaSequence cover={article.image_couverture} alt={article.image_alt} media={[...(article.media_diaporama ?? []), ...(article.contenu ?? []).filter(b => b.type === "video" && b.src).map(b => ({ type: "video" as const, src: b.src!, alt: b.alt }))]} />
+        <ArticleMediaSequence cover={article.image_couverture} alt={article.image_alt} media={[]} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071735]/95 via-[#10275a]/80 to-[#10275a]/25"/>
         <div className="container flex min-h-[460px] items-end pb-12 pt-20 sm:min-h-[560px] sm:pb-16"><div className="max-w-4xl">
           <Link to="/actualites" className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4"/> Toutes les actualités</Link>
@@ -141,7 +142,18 @@ export default function Actualites() {
           <div className="mt-7 flex flex-wrap gap-5 text-sm text-white/75"><span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{dateFr(article.publie_le)}</span><span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4"/>{article.temps_lecture} min de lecture</span></div>
         </div></div>
       </section>
-      <article lang="fr" className="container max-w-4xl py-10 sm:py-16">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <span className="text-[#10275a]">IKoffi_Dev</span> — Inocent KOFFI</p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
+      {(article.media_diaporama ?? []).length > 0 && <section className="bg-[#071735] py-7 sm:py-9" aria-label="Images et vidéos de l’actualité">
+        <div className="container max-w-6xl">
+          <p className="mb-4 text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">En images</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(article.media_diaporama ?? []).map((media, index) => <figure key={media.src + index} className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
+              {media.type === "video" ? <video src={media.src} controls playsInline preload="metadata" className="h-56 w-full bg-black object-contain sm:h-64" aria-label={media.alt || "Vidéo LE GARROT"} /> : <img src={media.src} alt={media.alt || "Photographie LE GARROT"} className="h-56 w-full object-cover sm:h-64" loading="lazy" />}
+              {media.alt && <figcaption className="px-3 py-2 text-xs text-white/75">{media.alt}</figcaption>}
+            </figure>)}
+          </div>
+        </div>
+      </section>}
+      <article lang="fr" className="container max-w-4xl py-8 sm:py-12">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <span className="text-[#10275a]">InovDigit_Studio</span></p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
       <Newsletter/>
     </> : <>
       <section className="relative isolate min-h-[min(82vh,850px)] overflow-hidden bg-[#071735] text-white sm:min-h-[min(88vh,900px)]">
