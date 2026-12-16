@@ -78,7 +78,7 @@ export default function Index() {
           </div>
           <div className="hidden lg:block">
             <div className="ml-auto max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
-              <img src="/1797287466519.png" alt="Une conseillère reçoit un membre dans les locaux de la mutuelle" className="h-[330px] w-full rounded-[1.4rem] object-cover" loading="eager" decoding="async" />
+              <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT" className="h-[330px] w-full rounded-[1.4rem] bg-[#071735] object-contain" />
               <div className="flex items-center gap-4 px-3 py-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
                 <div><p className="font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
