@@ -1,0 +1,32 @@
+name: Inspect LE GARROT PDF template
+on:
+  push:
+    branches:
+      - pdf-template-inspection
+    paths:
+      - ".github/workflows/inspect-pdf-template.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDF inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+      - name: Extract exact PDF geometry and text coordinates
+        run: |
+          pdfinfo "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          pdftotext -bbox-layout "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template-bbox.html
+          cat /tmp/garrot-template-bbox.html
+          pdftoppm -png -r 160 -f 1 -singlefile "public/Fiche_Adhesion_GAR-00003 (1).pdf" /tmp/garrot-template
+      - name: Save visual inspection artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: garrot-pdf-template-inspection
+          path: |
+            /tmp/garrot-template-bbox.html
+            /tmp/garrot-template.png
+          retention-days: 2
