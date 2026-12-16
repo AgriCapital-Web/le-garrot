@@ -109,6 +109,7 @@ export default function GarrotComm() {
   const peers=useRef<Map<string,RTCPeerConnection>>(new Map());
   const channels=useRef<Map<string,RTCDataChannel>>(new Map());
   const processedSignals=useRef<Set<string>>(new Set());
+  const joinSince=useRef<string>("");
   const localStreamRef=useRef<MediaStream|null>(null);
   const screenStreamRef=useRef<MediaStream|null>(null);
   const screenStreamIds=useRef<Set<string>>(new Set());
@@ -242,7 +243,7 @@ export default function GarrotComm() {
       let media:MediaStream;
       try{media=await navigator.mediaDevices.getUserMedia({audio:true,video:meeting.media_mode!=="audio"});}
       catch{media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});setCameraOn(false);toast.info("Caméra indisponible : vous rejoignez en audio.");}
-      processedSignals.current.clear();pendingCandidates.current.clear();screenStreamIds.current.clear();
+      processedSignals.current.clear();pendingCandidates.current.clear();screenStreamIds.current.clear();joinSince.current=new Date().toISOString();
       localStreamRef.current=media;setLocalStream(media);setMicOn(true);setCameraOn(media.getVideoTracks().length>0);
       const part=await db.from("garrot_comm_participants").upsert({meeting_id:meeting.id,user_id:userId,left_at:null},{onConflict:"meeting_id,user_id"});
       if(part.error)throw part.error;
@@ -260,7 +261,7 @@ export default function GarrotComm() {
     const poll=async()=>{
       const [pr,sr]=await Promise.all([
         db.from("garrot_comm_participants").select("*").eq("meeting_id",activeMeeting.id).is("left_at",null),
-        db.from("garrot_comm_signals").select("*").eq("meeting_id",activeMeeting.id).order("created_at",{ascending:false}).limit(200),
+        db.from("garrot_comm_signals").select("*").eq("meeting_id",activeMeeting.id).gt("created_at",joinSince.current).order("created_at",{ascending:false}).limit(200),
       ]);
       if(!active)return;
       if(!pr.error){
@@ -282,7 +283,7 @@ export default function GarrotComm() {
           }else if(s.kind==="candidate"){
             const pc=ensurePeer(peerId);const candidate=s.payload.candidate as RTCIceCandidateInit;if(pc.remoteDescription)try{await pc.addIceCandidate(new RTCIceCandidate(candidate));}catch{/* Candidate dépassé ou incompatible. */}else pendingCandidates.current.set(peerId,[...(pendingCandidates.current.get(peerId)??[]),candidate]);
           }else if(s.kind==="leave"){
-            peers.current.get(peerId)?.close();peers.current.delete(peerId);channels.current.delete(peerId);pendingCandidates.current.delete(peerId);setRemotePeers(old=>old.filter(p=>p.userId!==peerId));
+            peers.current.get(peerId)?.close();peers.current.delete(peerId);channels.current.delete(peerId);pendingCandidates.current.delete(peerId);setRemotePeers(old=>old.filter(p=>p.userId!==peerId));setRemoteScreens(old=>old.filter(p=>p.userId!==peerId));
           }else if(s.kind==="moderate"){
             const action=String(s.payload.action||"");
             const muted=s.payload.muted!==false;
