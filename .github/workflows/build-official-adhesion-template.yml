@@ -12,16 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install PDF tools and original typography
+      - name: Install PDF tools
         run: |
           sudo find /etc/apt/sources.list.d -type f -exec sed -i '/packages.microsoft.com/s/^/#/' {} \;
           sudo apt-get update
-          sudo apt-get install -y poppler-utils fonts-texgyre
+          sudo apt-get install -y poppler-utils
           python -m pip install --quiet pymupdf
       - name: Remove only sample data from the official PDF
         run: |
           python - <<'PY'
-          import pymupdf as fitz, glob, os, shutil
+          import pymupdf as fitz, os
           source = "public/Fiche_Adhesion_GAR-00003 (1).pdf"
           output = "public/Fiche_Adhesion_Modele_Vierge.pdf"
           doc = fitz.open(source)
@@ -39,13 +39,6 @@ jobs:
               with open(os.path.join("public/fonts", filename), "wb") as f:
                   f.write(data)
               print("EXTRACTED_FONT", name, ext, font_type, len(data), filename)
-          font_candidates = glob.glob("/usr/share/fonts/**/*chorus*.otf", recursive=True) + glob.glob("/usr/share/fonts/**/*chorus*.ttf", recursive=True)
-          if not font_candidates:
-              raise SystemExit("TeX Gyre Chorus font not found: " + repr(glob.glob("/usr/share/fonts/**/*texgyre*", recursive=True)[:20]))
-          full_font = font_candidates[0]
-          ext = ".otf" if full_font.endswith(".otf") else ".ttf"
-          shutil.copyfile(full_font, "public/fonts/texgyrechorus-italic" + ext)
-          print("FULL_SCRIPT_FONT", full_font)
           removed = []
           dynamic_labels = {
               "GAR-00003",
@@ -89,6 +82,10 @@ jobs:
                   raise SystemExit("Official template label missing: " + required)
           print("TEMPLATE_TEXT_VALIDATION_OK")
           PY
+      - name: Download the complete original script font
+        run: |
+          curl --fail --location --retry 3 "https://mirrors.ibiblio.org/CTAN/fonts/tex-gyre/opentype/texgyrechorus-mediumitalic.otf" --output public/fonts/texgyrechorus-italic.otf
+          test -s public/fonts/texgyrechorus-italic.otf
       - name: Render and verify the blank model
         run: |
           pdftoppm -png -r 160 -f 1 -singlefile "public/Fiche_Adhesion_Modele_Vierge.pdf" /tmp/garrot-template-blank
