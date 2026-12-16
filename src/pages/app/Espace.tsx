@@ -9,6 +9,7 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerD
 import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
+import { chargerPhotoDecesPublique } from "@/lib/storage";
 import { neon } from "@/integrations/neon/client";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
@@ -25,6 +26,7 @@ export default function Espace() {
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const dernierIdNotification = useRef<string | null>(null);
   const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
+  const [decesPopup, setDecesPopup] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; photo: string }>>([]);
   useEffect(() => {
     let actif = true;
     void verifierDisponibilitePaiement().then((disponible) => { if (actif) setPaiementDisponible(disponible); });
@@ -50,9 +52,21 @@ export default function Espace() {
     };
     void chargerNotifications(false);
     const timerNotifications = window.setInterval(() => { void chargerNotifications(true); }, 30000);
-    void neon.rpc("lister_deces_valides_publics", {}).then(({ data, error }) => {
-      if (actif && !error) setDecesValides(data ?? []);
-    });
+    void (async () => {
+      const { data, error } = await neon.rpc("lister_deces_valides_publics", {});
+      if (!actif || error || !data) return;
+      const annonces = data as Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>;
+      setDecesValides(annonces);
+      const limite = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const recentes = annonces.filter((item) => new Date(item.date_validation).getTime() >= limite).filter((item) => {
+        try { return !sessionStorage.getItem("garrot-deces-vu-" + item.id); } catch { return true; }
+      });
+      const avecPhotos = await Promise.all(recentes.map(async (item) => ({
+        ...item,
+        photo: await chargerPhotoDecesPublique(item.id).catch(() => ""),
+      })));
+      if (actif) setDecesPopup(avecPhotos);
+    })();
     return () => { actif = false; window.clearInterval(timerNotifications); };
   }, [adhesionId, q.dataUpdatedAt]);
   const [dec, setDec] = useState({ membreId: "", dateDeces: "", declarant: "", telephoneDeclarant: "", commentaire: "" }); const [fichiers, setFichiers] = useState<File[]>([]);
@@ -159,5 +173,22 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <Link to="/me/paiements" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Paiements</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(d.paiements.filter((p) => p.adhesionId === a.id).reduce((n,p) => n + p.montant, 0))}</p></Link>
           </div>
         </section>}
-      </div></MemberAppLayout>);
+      </div>
+      {showPage("overview") && decesPopup.length > 0 && <div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-[#071735]/75 p-3 backdrop-blur-sm" role="presentation">
+        <section role="dialog" aria-modal="true" aria-labelledby="deces-popup-title" className="relative grid w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl sm:grid-cols-[.9fr_1.1fr]">
+          <div className="relative min-h-[220px] bg-[#10275a] sm:min-h-[340px]">
+            {decesPopup[0].photo ? <img src={decesPopup[0].photo} alt={decesPopup[0].prenoms + " " + decesPopup[0].nom} className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 grid place-items-center text-5xl text-orange-300">✦</div>}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#071735]/75 via-transparent to-transparent"/>
+            <p className="absolute bottom-4 left-4 text-[10px] font-extrabold uppercase tracking-[.22em] text-white/90">LE GARROT · En mémoire</p>
+          </div>
+          <div className="flex min-w-0 flex-col justify-center p-5 sm:p-7">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-orange-600">Annonce de la mutuelle</p>
+            <h2 id="deces-popup-title" className="mt-3 text-xl font-extrabold leading-tight text-[#10275a]">En mémoire de {decesPopup[0].prenoms} {decesPopup[0].nom}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">La Mutuelle LE GARROT s’associe à la peine de la famille et de ses proches.</p>
+            <p className="mt-4 text-xs font-semibold text-slate-500">Décès déclaré le {new Date(decesPopup[0].date_deces).toLocaleDateString("fr-FR")}</p>
+            <button type="button" onClick={() => { try { sessionStorage.setItem("garrot-deces-vu-" + decesPopup[0].id, "1"); } catch { /* Le dialogue reste fermable sans stockage local. */ } setDecesPopup((items) => items.slice(1)); }} className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-[#10275a] px-4 text-sm font-bold text-white transition hover:bg-[#193b78]">Fermer</button>
+          </div>
+        </section>
+      </div>}
+      </MemberAppLayout>);
 }
