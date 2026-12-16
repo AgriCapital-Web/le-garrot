@@ -1,12 +1,13 @@
 -- Annonces nécrologiques visibles pendant sept jours après validation.
-CREATE OR REPLACE FUNCTION public.lister_deces_annonces_publics()
+CREATE OR REPLACE FUNCTION public.lister_deces_annonces_publics_v2()
 RETURNS TABLE (
   id uuid,
   membre_id uuid,
   nom text,
   prenoms text,
   date_deces date,
-  date_validation timestamptz
+  date_validation timestamptz,
+  nombre_reconstitutions integer
 )
 LANGUAGE sql
 STABLE
@@ -32,18 +33,27 @@ WITH annonces AS (
   JOIN public.membres m ON m.id = d.membre_id
   WHERE d.etape IN ('valide', 'paye')
 )
-SELECT id, membre_id, nom, prenoms, date_deces, date_validation
-FROM annonces
-WHERE date_validation >= now() - interval '7 days'
-ORDER BY date_validation DESC
+SELECT
+  a.id,
+  a.membre_id,
+  a.nom,
+  a.prenoms,
+  a.date_deces,
+  a.date_validation,
+  COUNT(r.id)::integer
+FROM annonces a
+LEFT JOIN public.reconstitutions r ON r.dossier_id = a.id
+WHERE a.date_validation >= now() - interval '7 days'
+GROUP BY a.id, a.membre_id, a.nom, a.prenoms, a.date_deces, a.date_validation
+ORDER BY a.date_validation DESC
 LIMIT 20
 $function$;
 
-REVOKE ALL ON FUNCTION public.lister_deces_annonces_publics() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.lister_deces_annonces_publics() TO authenticated;
+REVOKE ALL ON FUNCTION public.lister_deces_annonces_publics_v2() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.lister_deces_annonces_publics_v2() TO authenticated;
 
--- Autorise la récupération de la photo de profil d'un membre décédé uniquement
--- pendant les sept jours suivant la validation du dossier de décès.
+-- La photo publique d'un membre décédé reste accessible uniquement pendant
+-- les sept jours qui suivent la validation de son dossier de décès.
 CREATE OR REPLACE FUNCTION public.verifier_membre_public(_membre_id uuid)
 RETURNS jsonb
 LANGUAGE sql
