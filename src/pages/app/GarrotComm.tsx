@@ -220,6 +220,9 @@ export default function GarrotComm() {
     if(!userId||activeMeeting)return;
     setError("");
     try{
+      const current=await db.from("garrot_comm_participants").select("user_id").eq("meeting_id",meeting.id).is("left_at",null);
+      if(current.error)throw current.error;
+      if(!(current.data??[]).some((p:any)=>p.user_id===userId)&&(current.data??[]).length>=MAX_CALL_PEERS+1)throw new Error("Cette salle est limitée à 6 participants pour préserver la qualité des appels directs.");
       let media:MediaStream;
       try{media=await navigator.mediaDevices.getUserMedia({audio:true,video:meeting.media_mode!=="audio"});}
       catch{media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});setCameraOn(false);toast.info("Caméra indisponible : vous rejoignez en audio.");}
