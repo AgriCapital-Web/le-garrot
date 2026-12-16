@@ -12,6 +12,7 @@ import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 const Index = lazy(() => import("./pages/Index"));
 const Actualites = lazy(() => import("./pages/Actualites"));
 const GestionActualites = lazy(() => import("./pages/app/GestionActualites"));
+const AvisVisiteurs = lazy(() => import("./pages/app/AvisVisiteurs"));
 const Adhesion = lazy(() => import("./pages/Adhesion"));
 const InscriptionMembre = lazy(() => import("./pages/InscriptionMembre"));
 const Espace = lazy(() => import("./pages/app/Espace"));
@@ -98,6 +99,7 @@ const App = () => (
               <Route path="/be/comptes" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/be/roles" element={<Protege bureau><GestionRoles /></Protege>} />
               <Route path="/be/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
+              <Route path="/be/avis" element={<Protege bureau permission="feedback.view"><AvisVisiteurs /></Protege>} />
               <Route path="/team" element={<LegacyRedirect to="/be" />} />
               <Route path="/team/login" element={<LegacyRedirect to="/be/login" />} />
               <Route path="/team/invitation" element={<LegacyRedirect to="/be/invitation" />} />

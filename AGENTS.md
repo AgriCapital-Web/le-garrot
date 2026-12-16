@@ -75,3 +75,14 @@
 - Ne pas modifier la base ni appliquer de migration avant confirmation explicite de la cible.
 - Documentation de travail : `IKOFFI_Dev/`.
 - **Feuille de route obligatoire :** lire et suivre intégralement [`IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md`](IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md) avant toute intervention. Toute IA doit mettre à jour son journal d’exécution avec des preuves réelles.
+
+
+## Évolutions éditoriales et retours visiteurs — 16 décembre 2026
+- Les images et vidéos des actualités sont téléversées dans Vercel Blob via `/api/article-media`. L'API vérifie la session Neon Auth et la permission `communication.manage`.
+- Neon ne conserve que les URL des médias dans `actualites.image_couverture`, `actualites.contenu` et `actualites.media_diaporama`. Ne jamais enregistrer de données Base64 de médias dans PostgreSQL.
+- Une actualité accepte une image de couverture et au plus dix médias complémentaires (images ou vidéos MP4/WebM). Le diaporama public présente la couverture pendant cinq secondes, puis les médias en boucle.
+- Le questionnaire public est anonyme : ne pas ajouter de nom, téléphone, e-mail ou identifiant membre aux réponses. Les réponses sont enregistrées dans `avis_visiteurs`.
+- La consultation des réponses est réservée aux rôles du Bureau Exécutif disposant de `feedback.view`. Les politiques RLS restent obligatoires ; ne pas exposer les réponses dans les pages publiques.
+- Les animations doivent respecter `prefers-reduced-motion` et rester utilisables sur mobile.
+
+- Les réponses publiques du questionnaire sont enregistrées via `public.enregistrer_avis_visiteur`, fonction SECURITY DEFINER à arguments contrôlés. Ne pas rétablir l'insertion directe anonyme dans la table.

@@ -550,9 +550,16 @@ export type Database = {
         }
         Relationships: []
       }
+      avis_visiteurs: {
+        Row: { id: string; type_visiteur: string; reponses: Json; version_questionnaire: string; page_source: string; created_at: string }
+        Insert: { id?: string; type_visiteur: string; reponses: Json; version_questionnaire?: string; page_source?: string; created_at?: string }
+        Update: { id?: string; type_visiteur?: string; reponses?: Json; version_questionnaire?: string; page_source?: string; created_at?: string }
+        Relationships: []
+      }
       actualites: {
         Row: {
           id: string
+          media_diaporama: Json
           titre: string
           slug: string
           chapeau: string
@@ -575,6 +582,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           id?: string
+          media_diaporama?: Json
           titre: string
           slug: string
           chapeau?: string
@@ -596,6 +604,7 @@ export type Database = {
         }
         Update: {
           id?: string
+          media_diaporama?: Json
           titre?: string
           slug?: string
           chapeau?: string
@@ -663,6 +672,7 @@ export type Database = {
         Args: { _adhesion_id: string; _object_key: string; _file_name: string }
         Returns: undefined
       }
+      enregistrer_avis_visiteur: { Args: { _type: string; _reponses: Json; _page?: string }; Returns: string }
       enregistrer_paiement: {
         Args: {
           _adhesion_id: string

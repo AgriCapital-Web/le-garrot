@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ActualitesTeaser } from "@/components/site/ActualitesTeaser";
+import { QuestionnaireAvis } from "@/components/site/QuestionnaireAvis";
 import { ArrowRight, ArrowUpRight, HeartHandshake, ShieldCheck, Users, GraduationCap, Gift, PartyPopper, Sun, Clock3, FileCheck2, HandHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteLayout } from "@/components/site/SiteLayout";
@@ -11,6 +12,18 @@ const heroSlides = [
   { image: "/1797287466519.png", alt: "Un accueil au sein de la mutuelle" },
   { image: "/1797287526727.png", alt: "Des proches réunis autour de la solidarité" },
   { image: "/1797287532997.png", alt: "Les membres de la mutuelle réunis" },
+  { image: "/1797377199433.jpg", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408175784.jpg", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408190436.jpg", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408204116.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408209930.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408214629.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408223969.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408228582.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408249772.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408275942.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408324672.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
+  { image: "/1797408330004.png", alt: "La vie de la Mutuelle d’Assistance LE GARROT" },
 ];
 
 const prestations = [
@@ -27,11 +40,11 @@ const tempsForts = [
 
 export default function Index() {
   const [heroIndex, setHeroIndex] = useState(0);
-  useEffect(() => { const timer = window.setInterval(() => setHeroIndex((v) => (v + 1) % heroSlides.length), 5600); return () => window.clearInterval(timer); }, []);
+  useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const timer = window.setInterval(() => setHeroIndex((v) => (v + 1) % heroSlides.length), 6800); return () => window.clearInterval(timer); }, []);
   return (
     <SiteLayout>
       <section className="garrot-hero relative isolate overflow-hidden text-white">
-        <img key={heroSlides[heroIndex].image} src={heroSlides[heroIndex].image} alt={heroSlides[heroIndex].alt} className="absolute inset-0 -z-20 h-full w-full animate-[heroFade_.9s_ease] object-cover object-center" fetchPriority="high" decoding="async" />
+        <img key={heroSlides[heroIndex].image} src={heroSlides[heroIndex].image} alt={heroSlides[heroIndex].alt} className="absolute inset-0 -z-20 h-full w-full animate-[heroFade_.9s_ease] motion-safe:animate-[heroZoom_24s_ease-in-out_infinite_alternate] object-cover object-center" fetchPriority="high" decoding="async" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071b4b]/95 via-[#0b2860]/85 to-[#0b2860]/30" />
         <div className="container relative grid min-h-[500px] sm:min-h-[560px] lg:min-h-[620px] items-center gap-12 py-14 lg:grid-cols-[1.05fr_.95fr] lg:py-16">
           <div className="max-w-2xl">
@@ -127,6 +140,7 @@ export default function Index() {
       </section>
 
       <ActualitesTeaser />
+      <QuestionnaireAvis />
 
       <section className="bg-[#10275a] py-14 text-white">
         <div className="container grid items-center gap-10 lg:grid-cols-[1fr_420px]">

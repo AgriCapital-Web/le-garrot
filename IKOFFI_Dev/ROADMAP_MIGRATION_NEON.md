@@ -523,3 +523,15 @@ Branche : `main`
 - Migration testée sur la branche de sauvegarde.
 - Les tests d’intégration Auth et e-mail, la recette responsive sur appareils réels et le test final du parcours d’invitation restent à effectuer.
 - Ne pas considérer l’envoi réel ni l’acceptation d’une invitation comme validés avant ce test de bout en bout.
+
+
+## Journal d’exécution — 16 décembre 2026
+- Migration PostgreSQL `0021_actualites_media_feedback` préparée, testée sur une branche temporaire puis appliquée à la branche principale `br-empty-morning-beb417e5`.
+- Ajout de `actualites.media_diaporama` (maximum dix références) et de la table `avis_visiteurs`, avec insertion publique limitée et lecture protégée par `feedback.view`.
+- Les rôles actifs du Bureau Exécutif reçoivent la permission `feedback.view` ; le rôle `adherent` ne la reçoit pas.
+- Évolution de l’éditeur pour téléverser les images et vidéos hors base, et création d’un diaporama éditorial sur la vitrine.
+- Ajout du questionnaire anonyme différé et de son tableau de consultation dans le Bureau Exécutif.
+- Ressources photographiques supplémentaires intégrées au diaporama de la page d’accueil.
+- Les données personnelles des membres ne sont pas ajoutées au dépôt. La validation de compilation, le commit et le déploiement restent à effectuer après contrôle de la livraison.
+
+- Correctif de sécurité : l'insertion publique des avis passe par `enregistrer_avis_visiteur` (SECURITY DEFINER, validation du type et de la taille). L'insertion directe dans la table est révoquée pour les rôles anonymes et authentifiés ; la lecture reste réservée au Bureau Exécutif.

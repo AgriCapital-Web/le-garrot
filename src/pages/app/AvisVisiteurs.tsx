@@ -1,0 +1,43 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { BarChart3, CalendarDays, MessageSquareText, UserRoundCheck, UserRoundX, Search, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { BureauAppLayout } from "@/components/app/AppLayout";
+import { neon } from "@/integrations/neon/client";
+
+type Avis = { id: string; type_visiteur: "membre" | "non_membre" | "ancien_membre" | "ne_sait_pas"; reponses: Record<string, string | string[]>; version_questionnaire: string; page_source: string; created_at: string };
+const db = neon as unknown as { from: (table: string) => any };
+const libelles: Record<string,string> = { connaissance:"Connaissance de LE GARROT", statut:"Relation avec la mutuelle", information:"Canal d’information", numerique:"Usage de LE GARROT 2.0", attentes:"Attentes prioritaires", suggestion:"Suggestion libre" };
+const typeLabel: Record<Avis["type_visiteur"],string> = { membre:"Membre", non_membre:"Non-membre", ancien_membre:"Ancien membre", ne_sait_pas:"Non précisé" };
+const dateFr = (value: string) => new Date(value).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
+export default function AvisVisiteurs() {
+  const [filtre,setFiltre]=useState<"tous"|"membre"|"non_membre"|"ancien_membre">("tous");
+  const [recherche,setRecherche]=useState("");
+  const q=useQuery({queryKey:["avis-visiteurs"],queryFn:async()=>{const {data,error}=await db.from("avis_visiteurs").select("id,type_visiteur,reponses,version_questionnaire,page_source,created_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;return (data??[]) as Avis[];},staleTime:30000});
+  const avis=q.data??[];
+  const filtres=useMemo(()=>avis.filter(a=>(filtre==="tous"||a.type_visiteur===filtre)&&JSON.stringify(a.reponses).toLowerCase().includes(recherche.toLowerCase())),[avis,filtre,recherche]);
+  const membres=avis.filter(a=>a.type_visiteur==="membre").length;
+  const nonMembres=avis.filter(a=>a.type_visiteur==="non_membre").length;
+  const dernierMois=avis.filter(a=>Date.now()-new Date(a.created_at).getTime()<30*86400000).length;
+  const attentes=avis.flatMap(a=>Array.isArray(a.reponses.attentes)?a.reponses.attentes:[]);
+  const repartition=Object.entries(attentes.reduce<Record<string,number>>((acc,v)=>{acc[v]=(acc[v]??0)+1;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  const maxAttente=Math.max(1,...repartition.map(x=>x[1]));
+  return <BureauAppLayout><div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Écoute et amélioration continue</p><h1 className="mt-2 text-3xl font-black text-[#10275a]">Avis des visiteurs</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Les retours recueillis sur la vitrine et les services numériques de LE GARROT 2.0.</p></div><Button variant="outline" onClick={()=>void q.refetch()} disabled={q.isFetching}><RefreshCw className={"mr-2 h-4 w-4 "+(q.isFetching?"animate-spin":"")}/>Actualiser</Button></div>
+    {q.isError&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Les réponses ne peuvent pas être chargées. Vérifiez vos droits d’accès puis réessayez.</div>}
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <article className="rounded-2xl border bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-slate-500"><span className="text-sm font-semibold">Réponses reçues</span><MessageSquareText className="h-5 w-5 text-orange-500"/></div><p className="mt-3 text-3xl font-black tabular-nums text-[#10275a]">{avis.length}</p><p className="mt-1 text-xs text-slate-500">Total enregistré</p></article>
+      <article className="rounded-2xl border bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-slate-500"><span className="text-sm font-semibold">Membres</span><UserRoundCheck className="h-5 w-5 text-blue-700"/></div><p className="mt-3 text-3xl font-black tabular-nums text-[#10275a]">{membres}</p><p className="mt-1 text-xs text-slate-500">{avis.length?Math.round(membres/avis.length*100):0}% des réponses</p></article>
+      <article className="rounded-2xl border bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-slate-500"><span className="text-sm font-semibold">Non-membres</span><UserRoundX className="h-5 w-5 text-orange-600"/></div><p className="mt-3 text-3xl font-black tabular-nums text-[#10275a]">{nonMembres}</p><p className="mt-1 text-xs text-slate-500">{avis.length?Math.round(nonMembres/avis.length*100):0}% des réponses</p></article>
+      <article className="rounded-2xl border bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-slate-500"><span className="text-sm font-semibold">30 derniers jours</span><CalendarDays className="h-5 w-5 text-orange-500"/></div><p className="mt-3 text-3xl font-black tabular-nums text-[#10275a]">{dernierMois}</p><p className="mt-1 text-xs text-slate-500">Réponses récentes</p></article>
+    </div>
+    <div className="grid items-start gap-5 lg:grid-cols-[.85fr_1.15fr]">
+      <section className="rounded-2xl border bg-white p-5 shadow-sm"><div className="flex items-center gap-2"><BarChart3 className="h-5 w-5 text-orange-500"/><h2 className="font-bold text-[#10275a]">Attentes prioritaires</h2></div><p className="mt-1 text-xs text-slate-500">Nombre de fois où chaque attente a été sélectionnée.</p>{repartition.length?<div className="mt-6 space-y-4">{repartition.map(([label,count])=><div key={label}><div className="mb-1 flex items-start justify-between gap-3 text-xs"><span className="font-medium leading-5 text-slate-700">{label}</span><strong className="shrink-0 tabular-nums text-[#10275a]">{count}</strong></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-orange-500 transition-all" style={{width:(count/maxAttente*100)+"%"}}/></div></div>)}</div>:<p className="py-10 text-center text-sm text-slate-400">Les tendances apparaîtront après les premières réponses.</p>}</section>
+      <section className="min-w-0 rounded-2xl border bg-white p-5 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Réponses individuelles</h2><p className="mt-1 text-xs text-slate-500">{filtres.length} réponse(s) affichée(s) · données anonymes</p></div><div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"/><Input value={recherche} onChange={e=>setRecherche(e.target.value)} placeholder="Rechercher dans les réponses" className="pl-9"/></div></div>
+        <div className="mt-4 flex flex-wrap gap-2">{(["tous","membre","non_membre","ancien_membre"] as const).map(x=><button key={x} type="button" onClick={()=>setFiltre(x)} className={"rounded-full border px-3 py-1.5 text-xs font-semibold "+(filtre===x?"border-[#10275a] bg-[#10275a] text-white":"border-slate-200 text-slate-600 hover:border-orange-300")}>{x==="tous"?"Tous":x==="non_membre"?"Non-membres":x==="ancien_membre"?"Anciens membres":"Membres"}</button>)}</div>
+        <div className="mt-4 divide-y">{q.isLoading?<p className="py-12 text-center text-sm text-slate-500">Chargement des réponses…</p>:filtres.length===0?<p className="py-12 text-center text-sm text-slate-500">Aucune réponse pour ce filtre.</p>:filtres.map(a=><article key={a.id} className="py-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#10275a]">{typeLabel[a.type_visiteur]}</span><time className="text-xs text-slate-400">{dateFr(a.created_at)}</time></div><dl className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries(a.reponses??{}).filter(([key,value])=>key!=="suggestion"&&value!==""&&value!==null).map(([key,value])=><div key={key} className="min-w-0"><dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{libelles[key]??key}</dt><dd className="mt-1 break-words text-sm leading-6 text-slate-700">{Array.isArray(value)?value.join(" · "):String(value)}</dd></div>)}</dl>{typeof a.reponses?.suggestion==="string"&&a.reponses.suggestion.trim()&&<blockquote className="mt-3 rounded-xl border-l-4 border-orange-400 bg-orange-50/70 p-3 text-sm leading-6 text-slate-700">{a.reponses.suggestion}</blockquote>}</article>)}</div>
+      </section>
+    </div>
+  </div></BureauAppLayout>;
+}
