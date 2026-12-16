@@ -158,8 +158,7 @@ export default function Index() {
         <style>{`@keyframes garrot-partners-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}.garrot-partners-track{display:flex;width:max-content;animation:garrot-partners-marquee 42s linear infinite}.garrot-partners-track:hover{animation-play-state:paused}@media(prefers-reduced-motion:reduce){.garrot-partners-track{animation:none}}`}</style>
         <div className="container">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-orange-600">Écosystème</p><h2 id="partenaires-title" className="mt-2 text-3xl font-extrabold text-[#10275a] sm:text-4xl">Partenaires</h2></div>
-            <p className="text-sm font-medium text-slate-500">Un réseau au service des membres.</p>
+            <div><h2 id="partenaires-title" className="text-3xl font-extrabold text-[#10275a] sm:text-4xl">Partenaires</h2></div>
           </div>
         </div>
         <div className="mt-7 overflow-hidden">
