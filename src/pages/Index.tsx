@@ -44,7 +44,7 @@ const partnerPhotos = [
 const partenaires = [
   "NSIA Assurances", "SUNU Assurances", "Allianz Côte d’Ivoire", "PISAM",
   "Polyclinique de l’Indénié", "Polyclinique Farah", "Orange Money", "Wave",
-  "MTN Mobile Money", "Moov Money", "MUGEF-CI", "CIMA",
+  "MTN Mobile Money", "Moov Money", "MUGEF-CI", "GIEPHARM",
 ];
 
 const tempsForts = [
