@@ -83,10 +83,6 @@ export default async function handler(req, res) {
   if (messages.reduce((total, item) => total + item.content.length, 0) > 9000) {
     return res.status(413).json({ error: "La conversation est trop longue. Recommencez avec une question plus courte." });
   }
-  if (!process.env.AI_GATEWAY_API_KEY) {
-    return res.status(503).json({ error: "L’assistant est momentanément indisponible. Vous pouvez joindre directement le Bureau." });
-  }
-
   try {
     const forwarded = req.headers["x-forwarded-for"];
     const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
@@ -95,8 +91,9 @@ export default async function handler(req, res) {
 
     const sql = getDatabase();
     let actualitesContext = "";
+    let actualites = [];
     try {
-      const actualites = await sql.unsafe("SELECT titre, chapeau, categorie, slug, publie_le, contenu FROM public.actualites WHERE statut = 'publie' AND publie_le IS NOT NULL AND publie_le <= now() ORDER BY publie_le DESC LIMIT 8");
+      actualites = await sql.unsafe("SELECT titre, chapeau, categorie, slug, publie_le, contenu FROM public.actualites WHERE statut = 'publie' AND publie_le IS NOT NULL AND publie_le <= now() ORDER BY publie_le DESC LIMIT 8");
       if (actualites.length) {
         const lignes = actualites.map((a) => {
           const blocs = Array.isArray(a.contenu) ? a.contenu.map((b) => typeof b?.text === "string" ? b.text : Array.isArray(b?.items) ? b.items.join("; ") : "").filter(Boolean).join(" ").slice(0, 900) : "";
@@ -107,6 +104,21 @@ export default async function handler(req, res) {
     } catch (error) {
       console.warn("Garrot: actualités dynamiques indisponibles", error instanceof Error ? error.message : "unknown");
     }
+
+    if (!process.env.AI_GATEWAY_API_KEY) {
+      const question = messages[messages.length - 1].content.toLocaleLowerCase("fr");
+      if (/actualit|nouveaut|no[eë]l|rentr[eé]e|scolair|publication/.test(question) && actualites.length) {
+        const matches = actualites.filter((a) => {
+          const texte = (String(a.titre || "") + " " + String(a.chapeau || "")).toLocaleLowerCase("fr");
+          return /actualit|nouveaut/.test(question) || question.split(/\\s+/).some((mot) => mot.length > 3 && texte.includes(mot));
+        }).slice(0, 3);
+        const selection = matches.length ? matches : actualites.slice(0, 3);
+        const reply = selection.map((a) => a.titre + "\\n" + a.chapeau + "\\nLire : /actualites/" + a.slug).join("\\n\\n");
+        return res.status(200).json({ reply: "Voici les dernières informations publiées par LE GARROT :\\n\\n" + reply });
+      }
+      return res.status(503).json({ error: "Je peux répondre aux questions courantes et consulter les actualités publiées. Pour une question plus spécifique, le service IA complet doit être activé." });
+    }
+
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
       headers: {
