@@ -14,6 +14,7 @@ const table = () => neon.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
 function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim(); }
+const normaliserLigne = (value?: string) => normaliserTexte(value).replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -137,8 +138,8 @@ export default function Actualites() {
         <div className="container flex min-h-[460px] items-end pb-12 pt-20 sm:min-h-[560px] sm:pb-16"><div className="max-w-4xl">
           <Link to="/actualites" className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4"/> Toutes les actualités</Link>
           <p className="mt-10 text-xs font-extrabold uppercase tracking-[.2em] text-orange-300">{article.categorie}</p>
-          <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[1.05] sm:text-5xl md:text-6xl">{normaliserTexte(article.titre)}</h1>
-          <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{normaliserTexte(article.chapeau)}</p>
+          <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[1.05] sm:text-5xl md:text-6xl">{normaliserLigne(article.titre)}</h1>
+          <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{normaliserLigne(article.chapeau)}</p>
           <div className="mt-7 flex flex-wrap gap-5 text-sm text-white/75"><span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{dateFr(article.publie_le)}</span><span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4"/>{article.temps_lecture} min de lecture</span></div>
         </div></div>
       </section>
@@ -170,7 +171,7 @@ export default function Actualites() {
         <div className="container flex min-h-[min(82vh,850px)] items-end pb-16 pt-20 sm:min-h-[min(88vh,900px)] sm:pb-24"><div key={diapo?.id || "empty"} className="max-w-5xl animate-[slideIn_900ms_cubic-bezier(.2,.8,.2,1)_both]">
           <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.22em] text-orange-300"><span className="h-2 w-2 animate-pulse rounded-full bg-orange-400"/>Le journal vivant de LE GARROT</p>
           <p className="mt-8 text-xs font-bold uppercase tracking-[.2em] text-white/70">{diapo?.categorie || "Actualités"} · {diapo ? dateFr(diapo.publie_le) : ""}</p>
-          <h1 className="mt-4 max-w-5xl text-balance text-4xl font-black leading-[.98] tracking-tight drop-shadow-2xl sm:text-6xl md:text-7xl">{normaliserTexte(diapo?.titre || "La vie de LE GARROT.")}</h1>
+          <h1 className="mt-4 max-w-5xl text-balance text-4xl font-black leading-[.98] tracking-tight drop-shadow-2xl sm:text-6xl md:text-7xl">{normaliserLigne(diapo?.titre || "La vie de LE GARROT.")}</h1>
           <p className="mt-6 max-w-3xl text-base leading-8 text-white/85 drop-shadow sm:text-xl">{diapo?.chapeau || "Les actualités, les actions et les informations de la mutuelle."}</p>
           {diapo && <Link to={"/actualites/"+diapo.slug} className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-orange-500 px-6 font-bold text-white shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:bg-orange-600">Lire cette actualité <ArrowRight className="h-4 w-4"/></Link>}
         </div></div>
