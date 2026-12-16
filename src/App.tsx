@@ -13,6 +13,7 @@ const Index = lazy(() => import("./pages/Index"));
 const Actualites = lazy(() => import("./pages/Actualites"));
 const GestionActualites = lazy(() => import("./pages/app/GestionActualites"));
 const AvisVisiteurs = lazy(() => import("./pages/app/AvisVisiteurs"));
+const GarrotComm = lazy(() => import("./pages/app/GarrotComm"));
 const Adhesion = lazy(() => import("./pages/Adhesion"));
 const InscriptionMembre = lazy(() => import("./pages/InscriptionMembre"));
 const Espace = lazy(() => import("./pages/app/Espace"));
