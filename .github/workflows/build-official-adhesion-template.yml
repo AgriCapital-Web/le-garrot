@@ -1,0 +1,94 @@
+name: Build faithful LE GARROT adhesion PDF template
+on:
+  push:
+    branches:
+      - pdf-template-fix
+    paths:
+      - ".github/workflows/build-official-adhesion-template.yml"
+permissions:
+  contents: write
+jobs:
+  build-template:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDF tools and original typography
+        run: |
+          sudo find /etc/apt/sources.list.d -type f -exec sed -i '/packages.microsoft.com/s/^/#/' {} \;
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils fonts-texgyre
+          python -m pip install --quiet pymupdf
+      - name: Remove only sample data from the official PDF
+        run: |
+          python - <<'PY'
+          import fitz, glob, os, shutil
+          source = "public/Fiche_Adhesion_GAR-00003 (1).pdf"
+          output = "public/Fiche_Adhesion_Modele_Vierge.pdf"
+          doc = fitz.open(source)
+          page = doc[0]
+          removed = []
+          for block in page.get_text("dict")["blocks"]:
+              for line in block.get("lines", []):
+                  for span in line.get("spans", []):
+                      text = span["text"].strip()
+                      font = span["font"]
+                      box = fitz.Rect(span["bbox"])
+                      remove = "TeXGyreChorus-MediumItalic" in font
+                      remove = remove or text in {
+                          "GAR-00003",
+                          "Établie le 15 décembre 2026",
+                          "FICHE OFFICIELLE D'ADHÉSION",
+                          "DOSSIER VALIDÉ PAR LE BUREAU",
+                          "PERSONNE COUVERTE (1)",
+                      }
+                      remove = remove or text.startswith("VÉRIFICATION")
+                      remove = remove or (box.x0 > 520 and box.y0 > 800)
+                      remove = remove or (box.x0 > 420 and box.y0 > 790 and ("Édité" in text or "15 décembre" in text))
+                      if remove and not box.is_empty:
+                          page.add_redact_annot(box, fill=None, text=None)
+                          removed.append({"text":text,"font":font,"bbox":list(box)})
+          page.apply_redactions(images=0, graphics=0)
+          doc.set_metadata({
+              "title": "Fiche officielle d'adhésion — Modèle vierge",
+              "author": "Mutuelle d'Assistance Le Garrot",
+              "subject": "Modèle officiel vierge destiné au remplissage numérique",
+          })
+          doc.save(output, garbage=4, deflate=True)
+          print("REMOVED_SPANS", len(removed))
+          for item in removed:
+              print("REMOVED", item)
+          clean = fitz.open(output)
+          text = clean[0].get_text()
+          for forbidden in ["DIDO", "Éric Stéphane", "Daloa — Toroguhé", "stephdido07@gmail.com", "3840469736326", "15 décembre 2026", "DOSSIER VALIDÉ PAR LE BUREAU"]:
+              if forbidden in text:
+                  raise SystemExit("Sample data still present: " + forbidden)
+          for required in ["ADHÉRENT PRINCIPAL / TUTEUR", "AYANT DROIT", "INFORMATIONS DE L'ADHÉSION", "LE PRÉSIDENT"]:
+              if required not in text:
+                  raise SystemExit("Official template label missing: " + required)
+          font_candidates = glob.glob("/usr/share/fonts/**/*chorus*italic*.otf", recursive=True) + glob.glob("/usr/share/fonts/**/*chorus*italic*.ttf", recursive=True)
+          if not font_candidates:
+              raise SystemExit("TeX Gyre Chorus italic font not found")
+          os.makedirs("public/fonts", exist_ok=True)
+          shutil.copyfile(font_candidates[0], "public/fonts/texgyrechorus-italic.otf" if font_candidates[0].endswith(".otf") else "public/fonts/texgyrechorus-italic.ttf")
+          print("FONT_FILE", font_candidates[0])
+          PY
+      - name: Render and verify the blank model
+        run: |
+          pdftoppm -png -r 160 -f 1 -singlefile "public/Fiche_Adhesion_Modele_Vierge.pdf" /tmp/garrot-template-blank
+          pdfinfo "public/Fiche_Adhesion_Modele_Vierge.pdf"
+      - name: Save visual verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: garrot-blank-template-review
+          path: |
+            public/Fiche_Adhesion_Modele_Vierge.pdf
+            public/fonts/texgyrechorus-italic.*
+            /tmp/garrot-template-blank.png
+          retention-days: 2
+      - name: Commit generated template and font
+        run: |
+          git config user.name "AgriCapital"
+          git config user.email "246775369+adminagricapital@users.noreply.github.com"
+          git add public/Fiche_Adhesion_Modele_Vierge.pdf public/fonts/texgyrechorus-italic.*
+          git commit -m "Créer le modèle vierge fidèle de la fiche d'adhésion"
+          git push origin pdf-template-fix
