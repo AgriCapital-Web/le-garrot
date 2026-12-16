@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, Send, X, LoaderCircle } from "lucide-react";
-import { CONTACTS } from "@/lib/mutuelle";
+import { CONTACTS, FORMULES, CARENCE_MOIS, PRET, formatFCFA } from "@/lib/mutuelle";
 
 type Msg = { de: "garrot" | "moi"; texte: string; lien?: { to: string; label: string } };
 const SUGG = ["Combien coûte l'adhésion ?", "Les carences", "Assistance décès", "Prêt scolaire", "Contact"];
+
+function reponseLocale(question: string): string | null {
+  const q = question.toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  if (/bonjour|salut|bonsoir|merci/.test(q) && q.length < 45) return "Bonjour et bienvenue sur LE GARROT. Je peux vous renseigner sur les formules, les carences, l’assistance décès, les prêts et les démarches. Quelle information recherchez-vous ?";
+  if (/adhesion|tarif|cout|prix|formule|combien.*payer/.test(q)) return "Voici les droits d’adhésion :\n" + Object.values(FORMULES).map(f => "• " + f.label + " : " + formatFCFA(f.montant)).join("\n") + "\nChaque personne supplémentaire au-delà de cinq personnes est facturée 5 000 FCFA. Les carences sont calculées séparément.";
+  if (/carence|echeance/.test(q)) return "La période de carence comprend " + CARENCE_MOIS + " échéances espacées de 30 jours. Le montant est de 2 000 FCFA par personne et par échéance, tuteur compris. La carence n’est clôturée qu’après paiement des huit échéances dues pour toutes les personnes de l’adhésion.";
+  if (/pret|scolaire|etudiant|eleve/.test(q)) return "Après les huit mois de carence, le plafond de prêt commence à " + formatFCFA(PRET.min) + ", augmente de 50 000 FCFA par année supplémentaire d’ancienneté et peut atteindre " + formatFCFA(PRET.plafond) + ". Toute demande reste soumise aux règles et à la validation du Bureau Exécutif.";
+  if (/deces|assistance|remplacement|reconstitution/.test(q)) return "L’assistance décès est conditionnée à la fin des carences et à la régularité de toutes les reconstitutions exigibles. Les montants bruts prévus sont de 750 000 FCFA de 9 mois à moins de 6 ans, 850 000 FCFA de 6 à moins de 10 ans et 1 000 000 FCFA à partir de 10 ans. Le Bureau Exécutif examine et valide chaque dossier.";
+  if (/contact|telephone|whatsapp|bureau/.test(q)) return "Vous pouvez joindre le Bureau Exécutif au " + CONTACTS.join(" ou au ") + ". Le premier numéro est également disponible sur WhatsApp.";
+  return null;
+}
 
 export function Garrot() {
   const [open, setOpen] = useState(false);
@@ -39,9 +50,10 @@ export function Garrot() {
       }
       setMsgs((current) => [...current, { de: "garrot", texte: payload.reply }]);
     } catch (error) {
+      const locale = reponseLocale(question);
       setMsgs((current) => [...current, {
         de: "garrot",
-        texte: error instanceof Error ? error.message : "Je ne peux pas répondre pour le moment.",
+        texte: locale || "Je ne peux pas traiter cette question pour le moment. Le Bureau Exécutif pourra vous confirmer cette information.",
         lien: { to: "/contact", label: "Contacter le Bureau" },
       }]);
     } finally {
