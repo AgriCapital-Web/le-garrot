@@ -9,6 +9,7 @@ import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 
 import { useAuth } from "@/lib/auth";
+import { GestionDonnees } from "@/components/app/GestionDonnees";
 import { neon } from "@/integrations/neon/client";
 
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
@@ -28,13 +29,9 @@ export default function Gestion() {
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
   const [rechercheMembre, setRechercheMembre] = useState("");
-  const [membreSelectionne, setMembreSelectionne] = useState("");
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
   const [operations, setOperations] = useState<OperationAdmin[]>([]);
-  const [rechercheRegistreMembres, setRechercheRegistreMembres] = useState("");
-  const [rechercheRegistreAdhesions, setRechercheRegistreAdhesions] = useState("");
   const [ficheRegistreMembre, setFicheRegistreMembre] = useState("");
-  const [ficheRegistreAdhesion, setFicheRegistreAdhesion] = useState("");
   const d = q.data;
   useEffect(() => {
     if (!estBureau) return;
@@ -101,9 +98,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
 
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const lignesRegistreMembres = d.adhesions.flatMap((a) => a.membres.filter((m) => m.lien === "Tuteur" && m.statut !== "retire").map((m) => ({ a, m }))).filter(({ a, m }) => [m.id, m.nom, m.prenoms, m.statut, a.numero, a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0, 500);
-  const lignesRegistreAdhesions = d.adhesions.filter((a) => a.validationStatut !== "valide" && a.statut !== "active" && a.statut !== "archivee" && [a.numero, a.nom, a.prenoms, a.telephone, a.formule, a.statut, a.validationStatut].join(" ").toLocaleLowerCase("fr").includes(rechercheRegistreAdhesions.toLocaleLowerCase("fr"))).slice(0, 200);
   const ficheMembreActive = lignesRegistreMembres.find(({ m }) => m.id === ficheRegistreMembre);
-  const ficheAdhesionActive = d.adhesions.find((a) => a.id === ficheRegistreAdhesion);
   const carte = "rounded-2xl border bg-card p-4 space-y-2";
   return (
     <BureauAppLayout><div className="border-b bg-white px-6 py-3"><h1 className="text-xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-xs font-medium text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} membres · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}{msg && <p role="status" className="mt-2 rounded-lg bg-secondary px-3 py-2 text-xs font-semibold">{msg}</p>}</div>

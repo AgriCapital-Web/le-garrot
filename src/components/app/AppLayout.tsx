@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/lib/auth";
