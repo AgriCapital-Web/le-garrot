@@ -245,6 +245,11 @@ export default function GarrotComm() {
       audio.loop=false;audio.currentTime=0;audio.volume=0.85;
       await audio.play();
       setRingtoneEnabled(true);
+      if(incomingMeeting){
+        audio.loop=true;
+        toast.success("Sonnerie activée. L’appel entrant sonne maintenant.");
+        return;
+      }
       window.setTimeout(()=>{audio.pause();audio.currentTime=0;audio.loop=true;},650);
       toast.success("Sonnerie d’appel activée sur cet appareil.");
     }catch{
