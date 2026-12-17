@@ -19,9 +19,13 @@ function hash(value) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
   if (!applyOriginHeaders(req, res)) return res.status(403).json({ ok: false, error: "Origine non autorisée pour ce service." });
-  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "OPTIONS") return req.headers.origin ? res.status(204).end() : res.status(403).end();
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Méthode non autorisée." });
+  if (!req.headers.origin) return res.status(403).json({ ok: false, error: "Origine non autorisée pour ce service." });
+  if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) return res.status(415).json({ ok: false, error: "Format de requête non pris en charge." });
 
   const numero = String(req.body?.numero || "").trim().toUpperCase();
   let telephone = String(req.body?.telephone || "").replace(/\D/g, "");
@@ -36,6 +40,7 @@ export default async function handler(req, res) {
     const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
     const ipKey = hash("garrot-member-ip:" + ip);
     const pairKey = hash("garrot-member-pair:" + numero + ":" + telephone);
+    const referenceKey = hash("garrot-member-reference:" + numero);
     const [match] = await sql.unsafe(
       "WITH ip_limit AS (" +
         "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
@@ -49,20 +54,30 @@ export default async function handler(req, res) {
         "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
         "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
         "updated_at=now() RETURNING attempt_count" +
+      "), reference_limit AS (" +
+        "INSERT INTO public.api_rate_limits AS limits (key_hash,window_started_at,attempt_count,updated_at) " +
+        "VALUES ($3,now(),1,now()) ON CONFLICT (key_hash) DO UPDATE SET " +
+        "attempt_count=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE limits.attempt_count+1 END, " +
+        "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
+        "updated_at=now() RETURNING attempt_count" +
       "), matched_member AS (" +
-        "SELECT id,numero,user_id FROM public.adhesions WHERE upper(numero)=$3 AND archive_at IS NULL " +
+        "SELECT id,numero,user_id FROM public.adhesions WHERE upper(numero)=$4 AND archive_at IS NULL " +
         "AND statut <> 'archivee' AND (" +
-          "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$4 OR " +
-          "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$4 OR " +
-          "regexp_replace(coalesce(telephone_secondaire,''),'[^0-9]','','g')=$4" +
+          "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$5 OR " +
+          "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$5 OR " +
+          "regexp_replace(coalesce(telephone_secondaire,''),'[^0-9]','','g')=$5" +
         ") LIMIT 1" +
       ") " +
       "SELECT matched_member.id,matched_member.numero,matched_member.user_id, " +
-      "(ip_limit.attempt_count<=25 AND pair_limit.attempt_count<=5) AS allowed " +
-      "FROM ip_limit CROSS JOIN pair_limit LEFT JOIN matched_member ON true",
-      [ipKey, pairKey, numero, telephone],
+      "(ip_limit.attempt_count<=25 AND pair_limit.attempt_count<=5 AND reference_limit.attempt_count<=12) AS allowed " +
+      "FROM ip_limit CROSS JOIN pair_limit CROSS JOIN reference_limit LEFT JOIN matched_member ON true",
+      [ipKey, pairKey, referenceKey, numero, telephone],
     );
-    if (!match?.allowed) return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
+    if (!match?.allowed) {
+      console.warn("[GARROT_AUTH_RATE_LIMIT] member-login", { ipHash: hash(ip).slice(0, 12), referenceHash: hash(numero).slice(0, 12) });
+      res.setHeader("Retry-After", "900");
+      return res.status(429).json({ ok: false, error: "Trop de tentatives. Réessayez dans quelques minutes." });
+    }
     if (!match.id) return res.status(401).json({ ok: false, error: "Identifiant membre ou numéro de téléphone incorrect." });
 
     const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
