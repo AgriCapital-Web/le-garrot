@@ -39,8 +39,8 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   useEffect(() => {
     if (!bureau || !authReady || !user || estBureau || forcePasswordChange || switchingAccount) return;
     setSwitchingAccount(true);
-    void neon.auth.signOut().finally(() => window.location.replace("/be/login"));
-  }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount]);
+    void neon.auth.signOut().finally(() => navigate("/be/login", { replace: true }));
+  }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount, navigate]);
 
   if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Changement de session…</div></AppEntryLayout>;
   if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
@@ -71,7 +71,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
             const reason = state.data?.reason;
             throw new Error(reason === "temporary_password_expired" ? "Le mot de passe temporaire a expiré. Demandez au Super Admin de réactiver votre compte." : reason === "temporary_password_already_used" ? "Ce mot de passe temporaire a déjà été utilisé. Demandez au Super Admin de réactiver votre compte." : state.error?.message || "Ce compte ne peut pas être activé.");
           }
-          window.location.replace(state.data.needs_activation ? "/be/activation" : "/be");
+          navigate(state.data.needs_activation ? "/be/activation" : "/be", { replace: true });
         }
         return;
       }
@@ -79,7 +79,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
       if (memoriser) localStorage.setItem("garrot-member-login", JSON.stringify({ identifiant: value, telephone: telephone.trim() }));
       else localStorage.removeItem("garrot-member-login");
       await ouvrirAccesMembre(value, telephone);
-      window.location.replace("/me?welcome=1");
+      navigate("/me?welcome=1", { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "La connexion n’a pas abouti. Vérifiez vos informations.");
     } finally {

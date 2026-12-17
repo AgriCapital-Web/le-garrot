@@ -22,9 +22,9 @@ export default function AvisVisiteurs() {
   const [filtre,setFiltre]=useState<"tous"|"membre"|"non_membre"|"ancien_membre">("tous");
   const [recherche,setRecherche]=useState("");
   const [expandedId,setExpandedId]=useState<string|null>(null);
-  const avisSelectionne = avis.find((item) => item.id === expandedId) ?? null;
   const q=useQuery({queryKey:["avis-visiteurs"],queryFn:async()=>{const {data,error}=await db.from("avis_visiteurs").select("id,type_visiteur,reponses,version_questionnaire,page_source,created_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;return (data??[]) as Avis[];},staleTime:30000});
   const avis=useMemo(() => q.data ?? [], [q.data]);
+  const avisSelectionne = avis.find((item) => item.id === expandedId) ?? null;
   const filtres=useMemo(()=>avis.filter(a=>(filtre==="tous"||a.type_visiteur===filtre)&&JSON.stringify(a.reponses).toLowerCase().includes(recherche.toLowerCase())),[avis,filtre,recherche]);
   const membres=avis.filter(a=>a.type_visiteur==="membre").length;
   const nonMembres=avis.filter(a=>a.type_visiteur==="non_membre").length;
