@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedOrigin } from "./origin-policy.js";
+// @ts-ignore — the server policy is plain JavaScript and is tested through its runtime module.
+import { isAllowedOrigin } from "../../server/origin-policy.js";
 
 describe("origin policy without fixed domain names", () => {
   it("accepts the current HTTPS host whatever its domain name", () => {
