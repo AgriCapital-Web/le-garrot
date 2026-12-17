@@ -96,11 +96,13 @@ export async function televerserDocumentPublic(adhesionId: string, file: File) {
   }
   const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
     method: "POST",
-    headers: { "Content-Type": contentType, "X-Adhesion-Id": adhesionId, "X-File-Name": encodeURIComponent(file.name) },
-    body: file,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
   }, file.name);
-  const result = await response.json() as { key?: string; contentType?: string; error?: string };
-  if (!response.ok || !result.key) throw new Error(result.error || "Le stockage privé n’a pas accepté « " + file.name + " ».");
+  const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
+  if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le transfert sécurisé de « " + file.name + " ».");
+  const upload = await fetchAvecReessais(result.url, { method: "PUT", headers: { "Content-Type": contentType }, body: file }, file.name);
+  if (!upload.ok) throw new Error("Le stockage privé a refusé « " + file.name + " » (HTTP " + upload.status + ").");
   return { key: result.key, contentType: result.contentType || contentType };
 }
 

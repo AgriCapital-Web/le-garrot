@@ -1,3 +1,4 @@
+import { issueSignedToken, presignUrl } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 export const config = { api: { bodyParser: false }, maxDuration: 30 };
 const allowedOrigins = new Set(["https://legarrot.ci","https://www.legarrot.ci","https://legarrot.agricapital.ci","https://legarrot.vercel.app"]);
@@ -39,7 +40,7 @@ async function verifierAccesAdhesion(authorization, adhesionId) {
   const rows = await response.json().catch(() => []);
   return Array.isArray(rows) && rows.length > 0;
 }
-async function handleUpload(req, res) {
+async function handleUpload(req, res, body) {
   if (!isAllowedOrigin(String(req.headers.origin || ""))) return res.status(403).json({ error: "Origine non autorisée pour le téléversement." });
   const forwarded = req.headers["x-forwarded-for"];
   const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
@@ -47,29 +48,27 @@ async function handleUpload(req, res) {
   if (Date.now() - current.start > 3600000) { current.start = Date.now(); current.count = 0; }
   current.count += 1; attempts.set(ip, current);
   if (current.count > 100) return res.status(429).json({ error: "Trop de téléversements depuis cet appareil. Réessayez plus tard." });
-  const adhesionId = String(req.headers["x-adhesion-id"] || "");
+  const adhesionId = String(body.adhesionId || "");
+  const contentType = String(body.contentType || "").toLowerCase();
+  const size = Number(body.size || 0);
   if (!/^[0-9a-f-]{36}$/i.test(adhesionId)) return res.status(400).json({ error: "Identifiant du dossier invalide." });
-  const contentType = String(req.headers["content-type"] || "").split(";")[0].toLowerCase();
   if (!["application/pdf","image/jpeg","image/png","image/webp"].includes(contentType)) return res.status(415).json({ error: "Format non accepté. Utilisez JPG, PNG, WebP ou PDF." });
-  let fileName = String(req.headers["x-file-name"] || "document");
-  try { fileName = decodeURIComponent(fileName); } catch { /* nom conservé */ }
+  if (!Number.isFinite(size) || size <= 0 || size > maxBytes) return res.status(413).json({ error: "Le fichier doit peser moins de 10 Mo." });
+  const fileName = String(body.fileName || "document");
   const safeName = fileName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,90) || "document";
-  let body;
-  try { body = await readBody(req); } catch (error) { if (error instanceof Error && error.message === "FILE_TOO_LARGE") return res.status(413).json({ error: "Le fichier dépasse la limite de 10 Mo." }); throw error; }
-  if (!body.length) return res.status(400).json({ error: "Le fichier est vide." });
-  const { token, storeId } = storeConfig();
   const pathname = "le-garrot/adhesions/" + adhesionId + "/" + randomUUID() + "-" + safeName;
-  const uploadUrl = new URL("https://vercel.com/api/blob/"); uploadUrl.searchParams.set("pathname", pathname);
-  const uploaded = await fetch(uploadUrl, { method: "PUT", headers: {
-    Authorization: "Bearer " + token, "x-api-version": "12",
-    "x-api-blob-request-id": storeId + ":" + Date.now() + ":" + randomUUID(),
-    "x-vercel-blob-store-id": storeId, "x-api-blob-request-attempt": "0",
-    "x-vercel-blob-access": "private", "x-content-type": contentType,
-    "x-add-random-suffix": "1", "x-cache-control-max-age": "0", "x-content-length": String(body.length),
-  }, body });
-  const result = await uploaded.json().catch(() => ({}));
-  if (!uploaded.ok || !result.url) { console.error("[LE GARROT] Private adhesion upload failed:", uploaded.status, result.error || "unknown"); return res.status(502).json({ error: "Le stockage privé a refusé le fichier (HTTP " + uploaded.status + ")." }); }
-  return res.status(201).json({ key: "private:" + result.url, contentType: result.contentType || contentType });
+  const validUntil = Date.now() + 10 * 60 * 1000;
+  const delegation = await issueSignedToken({
+    pathname,
+    operations: ["put"],
+    validUntil,
+    allowedContentTypes: [contentType],
+    maximumSizeInBytes: maxBytes,
+  });
+  const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", validUntil });
+  const canonicalUrl = new URL(presignedUrl);
+  canonicalUrl.search = "";
+  return res.status(200).json({ url: presignedUrl, key: "private:" + canonicalUrl.toString(), contentType });
 }
 async function handleDownload(req, res, body) {
   const adhesionId = String(body.adhesionId || ""), authorization = String(req.headers.authorization || "");
@@ -106,8 +105,8 @@ export default async function handler(req, res) {
   if (!isAllowedOrigin(String(req.headers.origin || ""))) return res.status(403).json({ error: "Origine non autorisée." });
   const action = String(req.query?.action || "");
   try {
-    if (action === "upload") return await handleUpload(req,res);
     const body = await readJson(req);
+    if (action === "upload") return await handleUpload(req,res,body);
     if (action === "download") return await handleDownload(req,res,body);
     if (action === "member-photo") return await handleMemberPhoto(req,res,body);
     return res.status(404).json({ error: "Opération de stockage inconnue." });
