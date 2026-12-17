@@ -92,8 +92,9 @@ const App = () => (
               <Route path="/be/prets" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/be/relances" element={<Protege bureau><Gestion /></Protege>} />
               <Route path="/be/notifications" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/be/comptes" element={<Protege bureau><Gestion /></Protege>} />
-              <Route path="/be/roles" element={<Protege bureau><GestionRoles /></Protege>} />
+              <Route path="/be/comptes" element={<Protege bureau permission="users.view"><GestionRoles /></Protege>} />
+              <Route path="/be/roles" element={<Navigate to="/be/comptes" replace />} />
+              <Route path="/be/donnees" element={<Protege bureau permission="reports.export"><Gestion /></Protege>} />
               <Route path="/be/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
               <Route path="/be/garrot-comm" element={<Protege bureau permission="garrot_comm.access"><GarrotComm /></Protege>} />
               <Route path="/be/avis" element={<Protege bureau permission="feedback.view"><AvisVisiteurs /></Protege>} />

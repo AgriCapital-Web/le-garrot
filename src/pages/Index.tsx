@@ -76,9 +76,9 @@ export default function Index() {
               <span className="inline-flex items-center gap-2"><HeartHandshake className="h-4 w-4 text-orange-300" /> L’entraide organisée</span>
             </div>
           </div>
-          <div className="hidden lg:block">
+          <div className="block">
             <div className="ml-auto max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
-              <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT" className="h-[330px] w-full rounded-[1.4rem] bg-[#071735] object-contain" />
+              <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT" className="h-[220px] w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]" onCanPlay={(event) => { void event.currentTarget.play().catch(() => undefined); }} />
               <div className="flex items-center gap-4 px-3 py-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
                 <div><p className="font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
@@ -147,7 +147,7 @@ export default function Index() {
             </div>
           </div>
           <div className="mt-6 flex flex-wrap gap-2">
-            {["MUGEFCI","CNPS","NSIA Assurances","SanlamAllianz","Orange Money","Wave","MTN MoMo","Moov Money","Établissements de santé","Services funéraires"].map((name)=><span key={name} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#10275a]">{name}</span>)}
+            {["MUGEFCI","CNPS","NSIA Assurances","SanlamAllianz","Orange Money","Wave","MTN MoMo","Moov Money","Services funéraires"].map((name)=><span key={name} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#10275a]">{name}</span>)}
           </div>
         </div>
       </section>

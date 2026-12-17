@@ -17,10 +17,21 @@ async function signedRequest(payload: Record<string, unknown>) {
   return result;
 }
 export async function televerserDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", file: File) {
-  const signed = await signedRequest({ adhesionId, bucket, operation: "upload", fileName: file.name, contentType: file.type });
-  const response = await fetch(signed.url!, { method: signed.method ?? "PUT", headers: signed.headers, body: file });
-  if (!response.ok) throw new Error("Le téléversement du document a échoué.");
-  return signed.key!;
+  if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Le fichier doit peser entre 1 octet et 10 Mo.");
+  const extension = file.name.toLowerCase().split(".").pop();
+  const contentType = file.type === "image/jpg" ? "image/jpeg" : file.type || ({
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf",
+  } as Record<string, string>)[extension ?? ""];
+  if (!contentType || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(contentType)) throw new Error("Format de fichier non accepté.");
+  const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
+  }, file.name);
+  const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
+  if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le téléversement.");
+  const upload = await fetchAvecReessais(result.url, { method: "PUT", headers: { "Content-Type": contentType }, body: file }, file.name);
+  if (!upload.ok) throw new Error("Le stockage privé a refusé le fichier (HTTP " + upload.status + ").");
+  return result.key;
 }
 async function requeteDocumentPrive(action: "download" | "member-photo", payload: Record<string, unknown>) {
   const { data } = await neon.auth.getSession();
@@ -84,7 +95,6 @@ async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: strin
 }
 
 export async function televerserDocumentPublic(adhesionId: string, file: File) {
-  if (!functionUrl) throw new Error("Service de stockage indisponible.");
   if (!file.size) throw new Error("Le fichier « " + file.name + " » est vide.");
   if (file.size > 10 * 1024 * 1024) throw new Error("La pièce « " + file.name + " » dépasse la limite de 10 Mo.");
   const extension = file.name.toLowerCase().split(".").pop();
@@ -115,7 +125,6 @@ export async function telechargerDocument(adhesionId: string, bucket: "pieces-de
 }
 
 export async function chargerFicheMembrePublique(membreId: string): Promise<{ membre: { id: string; nom: string; numero: string; telephone: string; adresse: string }; photo: string }> {
-  if (!functionUrl) throw new Error("Service de vérification indisponible.");
   let session = (await neon.auth.getSession()).data.session;
   let sessionAnonyme = false;
   if (!session) { const result = await neon.auth.signInAnonymously(); if (result.error || !result.data.session) throw new Error("Vérification indisponible."); session = result.data.session; sessionAnonyme = true; }
@@ -128,7 +137,7 @@ export async function chargerFicheMembrePublique(membreId: string): Promise<{ me
       const privateResponse = await fetch("/api/adhesion-storage?action=member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
       if (privateResponse.ok && privateResponse.headers.get("content-type")?.startsWith("image/")) {
         photo = URL.createObjectURL(await privateResponse.blob());
-      } else {
+      } else if (functionUrl) {
         const response = await fetch(functionUrl + "/storage/presign-member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
         const result = await response.json() as { url?: string; error?: string };
         if (response.ok && result.url) photo = result.url;

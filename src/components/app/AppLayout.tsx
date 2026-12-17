@@ -29,6 +29,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Prêts", href: base + "/prets", icon: CreditCard, permission: "loans.view" },
     { label: "Relances", href: base + "/relances", icon: Bell, permission: "contributions.manage" },
     { label: "Notifications", href: base + "/notifications", icon: Bell, permission: "communication.view" },
+    { label: "Données & exports", href: base + "/donnees", icon: FileText, permission: "reports.export" },
     { label: "Comptes et accès", href: base + "/comptes", icon: Settings, permission: "users.view" },
   ] : [
     { label: "Mon espace", href: base, icon: Home },
@@ -39,11 +40,10 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Paiements", href: base + "/paiements", icon: CreditCard },
     { label: "Notifications", href: base + "/notifications", icon: Bell },
   ];
-  if (area === "bureau" && roles.includes("super_admin")) items.push({ label: "Rôles & permissions", href: "/be/roles", icon: ShieldCheck });
   useEffect(() => {
     if (area !== "member" || !user?.id) { setProfilMembre(null); return; }
     let actif = true;
-    void (async () => {
+    const chargerProfil = async () => {
       try {
         const { data, error } = await neon.from("adhesions").select("id,nom,prenoms,telephone,effectif_total").eq("user_id", user.id).maybeSingle();
         if (error || !data || !actif) return;
@@ -55,8 +55,11 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         }
         if (actif) setProfilMembre({ nom: nomComplet || "Membre LE GARROT", telephone: data.telephone || "", effectif: Number(data.effectif_total || 0), photo });
       } catch { /* Le profil compact reste accessible même si le service photo est indisponible. */ }
-    })();
-    return () => { actif = false; };
+    };
+    const actualiser = () => { void chargerProfil(); };
+    void chargerProfil();
+    window.addEventListener("garrot-profile-updated", actualiser);
+    return () => { actif = false; window.removeEventListener("garrot-profile-updated", actualiser); };
   }, [area, user?.id]);
 
   const visibleItems = items.filter((item) => !item.permission || roles.includes("super_admin") || permissions.includes(item.permission));
@@ -93,7 +96,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
             {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
               <p className="font-bold text-[#10275a]">{profilMembre?.nom || nom}</p>
               <p className="mt-2 text-xs text-slate-500">Numéro principal</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.telephone || "Non renseigné"}</p>
-              <p className="mt-2 text-xs text-slate-500">Personnes couvertes / à charge</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p>
+              <p className="mt-2 text-xs text-slate-500">Personnes inscrites au dossier</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p><Link to="/me/adhesion" onClick={() => setProfilOuvert(false)} className="mt-3 inline-flex text-xs font-bold text-orange-600 hover:underline">Modifier mon profil</Link>
             </div>}
           </div> : <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>}
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
