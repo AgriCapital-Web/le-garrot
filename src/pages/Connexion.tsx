@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppEntryLayout } from "@/components/app/AppLayout";
-import { neon, backendConfigured } from "@/integrations/neon/client";
+import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
@@ -65,11 +65,16 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         } else {
           const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
-          const state = await (neon as unknown as { rpc<T>(name: string, args: Record<string, never>): Promise<{ data: T | null; error: { message: string } | null }> }).rpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
+          const state = await neonRpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
           if (state.error || !state.data?.allowed) {
             await neon.auth.signOut();
             const reason = state.data?.reason;
-            throw new Error(reason === "temporary_password_expired" ? "Le mot de passe temporaire a expiré. Demandez au Super Admin de réactiver votre compte." : reason === "temporary_password_already_used" ? "Ce mot de passe temporaire a déjà été utilisé. Demandez au Super Admin de réactiver votre compte." : state.error?.message || "Ce compte ne peut pas être activé.");
+            const message = reason === "temporary_password_expired"
+              ? "Le mot de passe temporaire a expiré. Demandez au Super Admin de réactiver votre compte."
+              : reason === "temporary_password_already_used"
+                ? "Ce mot de passe temporaire a déjà été utilisé. Demandez au Super Admin de réactiver votre compte."
+                : state.error?.message || "L’autorisation de ce compte n’a pas pu être vérifiée. Réessayez.";
+            throw new Error(message);
           }
           navigate(state.data.needs_activation ? "/be/activation" : "/be", { replace: true });
         }
@@ -135,7 +140,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                   <label className="mt-2 inline-flex items-center gap-2 text-[11px] font-medium text-slate-600"><input type="checkbox" checked={memoriser} onChange={(e) => setMemoriser(e.target.checked)} className="h-3.5 w-3.5 accent-[#10275a]"/> Mémoriser mes accès sur cet appareil</label>
                 </div>}
                 {msg && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive">{msg}</p>}
-                <Button type="submit" className="h-11 w-full bg-[#10275a] text-sm font-bold hover:bg-[#193b78]" disabled={busy || !backendConfigured}>{busy ? "Connexion en cours…" : mode === "reset" ? "Envoyer le code" : bureau ? "Accéder au Bureau Exécutif" : "Accéder à mon espace"}</Button>
+                <Button type="submit" className="h-11 w-full bg-[#10275a] text-sm font-bold hover:bg-[#193b78]" disabled={busy || !backendConfigured}>{busy ? "Connexion en cours…" : mode === "reset" ? "Envoyer le code" : "Accéder à votre espace"}</Button>
                 {bureau ? <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <button type="button" className="font-semibold text-[#10275a] underline underline-offset-4" onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}>{mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}</button>
                   <Link to="/" className="text-slate-500 underline underline-offset-4">Retour à l’accueil</Link>
