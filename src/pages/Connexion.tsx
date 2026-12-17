@@ -11,7 +11,7 @@ import { resolveAccountEmail } from "@/lib/resolve-account-email";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 
 export default function Connexion({ bureau = false }: { bureau?: boolean }) {
-  const { user, estBureau, pret: authReady } = useAuth();
+  const { user, estBureau, forcePasswordChange, pret: authReady } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "reset">("in");
@@ -37,10 +37,10 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   }, [bureau]);
 
   useEffect(() => {
-    if (!bureau || !authReady || !user || estBureau || switchingAccount) return;
+    if (!bureau || !authReady || !user || estBureau || forcePasswordChange || switchingAccount) return;
     setSwitchingAccount(true);
     void neon.auth.signOut().finally(() => window.location.replace("/be/login"));
-  }, [bureau, authReady, user, estBureau, switchingAccount]);
+  }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount]);
 
   if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Changement de session…</div></AppEntryLayout>;
   if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
