@@ -64,6 +64,13 @@
       "when": 1797470000000,
       "tag": "0027_fiche_adhesion_pdf_dynamique",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797474000000,
+      "tag": "0028_necrology_and_notification_indexes",
+      "breakpoints": true
     }
   ]
 }
