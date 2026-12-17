@@ -1,15 +1,9 @@
 import { issueSignedToken, presignUrl } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
+import { isAllowedOrigin } from "../server/origin-policy.js";
 export const config = { api: { bodyParser: false }, maxDuration: 30 };
-const allowedOrigins = new Set(["https://legarrot.ci","https://www.legarrot.ci","https://legarrot.agricapital.ci","https://legarrot.vercel.app"]);
 const attempts = new Map();
 const maxBytes = 10 * 1024 * 1024;
-function isAllowedOrigin(value) {
-  if (!value) return false;
-  if (allowedOrigins.has(value)) return true;
-  try { const host = new URL(value).hostname; return host === "localhost" || host === "127.0.0.1" || (host.startsWith("le-garrot-") && host.endsWith(".vercel.app")); }
-  catch { return false; }
-}
 function storeConfig() {
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (!token || !token.startsWith("vercel_blob_rw_")) throw new Error("STOCKAGE_PRIVE_NON_CONFIGURE");
@@ -41,7 +35,7 @@ async function verifierAccesAdhesion(authorization, adhesionId) {
   return Array.isArray(rows) && rows.length > 0;
 }
 async function handleUpload(req, res, body) {
-  if (!isAllowedOrigin(String(req.headers.origin || ""))) return res.status(403).json({ error: "Origine non autorisée pour le téléversement." });
+  if (!isAllowedOrigin(String(req.headers.origin || ""), req)) return res.status(403).json({ error: "Origine non autorisée pour le téléversement." });
   const forwarded = req.headers["x-forwarded-for"];
   const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
   const current = attempts.get(ip) || { start: Date.now(), count: 0 };
@@ -102,7 +96,7 @@ async function handleMemberPhoto(req, res, body) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control","no-store, max-age=0");
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-  if (!isAllowedOrigin(String(req.headers.origin || ""))) return res.status(403).json({ error: "Origine non autorisée." });
+  if (!isAllowedOrigin(String(req.headers.origin || ""), req)) return res.status(403).json({ error: "Origine non autorisée." });
   const action = String(req.query?.action || "");
   try {
     const body = await readJson(req);

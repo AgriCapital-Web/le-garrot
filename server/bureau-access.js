@@ -12,10 +12,15 @@ function activationToken() {
   return { token, hash: createHash("sha256").update(token).digest("hex") };
 }
 function baseUrl(req) {
-  const configured = String(process.env.LE_GARROT_PUBLIC_URL || "").replace(/\/$/, "");
-  if (configured) return configured;
   const origin = String(req.headers.origin || "");
-  return isAllowedOrigin(origin, req) && origin ? origin : "https://legarrot.vercel.app";
+  if (origin && isAllowedOrigin(origin, req)) return new URL(origin).origin;
+  const forwardedHost = req.headers["x-forwarded-host"];
+  const host = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost || req.headers.host || "").split(",")[0].trim();
+  if (!host) throw new Error("PUBLIC_ORIGIN_UNAVAILABLE");
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const proto = String(Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto || "https").split(",")[0].trim().toLowerCase();
+  const scheme = proto === "http" && ["localhost", "127.0.0.1"].includes(host.split(":")[0]) ? "http" : "https";
+  return new URL(scheme + "://" + host).origin;
 }
 async function sendAccessEmail({ to, username, activationUrl }) {
   const from = process.env.LE_GARROT_MAIL_FROM;

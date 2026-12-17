@@ -535,3 +535,22 @@ Branche : `main`
 - Les données personnelles des membres ne sont pas ajoutées au dépôt. La validation de compilation, le commit et le déploiement restent à effectuer après contrôle de la livraison.
 
 - Correctif de sécurité : l'insertion publique des avis passe par `enregistrer_avis_visiteur` (SECURITY DEFINER, validation du type et de la taille). L'insertion directe dans la table est révoquée pour les rôles anonymes et authentifiés ; la lecture reste réservée au Bureau Exécutif.
+
+
+## 17. Correctif — accès indépendant du domaine et adhésion en attente de paiement (17 décembre 2026)
+
+### Changements préparés sur main
+- La version produit reste **2.0.0 (affichée 2.0)**. Aucune évolution de version n'est autorisée sans instruction explicite du responsable.
+- La politique d'origine est désormais fondée sur l'hôte réel de la requête (y compris `x-forwarded-host`) et non sur une liste de domaines ou de sous-domaines inscrits dans le code.
+- L'API de stockage des pièces utilise la même politique dynamique ; un nouveau domaine de publication ne nécessite donc pas de modification de liste.
+- Les liens d'activation du Bureau sont construits depuis l'origine/hôte courant de la requête ; aucun domaine Vercel de secours n'est imposé.
+- Le parcours public d'adhésion n'essaie plus d'ouvrir une session membre ni de rediriger vers la page de connexion après l'enregistrement.
+- La confirmation conserve le numéro de dossier et affiche explicitement l'état « En attente de paiement », l'effectif et les montants enregistrés.
+- La base de production confirme les valeurs par défaut de `adhesions.statut = 'attente_paiement'` et `adhesions.validation_statut = 'en_attente'`. Les trois RPC de la migration 0029 sont présentes.
+- Ajout de tests de politique d'origine : domaine courant arbitraire accepté, hôte transmis par proxy accepté, origine externe et HTTP distant rejetés.
+
+### Vérifications et limites
+- Lecture Neon effectuée le 17 décembre 2026 sur `LE GARROT / production` : statut par défaut et validation en attente confirmés ; trois RPC 0029 confirmées.
+- Les tests automatisés, le lint, le contrôle TypeScript et le build doivent encore être exécutés sur le commit final.
+- La recette de connexion réelle et la vérification du parcours complet dans un navigateur restent à effectuer après publication. Les opérations privées conservent l'exigence d'une session Neon Auth valide ; aucun accès privé n'est ouvert pour masquer un défaut de connexion.
+- Le déploiement Vercel reste conditionné à la levée de la limite de plateforme constatée précédemment.

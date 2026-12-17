@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +11,6 @@ import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
 import { photoToJpegDataUrl } from "@/lib/adhesion-image";
 import { SignaturePad } from "@/components/adhesion/SignaturePad";
-import { ouvrirAccesMembre } from "@/lib/member-access";
 import { majuscules, premiereLettreMajuscule } from "@/lib/form-format";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { chargerBrouillonAdhesion, enregistrerBrouillonAdhesion, supprimerBrouillonAdhesion } from "@/lib/adhesion-draft";
@@ -206,7 +204,6 @@ function Bloc({ titre, description, children }: { titre: string; description?: s
 
 export default function Adhesion() {
   const { user, estBureau } = useAuth();
-  const navigate = useNavigate();
   const [etape, setEtape] = useState(1);
   const [signature, setSignature] = useState("");
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
@@ -217,6 +214,7 @@ export default function Adhesion() {
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
   const [reference, setReference] = useState("");
+  const [resumePaiement, setResumePaiement] = useState<{ adhesion: number; carences: number; total: number; effectif: number } | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [adhesionId, setAdhesionId] = useState<string>(() => crypto.randomUUID());
   const [brouillonCharge, setBrouillonCharge] = useState(false);
@@ -446,8 +444,9 @@ export default function Adhesion() {
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
       setReference(numero);
+      setResumePaiement({ adhesion, carences, total, effectif: effectifTotal });
       setPrepare(true);
-      setMessage("Votre demande est enregistrée. La mutuelle va examiner votre dossier.");
+      setMessage("Votre demande est enregistrée. Son statut est : en attente de paiement.");
       setProgression({ phase: "Demande enregistrée", fait: documents.length, total: documents.length });
       try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
       setTuteur(tuteurVide);
@@ -457,15 +456,6 @@ export default function Adhesion() {
       setEtape(1);
       setSectionsOuvertes([1]);
       setBrouillonEtat("enregistre");
-      if (!estBureau) {
-        try {
-          await ouvrirAccesMembre(numero, tuteur.whatsapp);
-          navigate("/me?welcome=1", { replace: true });
-        } catch (accessError) {
-          console.error("Accès membre après adhésion enregistrée:", accessError);
-          navigate("/login?reference=" + encodeURIComponent(numero) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true });
-        }
-      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
     } finally {
@@ -599,9 +589,19 @@ export default function Adhesion() {
             </div>}
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis à la mutuelle pour examen.
-              <a className="mt-3 ml-3 inline-flex rounded-md border px-4 py-2 font-semibold" href="/signup">Créer mon accès adhérent</a>
-              {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <b>Demande enregistrée.</b>
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">En attente de paiement</span>
+              </div>
+              <p className="mt-2">Référence : <strong>{reference}</strong>. Votre dossier est enregistré dans le registre de la mutuelle. Aucune connexion ni création de compte n’est nécessaire à cette étape.</p>
+              {resumePaiement && <div className="mt-4 grid gap-2 rounded-lg bg-white/80 p-3 sm:grid-cols-2">
+                <p>Droit d’adhésion : <strong>{formatFCFA(resumePaiement.adhesion)}</strong></p>
+                <p>Droits de carence : <strong>{formatFCFA(resumePaiement.carences)}</strong></p>
+                <p>Effectif : <strong>{resumePaiement.effectif} personne(s)</strong></p>
+                <p className="text-base">Total à régler : <strong>{formatFCFA(resumePaiement.total)}</strong></p>
+              </div>}
+              <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
+              {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
             </div>}
             {!prepare && <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>

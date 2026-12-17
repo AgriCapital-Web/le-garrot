@@ -1,15 +1,11 @@
-const STATIC_ORIGINS = new Set([
-  "https://legarrot.ci",
-  "https://www.legarrot.ci",
-  "https://legarrot.agricapital.ci",
-  "https://legarrot.vercel.app",
-]);
+function firstHeader(value) { return Array.isArray(value) ? value[0] : value; }
 function normalizeHost(value) {
-  const raw = String(value || "").trim();
+  const raw = String(value || "").split(",")[0].trim();
+  if (!raw) return "";
   try { return new URL(raw.includes("://") ? raw : "https://" + raw).host.toLowerCase(); }
-  catch { return raw.toLowerCase(); }
+  catch { return ""; }
 }
-/** Origines explicitement connues ou strictement identiques à l'hôte de la requête. */
+/** Same-origin strict, but domain-agnostic: the current request host is the only authority. */
 export function isAllowedOrigin(origin, req) {
   if (!origin) return true;
   let parsed;
@@ -17,12 +13,8 @@ export function isAllowedOrigin(origin, req) {
   catch { return false; }
   if (parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname)) return true;
   if (parsed.protocol !== "https:") return false;
-  if (STATIC_ORIGINS.has(parsed.origin)) return true;
-  const configured = String(process.env.LE_GARROT_ALLOWED_ORIGINS || "").split(",").map((v) => v.trim()).filter(Boolean);
-  if (configured.includes(parsed.origin)) return true;
-  const hosts = [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL, req?.headers?.["x-forwarded-host"], req?.headers?.host]
-    .flatMap((v) => Array.isArray(v) ? v : [v]).map(normalizeHost).filter(Boolean);
-  return hosts.includes(parsed.host.toLowerCase());
+  const requestHost = normalizeHost(firstHeader(req?.headers?.["x-forwarded-host"]) || firstHeader(req?.headers?.host));
+  return Boolean(requestHost && parsed.host.toLowerCase() === requestHost);
 }
 export function applyOriginHeaders(req, res) {
   const origin = String(req.headers.origin || "");
