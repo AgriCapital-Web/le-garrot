@@ -4,9 +4,9 @@ import { applyOriginHeaders } from "../origin-policy.js";
 export const config = { maxDuration: 20 };
 export default async function handler(req,res) {
   res.setHeader("Cache-Control","no-store, max-age=0");
-  if(req.method!=="POST")return res.status(405).json({error:"Méthode non autorisée."});
   if(!applyOriginHeaders(req,res))return res.status(403).json({error:"Origine non autorisée pour ce service."});
   if(req.method==="OPTIONS")return res.status(204).end();
+  if(req.method!=="POST")return res.status(405).json({error:"Méthode non autorisée."});
   const userId=String(req.body?.user_id||"");
   if(!/^[0-9a-f-]{36}$/i.test(userId))return res.status(400).json({error:"Compte invalide."});
   try{

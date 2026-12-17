@@ -5,7 +5,9 @@ const STATIC_ORIGINS = new Set([
   "https://legarrot.vercel.app",
 ]);
 function normalizeHost(value) {
-  return String(value || "").trim().replace(/^https?:\\/\\//i, "").split("/")[0].toLowerCase();
+  const raw = String(value || "").trim();
+  try { return new URL(raw.includes("://") ? raw : "https://" + raw).host.toLowerCase(); }
+  catch { return raw.toLowerCase(); }
 }
 /** Origines explicitement connues ou strictement identiques à l'hôte de la requête. */
 export function isAllowedOrigin(origin, req) {
