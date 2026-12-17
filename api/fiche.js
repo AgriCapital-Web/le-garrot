@@ -1,11 +1,10 @@
 import postgres from "postgres";
-import { renderFiche } from "../../server/fiche/renderFiche.js";
-import type { Sql } from "../../server/fiche/getFicheData.js";
-import { applyOriginHeaders } from "../../server/origin-policy.js";
+import { renderFiche } from "../server/fiche/renderFiche.js";
+import { applyOriginHeaders } from "../server/origin-policy.js";
 
 export const config = { maxDuration: 30 };
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (!applyOriginHeaders(req, res)) return res.status(403).json({ error: "Origine non autorisée." });
@@ -41,7 +40,7 @@ export default async function handler(req: any, res: any) {
       if (!adhesion || adhesion.archive_at || adhesion.validation_statut !== "valide" || !(adhesion.validated_at || adhesion.valide_le)) {
         return res.status(409).json({ error: "La fiche PDF est disponible uniquement après validation de l’adhésion." });
       }
-      const { pdf, reference } = await renderFiche(id, sqlClient as unknown as Sql);
+      const { pdf, reference } = await renderFiche(id, sqlClient);
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", "inline; filename=\"Fiche-adhesion-" + reference + ".pdf\"");
       res.setHeader("Content-Length", String(pdf.byteLength));

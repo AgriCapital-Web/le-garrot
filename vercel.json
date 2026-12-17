@@ -134,6 +134,10 @@
       "dest": "/api/sitemap"
     },
     {
+      "src": "^/api/fiche/([^/]+)$",
+      "dest": "/api/fiche?id=$1"
+    },
+    {
       "handle": "filesystem"
     },
     {
