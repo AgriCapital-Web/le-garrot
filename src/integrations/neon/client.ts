@@ -17,3 +17,43 @@ export const neon = createClient<Database>({
   auth: { url: neonAuthUrl ?? "https://invalid.neon.local/api/neon-auth", allowAnonymous: true },
   dataApi: { url: dataApiUrl ?? "https://invalid.neon.local/rest/v1" },
 });
+
+
+/**
+ * Neon Auth uses Better Auth sessions, while the Neon Data API expects a
+ * short-lived Neon JWT. Obtain that JWT explicitly for every protected RPC;
+ * do not assume the browser session cookie is a Data API bearer token.
+ */
+export async function neonRpc<T = unknown>(
+  name: string,
+  args: Record<string, unknown>,
+  options: { anonymous?: boolean } = {},
+): Promise<{ data: T | null; error: Error | null }> {
+  if (!dataApiUrl) return { data: null, error: new Error("Service de données indisponible.") };
+  try {
+    const tokenResult = options.anonymous
+      ? await neon.auth.getAnonymousToken()
+      : await neon.auth.token();
+    if (tokenResult.error || !tokenResult.data?.token) {
+      return { data: null, error: new Error(tokenResult.error?.message || "Session sécurisée indisponible.") };
+    }
+    const response = await fetch(dataApiUrl.replace(/\\/$/, "") + "/rpc/" + encodeURIComponent(name), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + tokenResult.data.token,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(args),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => null) as unknown;
+    if (!response.ok) {
+      const detail = payload && typeof payload === "object" ? payload as { message?: string; details?: string; hint?: string } : null;
+      return { data: null, error: new Error(detail?.message || detail?.details || detail?.hint || "L’opération a été refusée par le service de données.") };
+    }
+    return { data: payload as T, error: null };
+  } catch (error) {
+    return { data: null, error: error instanceof Error ? error : new Error("Le service de données est momentanément injoignable.") };
+  }
+}
