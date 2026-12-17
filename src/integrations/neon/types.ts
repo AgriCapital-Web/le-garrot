@@ -762,6 +762,10 @@ export type Database = {
         Args: { _membre_id: string }
         Returns: Json
       }
+      modifier_profil_membre: {
+        Args: { _telephone: string; _whatsapp: string; _telephone_secondaire: string; _email: string; _photo_key?: string | null; _photo_file_name?: string | null; _photo_content_type?: string | null }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "bureau" | "adherent" | "super_admin"
