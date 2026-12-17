@@ -142,6 +142,10 @@
       "dest": "/api/auth?action=$1"
     },
     {
+      "src": "^/api/neon-auth(?:/(.*))?$",
+      "dest": "/api/neon-auth?path=$1"
+    },
+    {
       "handle": "filesystem"
     },
     {
