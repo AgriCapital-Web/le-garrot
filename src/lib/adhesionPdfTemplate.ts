@@ -1,6 +1,7 @@
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { GARROT_OFFICIAL_ASSETS } from "@/lib/garrot-official-assets";
+import adhesionTemplateUrl from "@/assets/Fiche_Adhesion_Modele_Vierge.pdf?url";
 
 export type FicheAdhesion = {
   numero: string;
@@ -328,7 +329,7 @@ function drawAnnexRows(page: PDFPage, fonts: Fonts, members: FicheAdhesion["memb
 }
 
 export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = false): Promise<Blob> {
-  const templateBytes = await fetchBytes("/Fiche_Adhesion_Modele_Vierge.pdf");
+  const templateBytes = await fetchBytes(adhesionTemplateUrl);
   const pdf = await PDFDocument.load(templateBytes);
   const fonts = await loadFonts(pdf);
   const page = pdf.getPages()[0];

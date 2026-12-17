@@ -61,13 +61,14 @@ export const useAuth = () => {
 };
 
 export function Protege({ children, bureau = false, membre = false, permission }: { children: ReactNode; bureau?: boolean; membre?: boolean; permission?: string }) {
-  const { user, pret, estBureau, forcePasswordChange, hasPermission } = useAuth();
+  const { user, roles, pret, estBureau, forcePasswordChange, hasPermission } = useAuth();
   const loc = useLocation();
   if (!backendConfigured) return <p className="p-10 text-center text-destructive">Service d’authentification indisponible. Réessayez ultérieurement.</p>;
   if (!pret) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
   if (!user) return <Navigate to={(bureau ? "/be/login" : "/login") + "?suite=" + encodeURIComponent(loc.pathname)} replace />;
-  if (forcePasswordChange && loc.pathname !== "/reset") return <Navigate to="/reset" replace />;
-  if (bureau && !estBureau) return <Navigate to="/be/login" replace />;
+  if (forcePasswordChange && loc.pathname !== "/be/activation" && loc.pathname !== "/reset") return <Navigate to="/be/activation" replace />;
+  const compteBureauEnActivation = forcePasswordChange && roles.some((role) => ["bureau","admin","super_admin"].includes(role));
+  if (bureau && !estBureau && !compteBureauEnActivation) return <Navigate to="/be/login" replace />;
   if (membre && estBureau) return <Navigate to="/be" replace />;
   if (permission && !hasPermission(permission)) return <p className="p-10 text-center text-destructive">Accès non autorisé pour votre rôle.</p>;
   return <>{children}</>;

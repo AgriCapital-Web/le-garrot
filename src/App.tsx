@@ -19,12 +19,12 @@ const InscriptionMembre = lazy(() => import("./pages/InscriptionMembre"));
 const Espace = lazy(() => import("./pages/app/Espace"));
 const Gestion = lazy(() => import("./pages/app/Gestion"));
 const GestionRoles = lazy(() => import("./pages/app/GestionRoles"));
-const InvitationAdmin = lazy(() => import("./pages/app/InvitationAdmin"));
 const Piliers = lazy(() => import("./pages/Piliers"));
 const Simulateur = lazy(() => import("./pages/Simulateur"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Connexion = lazy(() => import("./pages/Connexion"));
 const ReinitialiserMotDePasse = lazy(() => import("./pages/ReinitialiserMotDePasse"));
+const ActivationBureau = lazy(() => import("./pages/app/ActivationBureau"));
 const PublicInfo = lazy(() => import("./pages/PublicInfo"));
 const Verify = lazy(() => import("./pages/Verify"));
 const VerifyScan = lazy(() => import("./pages/VerifyScan"));
@@ -74,12 +74,7 @@ const App = () => (
               <Route path="/signup" element={<InscriptionMembre />} />
               <Route path="/login" element={<Connexion />} />
               <Route path="/be/login" element={<Connexion bureau />} />
-              <Route path="/be/invitation" element={<InvitationAdmin />} />
-              <Route path="/be/invitation/:id" element={<InvitationAdmin />} />
-              <Route path="/accept-invitation" element={<InvitationAdmin />} />
-              <Route path="/accept-invitation/:id" element={<InvitationAdmin />} />
-              <Route path="/auth/accept-invitation" element={<InvitationAdmin />} />
-              <Route path="/auth/accept-invitation/:id" element={<InvitationAdmin />} />
+              <Route path="/be/activation" element={<ActivationBureau />} />
               <Route path="/reset" element={<ReinitialiserMotDePasse />} />
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />
@@ -105,8 +100,6 @@ const App = () => (
               <Route path="/be/avis/tous" element={<Protege bureau permission="feedback.view"><AvisVisiteurs /></Protege>} />
               <Route path="/team" element={<LegacyRedirect to="/be" />} />
               <Route path="/team/login" element={<LegacyRedirect to="/be/login" />} />
-              <Route path="/team/invitation" element={<LegacyRedirect to="/be/invitation" />} />
-              <Route path="/team/invitation/:id" element={<LegacyRedirect to="/be/invitation" />} />
               <Route path="/team/actualites" element={<LegacyRedirect to="/be/actualites" />} />
               <Route path="/team/adhesions" element={<LegacyRedirect to="/be/adhesions" />} />
               <Route path="/team/adherents" element={<LegacyRedirect to="/be/adherents" />} />

@@ -8,7 +8,6 @@ import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 
-import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
 import { neon } from "@/integrations/neon/client";
@@ -61,34 +60,46 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const traiterAdhesion = async (a: (typeof d.adhesions)[number], decision: "valide" | "refuse") => {
     const note = decision === "refuse" ? window.prompt("Motif du refus (obligatoire) :") : "";
     if (decision === "refuse" && !note?.trim()) throw new Error("Le motif du refus est obligatoire.");
-    let objectKey: string | null = null;
-    let fileName: string | null = null;
-    if (decision === "valide") {
-      const { data: photoDocument, error: photoError } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", a.id).eq("document_type", "photo_tuteur").maybeSingle();
-      if (photoError) throw photoError;
-      if (!photoDocument?.object_key) throw new Error("La photo de l’adhérent est introuvable dans le dossier.");
-      const photoBlob = await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key);
-      const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
-      const photoDataUrl = await blobVersDataUrl(photoBlob);
-      const { data: signatureDocument, error: signatureError } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", a.id).eq("document_type", "signature_demandeur").maybeSingle();
-      if (signatureError) throw signatureError;
-      const signatureDataUrl = signatureDocument?.object_key
-        ? await blobVersDataUrl(await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key))
-        : undefined;
-      const pdf = await genererFicheAdhesionPdf({
-        numero: a.numero, formule: a.formule, statut: "valide", photoDataUrl, signatureDataUrl,
-        dateDemande: new Date(a.createdAt).toLocaleDateString("fr-FR"),
-        tuteur: { nom: a.nom, prenoms: a.prenoms, adresse: a.adresse ?? a.commune, email: a.email, whatsapp: a.whatsapp, secondaire: a.telephoneSecondaire, typePiece: a.tuteurTypePiece, numeroPiece: a.tuteurNumeroPiece, departement: a.departement, paysResidence: a.paysResidence },
-        membres: a.membres.filter((m) => m.lien !== "Tuteur").map((m) => ({ nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "), typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: "/verify/" + m.id })),
-        ayantDroit: { nomComplet: a.ayantDroitNom ?? "", filiation: a.ayantDroitFiliation, adresse: a.ayantDroitAdresse ?? "", whatsapp: a.ayantDroitWhatsapp ?? "", secondaire: a.ayantDroitSecondaire, email: a.ayantDroitEmail },
-      }, true);
-      fileName = "Fiche-adhesion-" + a.numero + ".pdf";
-      objectKey = await televerserDocument(a.id, "pieces-adhesion", new File([pdf], fileName, { type: "application/pdf" }));
-    }
-    const { error } = await neon.rpc("valider_adhesion", { _adhesion_id: a.id, _decision: decision, _note: note ?? "", _object_key: objectKey, _file_name: fileName });
+    const { error } = await neon.rpc("valider_adhesion", {
+      _adhesion_id: a.id,
+      _decision: decision,
+      _note: note ?? "",
+      _object_key: null,
+      _file_name: null,
+    });
     if (error) throw error;
     raf();
   };
+
+  const ouvrirFichePdf = async (adhesionId: string) => {
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const { data } = await neon.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Connexion requise pour ouvrir cette fiche.");
+      const response = await fetch("/api/fiche/" + encodeURIComponent(adhesionId), {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (!response.ok) {
+        const result = await response.clone().json().catch(() => ({})) as { error?: string };
+        throw new Error(result.error || "Impossible de générer la fiche PDF.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      if (tab) tab.location.href = url;
+      else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.click();
+      }
+    } catch (error) {
+      tab?.close();
+      setMsg(error instanceof Error ? error.message : "Impossible d’ouvrir la fiche PDF.");
+    }
+  };
+
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const lignesRegistreMembres = d.adhesions.flatMap((a) => a.membres.map((m) => ({ a, m }))).filter(({ a, m }) => [m.id, m.nom, m.prenoms, m.statut, m.lien, a.numero, a.telephone, a.formule].join(" ").toLocaleLowerCase("fr").includes(rechercheRegistreMembres.toLocaleLowerCase("fr"))).slice(0, 200);
   const lignesRegistreAdhesions = d.adhesions.filter((a) => [a.numero, a.nom, a.prenoms, a.telephone, a.formule, a.statut, a.validationStatut].join(" ").toLocaleLowerCase("fr").includes(rechercheRegistreAdhesions.toLocaleLowerCase("fr"))).slice(0, 200);
@@ -134,7 +145,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
                 </table>
                 {lignesRegistreAdhesions.length===0&&<p className="p-5 text-center text-xs text-slate-400">Aucune adhésion correspondante.</p>}
               </div>
-              {ficheAdhesionActive&&<div className="max-h-40 overflow-y-auto border-t border-orange-100 bg-orange-50/50 p-3 text-[11px]"><div className="flex items-center justify-between gap-2"><b className="text-[#10275a]">Fiche adhésion · {ficheAdhesionActive.numero}</b><button type="button" onClick={()=>setFicheRegistreAdhesion("")} className="text-slate-500">Fermer</button></div><div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-slate-600 lg:grid-cols-3"><span>Tuteur : {ficheAdhesionActive.prenoms} {ficheAdhesionActive.nom}</span><span>Téléphone : {ficheAdhesionActive.telephone}</span><span>WhatsApp : {ficheAdhesionActive.whatsapp||"—"}</span><span>Secondaire : {ficheAdhesionActive.telephoneSecondaire||"—"}</span><span>E-mail : {ficheAdhesionActive.email||"—"}</span><span>Formule : {ficheAdhesionActive.formule}</span><span>Effectif : {ficheAdhesionActive.effectifTotal ?? ficheAdhesionActive.membres.length}</span><span>Droit d’adhésion : {ficheAdhesionActive.montantAdhesion != null ? formatFCFA(ficheAdhesionActive.montantAdhesion) : "—"}</span><span>Carences : {ficheAdhesionActive.montantCarences != null ? formatFCFA(ficheAdhesionActive.montantCarences) : "—"}</span><span>Statut : {ficheAdhesionActive.statut}</span><span>Validation : {ficheAdhesionActive.validationStatut||"—"}</span><span>Création : {new Date(ficheAdhesionActive.createdAt).toLocaleDateString("fr-FR")}</span><span>Adresse : {ficheAdhesionActive.adresse||ficheAdhesionActive.commune}</span><span>Résidence : {ficheAdhesionActive.residenceType==="diaspora" ? ficheAdhesionActive.paysResidence : "Côte d’Ivoire · "+(ficheAdhesionActive.departement||"—")}</span><span>Pièce tuteur : {ficheAdhesionActive.tuteurTypePiece||"—"} · {ficheAdhesionActive.tuteurNumeroPiece||"—"}</span><span>Ayant droit : {ficheAdhesionActive.ayantDroitNom||"—"} · {ficheAdhesionActive.ayantDroitFiliation||"—"}</span><span>Contact ayant droit : {ficheAdhesionActive.ayantDroitWhatsapp||"—"} · {ficheAdhesionActive.ayantDroitSecondaire||"—"}</span><span>Adresse ayant droit : {ficheAdhesionActive.ayantDroitAdresse||"—"}</span><span>E-mail ayant droit : {ficheAdhesionActive.ayantDroitEmail||"—"}</span><span className="col-span-2 lg:col-span-3">Personnes du dossier : {ficheAdhesionActive.membres.map(m=>[m.prenoms,m.nom].filter(Boolean).join(" ")).join(" · ")}</span></div></div>}
+              {ficheAdhesionActive&&<div className="max-h-40 overflow-y-auto border-t border-orange-100 bg-orange-50/50 p-3 text-[11px]"><div className="flex items-center justify-between gap-2"><b className="text-[#10275a]">Fiche adhésion · {ficheAdhesionActive.numero}</b><button type="button" onClick={()=>setFicheRegistreAdhesion("")} className="text-slate-500">Fermer</button></div><div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-slate-600 lg:grid-cols-3"><span>Tuteur : {ficheAdhesionActive.prenoms} {ficheAdhesionActive.nom}</span><span>Téléphone : {ficheAdhesionActive.telephone}</span><span>WhatsApp : {ficheAdhesionActive.whatsapp||"—"}</span><span>Secondaire : {ficheAdhesionActive.telephoneSecondaire||"—"}</span><span>E-mail : {ficheAdhesionActive.email||"—"}</span><span>Formule : {ficheAdhesionActive.formule}</span><span>Effectif : {ficheAdhesionActive.effectifTotal ?? ficheAdhesionActive.membres.length}</span><span>Droit d’adhésion : {ficheAdhesionActive.montantAdhesion != null ? formatFCFA(ficheAdhesionActive.montantAdhesion) : "—"}</span><span>Carences : {ficheAdhesionActive.montantCarences != null ? formatFCFA(ficheAdhesionActive.montantCarences) : "—"}</span><span>Statut : {ficheAdhesionActive.statut}</span><span>Validation : {ficheAdhesionActive.validationStatut||"—"}</span><span>Création : {new Date(ficheAdhesionActive.createdAt).toLocaleDateString("fr-FR")}</span><span>Adresse : {ficheAdhesionActive.adresse||ficheAdhesionActive.commune}</span><span>Résidence : {ficheAdhesionActive.residenceType==="diaspora" ? ficheAdhesionActive.paysResidence : "Côte d’Ivoire · "+(ficheAdhesionActive.departement||"—")}</span><span>Pièce tuteur : {ficheAdhesionActive.tuteurTypePiece||"—"} · {ficheAdhesionActive.tuteurNumeroPiece||"—"}</span><span>Ayant droit : {ficheAdhesionActive.ayantDroitNom||"—"} · {ficheAdhesionActive.ayantDroitFiliation||"—"}</span><span>Contact ayant droit : {ficheAdhesionActive.ayantDroitWhatsapp||"—"} · {ficheAdhesionActive.ayantDroitSecondaire||"—"}</span><span>Adresse ayant droit : {ficheAdhesionActive.ayantDroitAdresse||"—"}</span><span>E-mail ayant droit : {ficheAdhesionActive.ayantDroitEmail||"—"}</span><span className="col-span-2 lg:col-span-3">Personnes du dossier : {ficheAdhesionActive.membres.map(m=>[m.prenoms,m.nom].filter(Boolean).join(" ")).join(" · ")}</span></div>{ficheAdhesionActive.validationStatut === "valide" && <Button type="button" size="sm" className="mt-3" onClick={() => void ouvrirFichePdf(ficheAdhesionActive.id)}>Fiche d’adhésion (PDF)</Button>}</div>}
             </section>
           </div>
         </section>
@@ -150,7 +161,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           ? <p className="text-sm text-muted-foreground">Aucune demande en attente.</p>
           : d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").map((a) => <div key={a.id} className="flex flex-wrap items-center gap-3 border-t pt-3">
             <div className="min-w-0 flex-1"><b>{a.numero} · {a.prenoms} {a.nom}</b><p className="text-sm text-muted-foreground">{a.telephone} · {a.formule} · {a.effectifTotal ?? a.membres.length} personne(s), tuteur compris</p></div>
-            <Button size="sm" onClick={() => act(() => traiterAdhesion(a, "valide"))} disabled={!can("adhesions.validate")}>Valider et générer la fiche PDF</Button>
+            <Button size="sm" onClick={() => act(() => traiterAdhesion(a, "valide"))} disabled={!can("adhesions.validate")}>Valider l’adhésion</Button>
             <Button size="sm" variant="outline" onClick={() => act(() => traiterAdhesion(a, "refuse"))} disabled={!can("adhesions.validate")}>Refuser</Button><Button size="sm" variant="ghost" disabled={!can("adhesions.update")} onClick={() => { const raison = window.prompt("Motif de l’archivage (obligatoire) :"); if (!raison?.trim()) return; if (!window.confirm("Archiver cette demande ? Elle restera consultable dans les archives.")) return; void act(() => archiverAdhesion(a.id, raison.trim())); }}>Archiver</Button>
           </div>)}
       </section>

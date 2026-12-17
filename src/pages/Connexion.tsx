@@ -11,7 +11,7 @@ import { resolveAccountEmail } from "@/lib/resolve-account-email";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 
 export default function Connexion({ bureau = false }: { bureau?: boolean }) {
-  const { user, estBureau, pret: authReady } = useAuth();
+  const { user, estBureau, forcePasswordChange, pret: authReady } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "reset">("in");
@@ -37,10 +37,10 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   }, [bureau]);
 
   useEffect(() => {
-    if (!bureau || !authReady || !user || estBureau || switchingAccount) return;
+    if (!bureau || !authReady || !user || estBureau || forcePasswordChange || switchingAccount) return;
     setSwitchingAccount(true);
     void neon.auth.signOut().finally(() => window.location.replace("/be/login"));
-  }, [bureau, authReady, user, estBureau, switchingAccount]);
+  }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount]);
 
   if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Changement de session…</div></AppEntryLayout>;
   if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
@@ -55,6 +55,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
       const value = identifiant.trim();
       if (bureau) {
         if (!value) throw new Error("Saisissez votre nom d’utilisateur.");
+        if (value.includes("@")) throw new Error("Utilisez votre nom d’utilisateur, pas votre adresse e-mail.");
         const adresseCompte = await resolveAccountEmail(value.toLowerCase());
         if (mode === "reset") {
           if (!resetAuth) throw new Error("Service de récupération indisponible.");
@@ -64,7 +65,13 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         } else {
           const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
-          window.location.replace("/be");
+          const state = await (neon as unknown as { rpc<T>(name: string, args: Record<string, never>): Promise<{ data: T | null; error: { message: string } | null }> }).rpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
+          if (state.error || !state.data?.allowed) {
+            await neon.auth.signOut();
+            const reason = state.data?.reason;
+            throw new Error(reason === "temporary_password_expired" ? "Le mot de passe temporaire a expiré. Demandez au Super Admin de réactiver votre compte." : reason === "temporary_password_already_used" ? "Ce mot de passe temporaire a déjà été utilisé. Demandez au Super Admin de réactiver votre compte." : state.error?.message || "Ce compte ne peut pas être activé.");
+          }
+          window.location.replace(state.data.needs_activation ? "/be/activation" : "/be");
         }
         return;
       }

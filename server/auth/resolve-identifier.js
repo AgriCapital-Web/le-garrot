@@ -1,11 +1,6 @@
 import postgres from "postgres";
 import { createHash } from "node:crypto";
-
-const ORIGINS = new Set([
-  "https://legarrot.ci",
-  "https://www.legarrot.ci",
-  "https://legarrot.agricapital.ci",
-]);
+import { applyOriginHeaders } from "../origin-policy.js";
 
 let database;
 function getDatabase() {
@@ -23,15 +18,8 @@ function hash(value) {
 }
 
 export default async function handler(req, res) {
-  const origin = String(req.headers.origin || "");
   res.setHeader("Cache-Control", "no-store, max-age=0");
-  res.setHeader("Vary", "Origin");
-
-  if (origin && ORIGINS.has(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  }
+  if (!applyOriginHeaders(req, res)) return res.status(403).json({ error: "Origine non autorisée pour ce service." });
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method === "GET") {
     try {
@@ -44,7 +32,6 @@ export default async function handler(req, res) {
       return res.status(503).json({ ok: false });
     }
   }
-  if (origin && !ORIGINS.has(origin)) return res.status(403).json({ error: "Origine non autorisée." });
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
 
   const identifier = String(req.body?.identifier || "").trim().toLowerCase();

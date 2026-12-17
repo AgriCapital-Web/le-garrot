@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, Plus, Save, ShieldCheck, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Check, Plus, RefreshCw, Save, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { useAuth } from "@/lib/auth";
 import { neon } from "@/integrations/neon/client";
-import { envoyerInvitationAdmin, annulerInvitationAdmin } from "@/lib/admin-invitations";
+import { creerCompteBureau, reactiverMotDePasseBureau } from "@/lib/bureau-accounts";
 
 type Permission = { permission_key: string; module: string; label: string; description: string };
 type Role = { id: string; role_key: string; name: string; description: string; system_role: boolean; active: boolean; permissions: string[] };
-type Account = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean };
-type Invitation = { invitation_id: string; email: string; role_id: string; role_name: string; created_at: string; expires_at: string; status: string };
+type Account = { user_id: string; email: string; username: string; roles: string[]; force_password_change: boolean; is_active: boolean; temporary_password_expires_at: string | null; activated_at: string | null; first_name: string | null; last_name: string | null; phone: string | null; avatar_url: string | null; residence_address: string | null };
 type RoleManagementApi = {
   from(table: "app_permissions"): {
     select(columns: string): {
@@ -45,9 +44,9 @@ export default function GestionRoles() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState("");
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [newUsername, setNewUsername] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState("");
 
   const selectedRole = roles.find(r => r.id === selected);
   const grouped = useMemo(() => permissions.reduce<Record<string,Permission[]>>((acc,p) => {
@@ -55,20 +54,17 @@ export default function GestionRoles() {
   },{}),[permissions]);
 
   const load = async () => {
-    const [pr, rr, ar, ir] = await Promise.all([
+    const [pr, rr, ar] = await Promise.all([
       (neon as unknown as RoleManagementApi).from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
       (neon as unknown as RoleManagementApi).rpc<Role[]>("lister_roles_autorises", {}),
-      (neon as unknown as RoleManagementApi).rpc<Account[]>("lister_comptes_bureau", {}),
-      (neon as unknown as RoleManagementApi).rpc<Invitation[]>("lister_invitations_admin", {})
+      (neon as unknown as RoleManagementApi).rpc<Account[]>("lister_comptes_bureau", {})
     ]);
     if (pr.error) throw pr.error;
     if (rr.error) throw rr.error;
     if (ar.error) throw ar.error;
-    if (ir.error) throw ir.error;
     setPermissions(pr.data ?? []);
     setRoles(rr.data ?? []);
     setAccounts(ar.data ?? []);
-    setInvitations(ir.data ?? []);
   };
 
   useEffect(() => { if (isSuperAdmin) void load().catch(e => setError(e.message)); }, [isSuperAdmin]);
@@ -133,18 +129,26 @@ export default function GestionRoles() {
     finally { setBusy(false); }
   };
 
-  const invite = async () => {
-    if (!inviteEmail.trim() || !inviteRole) return;
+  const createAccount = async () => {
+    if (!newUsername.trim() || !newEmail.trim() || !newRole) return;
     setBusy(true); setError(""); setNotice("");
-    try { await envoyerInvitationAdmin(inviteEmail,inviteRole); await load(); setInviteEmail(""); setInviteRole(""); setNotice("Invitation envoyée. Le destinataire recevra un lien pour créer ses accès."); }
-    catch(e){setError(e instanceof Error?e.message:"Envoi de l’invitation impossible.");}
-    finally{setBusy(false);}
+    try {
+      const result = await creerCompteBureau(newUsername.trim(), newEmail.trim(), newRole);
+      await load(); setNewUsername(""); setNewEmail(""); setNewRole("");
+      setNotice(result.emailSent ? "Compte créé. Les accès et le lien individuel d’activation ont été envoyés par e-mail." : "Compte créé, mais l’e-mail n’a pas été envoyé. Lien individuel à transmettre : " + (result.activationUrl || "configuration d’envoi à terminer") + " · Mot de passe temporaire : Legarrot.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Création du compte impossible."); }
+    finally { setBusy(false); }
   };
-  const cancelInvite = async (id:string) => {
-    setBusy(true);setError("");setNotice("");
-    try{await annulerInvitationAdmin(id);await load();setNotice("Invitation annulée.");}
-    catch(e){setError(e instanceof Error?e.message:"Annulation impossible.");}
-    finally{setBusy(false);}
+
+  const reactivate = async (account: Account) => {
+    if (!window.confirm("Réactiver le mot de passe temporaire de " + (account.username || account.email) + " ? Le mot de passe actuel sera révoqué et le compte devra être réactivé dans les 10 minutes.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await reactiverMotDePasseBureau(account.user_id);
+      await load();
+      setNotice(result.emailSent ? "Mot de passe temporaire réactivé. Le nouvel accès a été envoyé par e-mail." : "Mot de passe réactivé, mais l’e-mail n’a pas été envoyé. Lien individuel à transmettre : " + (result.activationUrl || "configuration d’envoi à terminer") + " · Mot de passe temporaire : Legarrot.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Réactivation impossible."); }
+    finally { setBusy(false); }
   };
 
   if (!isSuperAdmin) return <BureauAppLayout><div className="mx-auto max-w-2xl p-8"><h1 className="text-xl font-bold">Accès non autorisé</h1><p className="mt-2 text-sm text-slate-600">La gestion des rôles est réservée au super administrateur.</p></div></BureauAppLayout>;
@@ -177,9 +181,15 @@ export default function GestionRoles() {
         </section>
       </div>
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Inviter un administrateur</h2><p className="mt-1 text-xs text-slate-500">Un lien sécurisé permet au destinataire de créer son nom d’utilisateur et son mot de passe.</p></div><span className="rounded-full bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700">Vérification e-mail obligatoire</span></div>
-        <div className="mt-4 grid gap-3 md:grid-cols-[1.2fr_1fr_auto]"><Input type="email" autoComplete="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="adresse@exemple.com"/><select value={inviteRole} onChange={e=>setInviteRole(e.target.value)} className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"><option value="">Attribuer un rôle</option>{roles.filter(r=>r.role_key!=="super_admin"&&r.active).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select><Button onClick={()=>void invite()} disabled={busy||!inviteEmail.includes("@")||!inviteRole} className="bg-[#10275a] hover:bg-[#193b7e]">Envoyer l’invitation</Button></div>
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Adresse e-mail</th><th className="py-2 pr-3">Rôle prévu</th><th className="py-2 pr-3">Échéance</th><th className="py-2 pr-3">État</th><th className="py-2 text-right">Action</th></tr></thead><tbody>{invitations.map(inv=><tr key={inv.invitation_id} className="border-b last:border-0"><td className="py-3 pr-3 font-medium">{inv.email}</td><td className="py-3 pr-3">{inv.role_name}</td><td className="py-3 pr-3 text-xs text-slate-500">{new Date(inv.expires_at).toLocaleDateString("fr-FR")}</td><td className="py-3 pr-3"><span className={"rounded-full px-2 py-1 text-xs font-semibold "+(inv.status==="pending"?"bg-amber-50 text-amber-700":inv.status==="accepted"?"bg-emerald-50 text-emerald-700":"bg-slate-100 text-slate-500")}>{inv.status==="pending"?"En attente":inv.status==="accepted"?"Acceptée":inv.status==="expired"?"Expirée":"Annulée"}</span></td><td className="py-3 text-right">{inv.status==="pending"&&<Button size="sm" variant="ghost" className="text-red-600" disabled={busy} onClick={()=>void cancelInvite(inv.invitation_id)}>Annuler</Button>}</td></tr>)}{invitations.length===0&&<tr><td colSpan={5} className="py-6 text-center text-sm text-slate-400">Aucune invitation pour le moment.</td></tr>}</tbody></table></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Créer un compte du Bureau Exécutif</h2><p className="mt-1 text-xs text-slate-500">Le Super Admin renseigne les accès et attribue le rôle avant l’envoi du message d’activation.</p></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#10275a]">Mot de passe temporaire : Legarrot</span></div>
+        <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1.2fr_1.2fr_1fr_auto]">
+          <Input value={newUsername} onChange={e=>setNewUsername(e.target.value)} placeholder="Nom d’utilisateur" autoComplete="off"/>
+          <Input type="email" autoComplete="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)} placeholder="Adresse e-mail"/>
+          <select value={newRole} onChange={e=>setNewRole(e.target.value)} className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"><option value="">Attribuer un rôle</option>{roles.filter(r=>r.role_key!=="super_admin"&&r.active).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
+          <span className="flex items-center text-xs text-slate-500">Expiration : 10 minutes</span>
+          <Button onClick={()=>void createAccount()} disabled={busy||newUsername.trim().length<3||!newEmail.includes("@")||!newRole} className="bg-[#10275a] hover:bg-[#193b7e]">{busy?"Création…":"Créer le compte"}</Button>
+        </div>
+        <p className="mt-3 text-xs leading-5 text-slate-500">Le mot de passe temporaire ne fonctionne qu’une seule fois. L’utilisateur doit immédiatement choisir son mot de passe et compléter son profil. Le lien individuel d’activation est valable 10 minutes.</p>
       </section>
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2"><Users className="h-5 w-5 text-[#10275a]"/><div><h2 className="font-bold text-[#10275a]">Attribution des rôles</h2><p className="text-xs text-slate-500">Attribuez un rôle métier à chaque compte. Une nouvelle attribution remplace le rôle précédent.</p></div></div>
@@ -188,7 +198,7 @@ export default function GestionRoles() {
           <select value={assignRole} onChange={e=>setAssignRole(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="">Choisir un rôle</option>{roles.filter(r=>r.role_key!=="super_admin").map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
           <Button onClick={()=>void assign()} disabled={busy||!assignUser||!assignRole}><Check className="mr-2 h-4 w-4"/>Attribuer</Button>
         </div>
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Rôles</th><th className="py-2 text-right">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.user_id} className="border-b last:border-0"><td className="py-3 pr-3"><b>{a.username||"Sans nom d’utilisateur"}</b><span className="block text-xs text-slate-500">{a.email}</span></td><td className="py-3 pr-3"><div className="flex flex-wrap gap-1">{roles.filter(r=>a.roles.includes(r.role_key)).map(r=><span key={r.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{r.name}</span>)}{a.roles.length===0&&<span className="text-xs text-slate-400">Aucun rôle métier</span>}</div></td><td className="py-3 text-right"><div className="flex justify-end gap-1">{roles.filter(r=>a.roles.includes(r.role_key)&&r.role_key!=="super_admin").map(r=><Button key={r.id} size="sm" variant="ghost" className="h-8 text-xs text-red-600" onClick={()=>void remove(a.user_id,r.id)} disabled={busy}>Retirer {r.name}</Button>)}{a.user_id !== user?.id && !a.roles.includes("super_admin") && <Button size="sm" variant="ghost" className="h-8 text-xs text-red-700" onClick={()=>void deleteAccount(a)} disabled={busy}><Trash2 className="mr-1 h-3.5 w-3.5"/>Supprimer le compte</Button>}</div></td></tr>)}</tbody></table></div>
+        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Rôles</th><th className="py-2 text-right">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.user_id} className="border-b last:border-0"><td className="py-3 pr-3"><b>{a.username||"Sans nom d’utilisateur"}</b><span className="block text-xs text-slate-500">{a.email}</span><span className={"mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold "+(a.is_active?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-700")}>{a.is_active?"Actif":"Activation requise"}</span>{!a.is_active&&a.temporary_password_expires_at&&<span className="mt-1 block text-[10px] text-slate-400">Échéance : {new Date(a.temporary_password_expires_at).toLocaleString("fr-FR")}</span>}</td><td className="py-3 pr-3"><div className="flex flex-wrap gap-1">{roles.filter(r=>a.roles.includes(r.role_key)).map(r=><span key={r.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{r.name}</span>)}{a.roles.length===0&&<span className="text-xs text-slate-400">Aucun rôle métier</span>}</div></td><td className="py-3 text-right"><div className="flex justify-end gap-1">{roles.filter(r=>a.roles.includes(r.role_key)&&r.role_key!=="super_admin").map(r=><Button key={r.id} size="sm" variant="ghost" className="h-8 text-xs text-red-600" onClick={()=>void remove(a.user_id,r.id)} disabled={busy}>Retirer {r.name}</Button>)}{a.user_id !== user?.id && a.roles.length>0 && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={()=>void reactivate(a)} disabled={busy}><RefreshCw className="mr-1 h-3.5 w-3.5"/>Réactiver le mot de passe par défaut</Button>}{a.user_id !== user?.id && !a.roles.includes("super_admin") && <Button size="sm" variant="ghost" className="h-8 text-xs text-red-700" onClick={()=>void deleteAccount(a)} disabled={busy}><Trash2 className="mr-1 h-3.5 w-3.5"/>Supprimer le compte</Button>}</div></td></tr>)}</tbody></table></div>
       </section>
     </div>
   </BureauAppLayout>;

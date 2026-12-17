@@ -10,6 +10,8 @@ import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
+import { photoToJpegDataUrl } from "@/lib/adhesion-image";
+import { SignaturePad } from "@/components/adhesion/SignaturePad";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 import { majuscules, premiereLettreMajuscule } from "@/lib/form-format";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -202,54 +204,6 @@ function Bloc({ titre, description, children }: { titre: string; description?: s
   </section>;
 }
 
-function SignaturePad({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const hasDrawn = useRef(false);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const bounds = canvas.getBoundingClientRect();
-    const ratio = Math.max(1, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.round(bounds.width * ratio));
-    canvas.height = Math.round(170 * ratio);
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.lineWidth = 2.4; context.lineCap = "round"; context.lineJoin = "round"; context.strokeStyle = "#163f78";
-    context.clearRect(0, 0, bounds.width, 170);
-    if (value) { const image = new Image(); image.onload = () => context.drawImage(image, 0, 0, bounds.width, 170); image.src = value; }
-  }, [value]);
-  return <canvas ref={canvasRef} aria-label="Zone de signature manuscrite" className="h-[170px] w-full touch-none rounded-xl border border-dashed border-slate-300 bg-white"
-    onPointerDown={(event) => {
-      const canvas = event.currentTarget, context = canvas.getContext("2d");
-      if (!context) return;
-      const bounds = canvas.getBoundingClientRect();
-      canvas.setPointerCapture(event.pointerId);
-      drawing.current = true;
-      hasDrawn.current = false;
-      context.clearRect(0, 0, bounds.width, 170);
-      context.beginPath();
-      context.moveTo(event.clientX - bounds.left, event.clientY - bounds.top);
-    }}
-    onPointerMove={(event) => {
-      if (!drawing.current) return;
-      const canvas = event.currentTarget, context = canvas.getContext("2d");
-      if (!context) return;
-      const bounds = canvas.getBoundingClientRect();
-      context.lineTo(event.clientX - bounds.left, event.clientY - bounds.top);
-      context.stroke();
-      hasDrawn.current = true;
-    }}
-    onPointerUp={(event) => {
-      if (!drawing.current) return;
-      drawing.current = false;
-      onChange(hasDrawn.current ? event.currentTarget.toDataURL("image/png") : "");
-      hasDrawn.current = false;
-    }}
-    onPointerCancel={() => { drawing.current = false; hasDrawn.current = false; onChange(""); }} />;
-}
-
 export default function Adhesion() {
   const { user, estBureau } = useAuth();
   const navigate = useNavigate();
@@ -263,7 +217,6 @@ export default function Adhesion() {
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
   const [reference, setReference] = useState("");
-  const [fichePdfUrl, setFichePdfUrl] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [adhesionId, setAdhesionId] = useState<string>(() => crypto.randomUUID());
   const [brouillonCharge, setBrouillonCharge] = useState(false);
@@ -429,10 +382,14 @@ export default function Adhesion() {
     try {
       const idDossier = adhesionId;
       const { photo, identite, ...tuteurInfos } = tuteur;
+      if (!photo) throw new Error("La photo du tuteur est obligatoire.");
+      const photoB64 = await photoToJpegDataUrl(photo);
       const payload = {
         formule,
         tuteur: {
           ...tuteurInfos,
+          photoB64,
+          signatureB64: signature,
           nom: majuscules(tuteurInfos.nom),
           prenoms: majuscules(tuteurInfos.prenoms),
           adresse: premiereLettreMajuscule(tuteurInfos.adresse),
@@ -466,8 +423,8 @@ export default function Adhesion() {
       const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
       const piecesAEnvoyer = fichiers.filter((item) => item.file);
       setProgression({ phase: "Téléversement sécurisé des pièces", fait: 0, total: piecesAEnvoyer.length });
-      for (let index = 0; index < piecesAEnvoyer.length; index += 3) {
-        const lot = piecesAEnvoyer.slice(index, index + 3);
+      for (let index = 0; index < piecesAEnvoyer.length; index += 2) {
+        const lot = piecesAEnvoyer.slice(index, index + 2);
         const resultats = await Promise.all(lot.map(async ({ file, memberIndex, type }) => {
           const uploaded = file as File;
           const piece = await televerserDocumentPublic(idDossier, uploaded);
@@ -500,33 +457,6 @@ export default function Adhesion() {
       setEtape(1);
       setSectionsOuvertes([1]);
       setBrouillonEtat("enregistre");
-      void (async () => {
-        try {
-          const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
-          const fiche = await genererFicheAdhesionPdf({
-            numero, formule: FORMULES[formule].label, statut: "en_attente",
-            photoDataUrl: await blobVersDataUrl(photo),
-            signatureDataUrl: signature,
-            dateDemande: new Date().toLocaleDateString("fr-FR"),
-            tuteur: { nom: payload.tuteur.nom, prenoms: payload.tuteur.prenoms, adresse: payload.tuteur.adresse, email: payload.tuteur.email, whatsapp: payload.tuteur.whatsapp, secondaire: payload.tuteur.secondaire, typePiece: payload.tuteur.identite.typePiece, numeroPiece: payload.tuteur.identite.numeroPiece, departement: payload.tuteur.departement, paysResidence: payload.tuteur.paysResidence },
-            membres: payload.personnes.map((personne, index) => ({
-              nomComplet: personne.nomComplet,
-              typePiece: personne.identite.typePiece,
-              numeroPiece: personne.identite.numeroPiece,
-              verifyUrl: result.membres?.[index + 1] ? "/verify/" + result.membres[index + 1] : undefined,
-            })),
-            ayantDroit: { nomComplet: payload.ayantDroit.nomComplet, filiation: payload.ayantDroit.filiation, adresse: payload.ayantDroit.adresse, whatsapp: payload.ayantDroit.whatsapp, secondaire: payload.ayantDroit.secondaire },
-          });
-          const nomFiche = "Fiche-adhesion-" + numero + ".pdf";
-          const cleFiche = (await televerserDocumentPublic(idDossier, new File([fiche], nomFiche, { type: "application/pdf" }))).key;
-          const { error: ficheError } = await neon.rpc("enregistrer_fiche_adhesion_publique", { _adhesion_id: idDossier, _object_key: cleFiche, _file_name: nomFiche });
-          if (ficheError) throw ficheError;
-          if (fichePdfUrl) URL.revokeObjectURL(fichePdfUrl);
-          setFichePdfUrl(URL.createObjectURL(fiche));
-        } catch (pdfError) {
-          console.error("Génération de la fiche PDF après enregistrement:", pdfError);
-        }
-      })();
       if (!estBureau) {
         try {
           await ouvrirAccesMembre(numero, tuteur.whatsapp);
@@ -670,9 +600,8 @@ export default function Adhesion() {
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
               <b>Demande enregistrée.</b> Référence : <strong>{reference}</strong>. Votre dossier et ses pièces ont été transmis à la mutuelle pour examen.
-              {fichePdfUrl && <a className="mt-3 inline-flex rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href={fichePdfUrl} download={"LE-GARROT-" + reference + ".pdf"}>Télécharger ma fiche PDF</a>}
               <a className="mt-3 ml-3 inline-flex rounded-md border px-4 py-2 font-semibold" href="/signup">Créer mon accès adhérent</a>
-              {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setMessage(""); setFichePdfUrl(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
+              {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
             </div>}
             {!prepare && <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>

@@ -10,8 +10,11 @@ export async function loadImage(v: unknown): Promise<Uint8Array | null> {
     if (v instanceof Uint8Array) return v;
     if (typeof v !== 'string') return null;
     const s = v.trim();
-    if (/^https?:\/\//i.test(s)) {
-      const r = await fetch(s);
+    const privateBlob = s.startsWith("private:");
+    const imageUrl = privateBlob ? s.slice("private:".length) : s;
+    if (/^https?:\/\//i.test(imageUrl)) {
+      const token = privateBlob ? process.env.BLOB_READ_WRITE_TOKEN : undefined;
+      const r = await fetch(imageUrl, token ? { headers: { Authorization: "Bearer " + token } } : undefined);
       return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
     }
     if (/^\\x[0-9a-f]+$/i.test(s)) {
