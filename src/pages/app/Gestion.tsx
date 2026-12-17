@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
-import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
+import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, totalRembourse, type Dossier, type EtapeDossier } from "@/lib/store";
 
 import { useAuth } from "@/lib/auth";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
@@ -28,6 +28,8 @@ export default function Gestion() {
   const [msg, setMsg] = useState("");
   const [rempl, setRempl] = useState<Record<string, { nom: string; prenoms: string; dateNaissance: string }>>({});
   const [scanOpen, setScanOpen] = useState(false);
+  const [dossierOuvertId, setDossierOuvertId] = useState("");
+  const [pretOuvertId, setPretOuvertId] = useState("");
   const [rechercheMembre, setRechercheMembre] = useState("");
   const [notifications, setNotifications] = useState<NotificationAdmin[]>([]);
   const [operations, setOperations] = useState<OperationAdmin[]>([]);
@@ -51,7 +53,7 @@ export default function Gestion() {
 if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargement…</p></BureauAppLayout>;
   if (q.error || !d) return <BureauAppLayout><div className="mx-auto grid min-h-[65vh] max-w-xl place-items-center px-5"><div className="w-full rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm"><div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-orange-500"/><p className="mt-4 text-sm font-semibold text-[#10275a]">Synchronisation des données du Bureau Exécutif…</p><p className="mt-1 text-xs text-slate-500">Le tableau se met à jour automatiquement.</p><Button className="mt-4" size="sm" variant="outline" onClick={() => void q.refetch()}>Actualiser</Button></div></div></BureauAppLayout>;
   if (modulePermission[activeModule] && !can(modulePermission[activeModule])) return <BureauAppLayout><div className="mx-auto max-w-2xl p-8"><h1 className="text-xl font-bold">Accès non autorisé</h1><p className="mt-2 text-sm text-slate-600">Votre rôle ne permet pas d’accéder à ce module.</p></div></BureauAppLayout>;
-  const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg((x as Error).message); } };
+  const act = async (f: () => Promise<unknown>) => { setMsg(""); try { await f(); setMsg("Enregistré."); raf(); } catch (x) { setMsg(x instanceof TypeError || x instanceof Error && /failed to fetch|networkerror|load failed/i.test(x.message) ? "Le service est momentanément injoignable. Vérifiez la connexion et réessayez." : (x as Error).message); } };
   const av = (x: Dossier, e: EtapeDossier) => act(() => avancerDossier(x, e));
   const traiterAdhesion = async (a: (typeof d.adhesions)[number], decision: "valide" | "refuse") => {
     const note = decision === "refuse" ? window.prompt("Motif du refus (obligatoire) :") : "";
@@ -99,6 +101,13 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const retards = d.adhesions.map((a) => ({ a, s: situationAdhesion(a, d) })).filter((x) => x.a.statut === "active" && !x.s.aJour);
   const lignesRegistreMembres = d.adhesions.flatMap((a) => a.membres.filter((m) => m.lien === "Tuteur" && m.statut !== "retire").map((m) => ({ a, m }))).filter(({ a, m }) => [m.id, m.nom, m.prenoms, m.statut, a.numero, a.telephone].join(" ").toLocaleLowerCase("fr").includes(rechercheMembre.toLocaleLowerCase("fr"))).slice(0, 500);
   const ficheMembreActive = lignesRegistreMembres.find(({ m }) => m.id === ficheRegistreMembre);
+  const dossierOuvert = d.dossiers.find((x) => x.id === dossierOuvertId);
+  const adhesionDossierOuvert = dossierOuvert ? d.adhesions.find((a) => a.id === dossierOuvert.adhesionId) : undefined;
+  const membreDossierOuvert = dossierOuvert ? adhesionDossierOuvert?.membres.find((m) => m.id === dossierOuvert.membreId) : undefined;
+  const issueDossierOuvert = dossierOuvert ? issueDossier(dossierOuvert, d) : undefined;
+  const pretOuvert = d.prets.find((p) => p.id === pretOuvertId);
+  const adhesionPretOuvert = pretOuvert ? d.adhesions.find((a) => a.id === pretOuvert.adhesionId) : undefined;
+  const remboursementPretOuvert = pretOuvert ? totalRembourse(d, pretOuvert.id) : 0;
   const carte = "rounded-2xl border bg-card p-4 space-y-2";
   return (
     <BureauAppLayout><div className="border-b bg-white px-6 py-3"><h1 className="text-xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-xs font-medium text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} membres · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}{msg && <p role="status" className="mt-2 rounded-lg bg-secondary px-3 py-2 text-xs font-semibold">{msg}</p>}</div>
@@ -193,7 +202,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         </section>
       )}
       </div>
-      <div className={activeModule === "notifications" || activeModule === "users" ? "container grid gap-4 pb-4 lg:grid-cols-2" : "hidden"}>
+      <div className={activeModule === "notifications" ? "container pb-4" : "hidden"}>
         {can("communication.view") && showModule("notifications") && (
         <section id="notifications" className="scroll-mt-24 rounded-2xl border bg-card p-6">
           <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Notifications envoyées et reçues</h2><span className="text-xs text-muted-foreground">{notifications.length} récentes</span></div>
@@ -208,52 +217,45 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           )}
         </section>
       )}
-        {can("users.view") && showModule("users") && (
-        <section id="acces" className="scroll-mt-24 rounded-2xl border bg-card p-6">
-          <h2 className="text-xl font-bold">Utilisateurs et accès</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Les rôles déterminent les modules visibles et les opérations autorisées pour chaque compte.</p>
-          {estSuperAdmin
-            ? <a href="/be/comptes" className="mt-4 inline-flex items-center rounded-lg bg-[#10275a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183a79]">Ouvrir Comptes et accès</a>
-            : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
-        </section>
-      )}
       </div>
       <div className={activeModule === "contributions" || activeModule === "deaths" || activeModule === "loans" ? "container grid gap-4 pb-4" : "hidden"}>
         {can("contributions.manage") && showModule("contributions") && (
-        <section id="relances" className={carte}><h2 className="text-xl font-bold">Relances cotisations</h2>
-          {retards.length === 0 && <p className="text-muted-foreground">Aucun retard.</p>}
-          {retards.map(({ a, s }) => { const msg = `Bonjour ${a.prenoms}, LE GARROT vous rappelle un retard de ${formatFCFA(s.retardCarences + s.retardRecons)} (dossier ${a.numero}). Merci de régulariser.`; const n = d.relances.filter((r) => r.adhesionId === a.id).length; return (
-            <div key={a.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{a.numero} {a.nom} · {formatFCFA(s.retardCarences + s.retardRecons)} {n > 0 && <small className="text-muted-foreground">({n} relance{n > 1 ? "s" : ""})</small>}</span>
-              <Button asChild size="sm" onClick={() => act(() => noterRelance({ adhesionId: a.id, canal: "whatsapp", motif: msg }))}><a href={lienWhatsApp(a.whatsapp || a.telephone, msg)} target="_blank" rel="noreferrer">WhatsApp</a></Button>
-              <Button asChild size="sm" variant="outline" onClick={() => act(() => noterRelance({ adhesionId: a.id, canal: "sms", motif: msg }))}><a href={lienSMS(a.telephone, msg)}>SMS</a></Button></div>); })}
+        <section id="relances" className={carte}><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Relances cotisations</h2><p className="text-xs text-muted-foreground">Les actions de contact sont disponibles pour chaque dossier.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{retards.length} dossier(s)</span></div>
+          {retards.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Aucun retard.</p>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b bg-slate-50 text-xs text-slate-500"><th className="px-3 py-3">Dossier</th><th className="px-3 py-3">Tuteur</th><th className="px-3 py-3">Montant en retard</th><th className="px-3 py-3">Relances</th><th className="px-3 py-3 text-right">Contacter</th></tr></thead><tbody>{retards.map(({a,s})=>{const msg=`Bonjour ${a.prenoms}, LE GARROT vous rappelle un retard de ${formatFCFA(s.retardCarences+s.retardRecons)} (dossier ${a.numero}). Merci de régulariser.`;const n=d.relances.filter((r)=>r.adhesionId===a.id).length;return <tr key={a.id} className="border-b last:border-0"><td className="px-3 py-3 font-semibold">{a.numero}</td><td className="px-3 py-3">{a.prenoms} {a.nom}<span className="block text-xs text-slate-500">{a.telephone}</span></td><td className="px-3 py-3 font-bold text-red-700">{formatFCFA(s.retardCarences+s.retardRecons)}</td><td className="px-3 py-3">{n}</td><td className="px-3 py-3"><div className="flex justify-end gap-2"><Button asChild size="sm" onClick={()=>void act(()=>noterRelance({adhesionId:a.id,canal:"whatsapp",motif:msg}))}><a href={lienWhatsApp(a.whatsapp||a.telephone,msg)} target="_blank" rel="noreferrer">WhatsApp</a></Button><Button asChild size="sm" variant="outline" onClick={()=>void act(()=>noterRelance({adhesionId:a.id,canal:"sms",motif:msg}))}><a href={lienSMS(a.telephone,msg)}>SMS</a></Button></div></td></tr>;})}</tbody></table></div>}
         </section>
       )}
         {can("deaths.view") && showModule("deaths") && (
-        <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossiers décès</h2>
-          <p className="text-sm text-muted-foreground">La validation d’un décès déclenche automatiquement les reconstitutions dues par les tuteurs ayant terminé leur carence.</p>
-          {d.dossiers.map((x) => { const a = d.adhesions.find((y) => y.id === x.adhesionId); const m = a?.membres.find((y) => y.id === x.membreId); const i = issueDossier(x, d); const r = rempl[x.id] ?? { nom: "", prenoms: "", dateNaissance: "" }; return (
-            <div key={x.id} className="space-y-1 border-t pt-2"><p>{a?.numero} · {m?.prenoms} {m?.nom} · <b>{x.etape}</b> · {i.type === "assistance" ? `net ${formatFCFA(i.net)}` : i.raison}</p>
-              {x.pieces.map((p) => <button key={p} className="mr-2 text-sm underline" onClick={() => ouvrirPiece(p, x.adhesionId)}>Pièce</button>)}
-              <div className="flex flex-wrap gap-2">
-                {x.etape === "soumis" && can("deaths.manage") && <Button size="sm" onClick={() => av(x, "verification")}>Vérifier</Button>}
-                {x.etape === "verification" && can("deaths.manage") && <><Button size="sm" onClick={() => av(x, "valide")}>Valider</Button><Button size="sm" variant="outline" onClick={() => av(x, "refuse")}>Refuser</Button></>}
-                {x.etape === "valide" && i.type === "assistance" && can("deaths.manage") && <><Button size="sm" onClick={() => av(x, "paye")}>Marquer payé</Button></>}
-              </div>
-              {(x.etape === "valide" || x.etape === "paye") && i.type === "remplacement" && m && m.statut !== "remplace" && a && can("deaths.manage") && <div className="grid gap-1 sm:grid-cols-4">
-                <Input placeholder="Nom remplaçant" value={r.nom} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, nom: e.target.value } })} />
-                <Input placeholder="Prénoms" value={r.prenoms} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, prenoms: e.target.value } })} />
-                <Input type="date" aria-label="Naissance" value={r.dateNaissance} onChange={(e) => setRempl({ ...rempl, [x.id]: { ...r, dateNaissance: e.target.value } })} />
-                <Button size="sm" disabled={!r.nom || !r.dateNaissance} onClick={() => act(() => remplacerMembre(a.id, m.id, { ...r, lien: "Remplaçant" }))}>Remplacer</Button></div>}
-            </div>); })}
+        <section id="deces" className={carte}><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Dossiers décès</h2><p className="text-xs text-muted-foreground">Ouvrez un dossier pour examiner les pièces et prendre une décision.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{d.dossiers.length} dossier(s)</span></div>
+          {d.dossiers.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Aucun dossier décès.</p>:<div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b bg-slate-50 text-xs text-slate-500"><th className="px-3 py-3">Référence</th><th className="px-3 py-3">Personne concernée</th><th className="px-3 py-3">Date du décès</th><th className="px-3 py-3">Étape</th><th className="px-3 py-3">Pièces</th><th className="px-3 py-3 text-right">Dossier</th></tr></thead><tbody>{d.dossiers.map((x)=>{const a=d.adhesions.find((y)=>y.id===x.adhesionId);const m=a?.membres.find((y)=>y.id===x.membreId);return <tr key={x.id} className="border-b last:border-0"><td className="px-3 py-3 font-semibold">{a?.numero||"—"}</td><td className="px-3 py-3">{m?.prenoms} {m?.nom}</td><td className="px-3 py-3 whitespace-nowrap">{new Date(x.dateDeces).toLocaleDateString("fr-FR")}</td><td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{x.etape}</span></td><td className="px-3 py-3">{x.pieces.length}</td><td className="px-3 py-3 text-right"><Button size="sm" variant="outline" onClick={()=>setDossierOuvertId(x.id)}>Ouvrir</Button></td></tr>;})}</tbody></table></div>}
         </section>
       )}
         {can("loans.view") && showModule("loans") && (
-        <section id="prets" className={carte}><h2 className="text-xl font-bold">Prêts</h2>
-          {d.prets.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{d.adhesions.find((a) => a.id === p.adhesionId)?.numero} · {formatFCFA(p.montant)} · {p.statut}</span>
-            {p.statut === "demande" && can("loans.manage") && <><Button size="sm" onClick={() => act(() => majPret(p.id, "approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={() => act(() => majPret(p.id, "refuse"))}>Refuser</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={() => { const raison = window.prompt("Motif de l’annulation (obligatoire) :"); if (!raison?.trim()) return; void act(async () => { const { error } = await neon.rpc("annuler_pret_bureau", { _pret_id: p.id, _raison: raison.trim() }); if (error) throw error; }); }}>Annuler</Button></>}</div>)}
+        <section id="prets" className={carte}><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Prêts</h2><p className="text-xs text-muted-foreground">Consultez une demande puis ouvrez sa fiche pour décider.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{d.prets.length} demande(s)</span></div>
+          {d.prets.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Aucune demande de prêt.</p>:<div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b bg-slate-50 text-xs text-slate-500"><th className="px-3 py-3">Dossier</th><th className="px-3 py-3">Montant</th><th className="px-3 py-3">Durée</th><th className="px-3 py-3">Statut</th><th className="px-3 py-3 text-right">Détail</th></tr></thead><tbody>{d.prets.map((p)=><tr key={p.id} className="border-b last:border-0"><td className="px-3 py-3 font-semibold">{d.adhesions.find((a)=>a.id===p.adhesionId)?.numero||"—"}</td><td className="px-3 py-3 font-bold">{formatFCFA(p.montant)}</td><td className="px-3 py-3">{p.mois} mois</td><td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{p.statut}</span></td><td className="px-3 py-3 text-right"><Button size="sm" variant="outline" onClick={()=>setPretOuvertId(p.id)}>Ouvrir</Button></td></tr>)}</tbody></table></div>}
         </section>
       )}
       </div>
+      {activeModule==="deaths"&&dossierOuvert&&<div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-slate-950/65 p-3 backdrop-blur-sm" role="presentation" onMouseDown={(e)=>{if(e.target===e.currentTarget)setDossierOuvertId("");}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="dossier-deces-title" className="w-full max-w-3xl space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+          <div className="flex items-start justify-between gap-3 border-b pb-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">Examen du dossier décès</p><h2 id="dossier-deces-title" className="text-xl font-extrabold text-[#10275a]">{adhesionDossierOuvert?.numero||"Dossier"} · {membreDossierOuvert?.prenoms} {membreDossierOuvert?.nom}</h2><p className="text-xs text-slate-500">Déclaré le {new Date(dossierOuvert.dateDeces).toLocaleDateString("fr-FR")} · {dossierOuvert.etape}</p></div><Button type="button" variant="outline" size="sm" onClick={()=>setDossierOuvertId("")}>Fermer</Button></div>
+          <div className="grid gap-2 text-sm sm:grid-cols-2"><p><b>Déclarant :</b> {dossierOuvert.declarant}</p><p><b>Téléphone :</b> {dossierOuvert.telephoneDeclarant}</p><p><b>Pièces justificatives :</b> {dossierOuvert.pieces.length}</p><p><b>Calcul :</b> {issueDossierOuvert?.type==="assistance"?formatFCFA(issueDossierOuvert.net):issueDossierOuvert?.raison}</p></div>
+          <div className="flex flex-wrap gap-2">{dossierOuvert.pieces.map((piece,i)=><Button key={piece} type="button" size="sm" variant="outline" onClick={()=>ouvrirPiece(piece,dossierOuvert.adhesionId)}>Ouvrir la pièce {i+1}</Button>)}</div>
+          {dossierOuvert.commentaire&&<p className="rounded-lg bg-slate-50 p-3 text-sm">{dossierOuvert.commentaire}</p>}
+          <div className="flex flex-wrap gap-2 border-t pt-3">
+            {dossierOuvert.etape==="soumis"&&can("deaths.manage")&&<Button size="sm" onClick={()=>void av(dossierOuvert,"verification")}>Passer en vérification</Button>}
+            {dossierOuvert.etape==="verification"&&can("deaths.manage")&&<><Button size="sm" onClick={()=>void av(dossierOuvert,"valide")}>Valider</Button><Button size="sm" variant="outline" onClick={()=>void av(dossierOuvert,"refuse")}>Refuser</Button></>}
+            {dossierOuvert.etape==="valide"&&issueDossierOuvert?.type==="assistance"&&can("deaths.manage")&&<Button size="sm" onClick={()=>void av(dossierOuvert,"paye")}>Marquer payé</Button>}
+          </div>
+          {(dossierOuvert.etape==="valide"||dossierOuvert.etape==="paye")&&issueDossierOuvert?.type==="remplacement"&&membreDossierOuvert&&membreDossierOuvert.statut!=="remplace"&&adhesionDossierOuvert&&can("deaths.manage")&&<div className="space-y-3 border-t pt-3"><h3 className="font-bold text-[#10275a]">Enregistrer le remplaçant</h3>{(()=>{const r=rempl[dossierOuvert.id]??{nom:"",prenoms:"",dateNaissance:""};return <div className="grid gap-2 sm:grid-cols-4"><Input placeholder="Nom" value={r.nom} onChange={(e)=>setRempl({...rempl,[dossierOuvert.id]:{...r,nom:e.target.value}})}/><Input placeholder="Prénoms" value={r.prenoms} onChange={(e)=>setRempl({...rempl,[dossierOuvert.id]:{...r,prenoms:e.target.value}})}/><Input type="date" aria-label="Date de naissance" value={r.dateNaissance} onChange={(e)=>setRempl({...rempl,[dossierOuvert.id]:{...r,dateNaissance:e.target.value}})}/><Button size="sm" disabled={!r.nom.trim()||!r.prenoms.trim()||!r.dateNaissance} onClick={()=>void act(()=>remplacerMembre(adhesionDossierOuvert.id,membreDossierOuvert.id,{...r,lien:"Remplaçant"}))}>Enregistrer</Button></div>;})()}</div>}
+        </section>
+      </div>}
+      {activeModule==="loans"&&pretOuvert&&<div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-slate-950/65 p-3 backdrop-blur-sm" role="presentation" onMouseDown={(e)=>{if(e.target===e.currentTarget)setPretOuvertId("");}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="pret-detail-title" className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+          <div className="flex items-start justify-between gap-3 border-b pb-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">Fiche de prêt</p><h2 id="pret-detail-title" className="text-xl font-extrabold text-[#10275a]">{adhesionPretOuvert?.numero||"Dossier"} · {formatFCFA(pretOuvert.montant)}</h2><p className="text-xs text-slate-500">{pretOuvert.mois} mois · {pretOuvert.statut}</p></div><Button type="button" variant="outline" size="sm" onClick={()=>setPretOuvertId("")}>Fermer</Button></div>
+          <div className="grid gap-3 sm:grid-cols-2"><p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Motif</span><b>{pretOuvert.motif||"Non précisé"}</b></p><p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Remboursé</span><b>{formatFCFA(remboursementPretOuvert)}</b></p><p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Solde restant</span><b>{formatFCFA(Math.max(0,pretOuvert.montant-remboursementPretOuvert))}</b></p></div>
+          {pretOuvert.statut==="demande"&&can("loans.manage")&&<div className="flex flex-wrap gap-2 border-t pt-3"><Button size="sm" onClick={()=>void act(()=>majPret(pretOuvert.id,"approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={()=>void act(()=>majPret(pretOuvert.id,"refuse"))}>Refuser</Button><Button size="sm" variant="ghost" className="text-red-700" onClick={()=>{const raison=window.prompt("Motif de l’annulation (obligatoire) :");if(!raison?.trim())return;void act(async()=>{const {error}=await neon.rpc("annuler_pret_bureau",{_pret_id:pretOuvert.id,_raison:raison.trim()});if(error)throw error;});}}>Annuler</Button></div>}
+        </section>
+      </div>}
       {showModule("data") && can("reports.export") && <div className="container py-4"><GestionDonnees data={d} onMessage={setMsg}/></div>}
       </BureauAppLayout>);
 }
