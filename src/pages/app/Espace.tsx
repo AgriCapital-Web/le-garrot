@@ -9,7 +9,7 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerD
 import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
-import { chargerPhotoDecesPublique, telechargerDocument, televerserDocument } from "@/lib/storage";
+import { chargerFicheMembrePublique, telechargerDocument, televerserDocument } from "@/lib/storage";
 import { neon } from "@/integrations/neon/client";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
@@ -105,8 +105,8 @@ export default function Espace() {
   }, [adhesionId]);
   const [notifications, setNotifications] = useState<Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>>([]);
   const dernierIdNotification = useRef<string | null>(null);
-  const [decesValides, setDecesValides] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
-  const [decesPopup, setDecesPopup] = useState<Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; photo: string }>>([]);
+  const [decesValides, setDecesValides] = useState<Array<{ id: string; membre_id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>>([]);
+  const [decesPopup, setDecesPopup] = useState<Array<{ id: string; membre_id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; photo: string }>>([]);
   useEffect(() => {
     let actif = true;
     void verifierDisponibilitePaiement().then((disponible) => { if (actif) setPaiementDisponible(disponible); });
@@ -133,17 +133,16 @@ export default function Espace() {
     void chargerNotifications(false);
     const timerNotifications = window.setInterval(() => { void chargerNotifications(true); }, 30000);
     void (async () => {
-      const { data, error } = await neon.rpc("lister_deces_valides_publics", {});
+      const { data, error } = await neon.rpc("lister_deces_annonces_publics_v2");
       if (!actif || error || !data) return;
-      const annonces = data as Array<{ id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>;
+      const annonces = data as Array<{ id: string; membre_id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>;
       setDecesValides(annonces);
-      const limite = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const recentes = annonces.filter((item) => new Date(item.date_validation).getTime() >= limite).filter((item) => {
+      const recentes = annonces.filter((item) => {
         try { return !sessionStorage.getItem("garrot-deces-vu-" + item.id); } catch { return true; }
       });
       const avecPhotos = await Promise.all(recentes.map(async (item) => ({
         ...item,
-        photo: await chargerPhotoDecesPublique(item.id).catch(() => ""),
+        photo: (await chargerFicheMembrePublique(item.membre_id).catch(() => null))?.photo || "",
       })));
       if (actif) setDecesPopup(avecPhotos);
     })();
