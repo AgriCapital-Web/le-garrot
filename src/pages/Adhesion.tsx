@@ -466,8 +466,8 @@ export default function Adhesion() {
       const documents: Array<{ memberIndex: number | null; type: string; key: string; fileName: string; contentType: string }> = [];
       const piecesAEnvoyer = fichiers.filter((item) => item.file);
       setProgression({ phase: "Téléversement sécurisé des pièces", fait: 0, total: piecesAEnvoyer.length });
-      for (let index = 0; index < piecesAEnvoyer.length; index += 3) {
-        const lot = piecesAEnvoyer.slice(index, index + 3);
+      for (let index = 0; index < piecesAEnvoyer.length; index += 2) {
+        const lot = piecesAEnvoyer.slice(index, index + 2);
         const resultats = await Promise.all(lot.map(async ({ file, memberIndex, type }) => {
           const uploaded = file as File;
           const piece = await televerserDocumentPublic(idDossier, uploaded);

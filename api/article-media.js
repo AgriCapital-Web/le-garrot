@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
   const authorization = req.headers.authorization;
   const dataUrl = process.env.NEON_DATA_API_URL || process.env.VITE_NEON_DATA_API_URL;
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const token = process.env.GARROT_PUBLIC_BLOB_READ_WRITE_TOKEN;
   if (!authorization || !dataUrl || !token) return res.status(503).json({ error: "Service de médias indisponible." });
   try {
     const permissionsResponse = await fetch(dataUrl.replace(/\/$/, "") + "/rpc/mes_permissions", {

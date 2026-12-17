@@ -1,4 +1,4 @@
-import { TEMP_PASSWORD, passwordHash, activationToken, baseUrl, sendAccessEmail, callRpc, ORIGINS } from "../../server/bureau-access.js";
+import { TEMP_PASSWORD, passwordHash, activationToken, baseUrl, sendAccessEmail, callRpc, ORIGINS } from "../bureau-access.js";
 
 export const config = { maxDuration: 20 };
 export default async function handler(req, res) {
