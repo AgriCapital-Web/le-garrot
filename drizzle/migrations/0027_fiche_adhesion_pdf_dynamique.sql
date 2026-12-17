@@ -180,7 +180,7 @@ BEGIN
     IF d->>'type' NOT IN ('photo_tuteur','identite_tuteur_recto','identite_tuteur_verso','identite_membre_recto','identite_membre_verso','signature_demandeur') THEN
       RAISE EXCEPTION 'Type de document non autorisé.';
     END IF;
-    IF coalesce(d->>'key','') NOT LIKE _id::text||'/%' THEN RAISE EXCEPTION 'Chemin de document invalide.'; END IF;
+    IF NOT (coalesce(d->>'key','') LIKE _id::text||'/%' OR coalesce(d->>'key','') LIKE 'private:https://%.private.blob.vercel-storage.com/le-garrot/adhesions/'||_id::text||'/%') THEN RAISE EXCEPTION 'Chemin de document invalide.'; END IF;
     INSERT INTO public.adhesion_documents(adhesion_id,membre_id,document_type,object_key,file_name,content_type)
     VALUES(_id,v_membre,d->>'type',d->>'key',d->>'fileName',d->>'contentType');
   END LOOP;

@@ -8,7 +8,6 @@ import { BureauAppLayout } from "@/components/app/AppLayout";
 import { formatFCFA, lienWhatsApp, lienSMS } from "@/lib/mutuelle";
 import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDossier, majPret, noterRelance, ouvrirPiece, remplacerMembre, archiverAdhesion, retirerMembre, type Dossier, type EtapeDossier } from "@/lib/store";
 
-import { televerserDocument, telechargerDocument } from "@/lib/storage";
 import { useAuth } from "@/lib/auth";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
 import { neon } from "@/integrations/neon/client";
