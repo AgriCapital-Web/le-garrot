@@ -135,7 +135,7 @@ export default function GestionRoles() {
     try {
       const result = await creerCompteBureau(newUsername.trim(), newEmail.trim(), newRole);
       await load(); setNewUsername(""); setNewEmail(""); setNewRole("");
-      setNotice(result.emailSent ? "Compte créé. Les accès et le lien individuel d’activation ont été envoyés par e-mail." : "Compte créé, mais l’e-mail n’a pas pu être envoyé. Vérifiez la configuration du service d’envoi avant de communiquer les accès.");
+      setNotice(result.emailSent ? "Compte créé. Les accès et le lien individuel d’activation ont été envoyés par e-mail." : "Compte créé, mais l’e-mail n’a pas été envoyé. Lien individuel à transmettre : " + (result.activationUrl || "configuration d’envoi à terminer") + " · Mot de passe temporaire : Legarrot.");
     } catch (e) { setError(e instanceof Error ? e.message : "Création du compte impossible."); }
     finally { setBusy(false); }
   };
@@ -146,7 +146,7 @@ export default function GestionRoles() {
     try {
       const result = await reactiverMotDePasseBureau(account.user_id);
       await load();
-      setNotice(result.emailSent ? "Mot de passe temporaire réactivé. Le nouvel accès a été envoyé par e-mail." : "Mot de passe réactivé, mais l’e-mail n’a pas pu être envoyé. Vérifiez la configuration d’envoi.");
+      setNotice(result.emailSent ? "Mot de passe temporaire réactivé. Le nouvel accès a été envoyé par e-mail." : "Mot de passe réactivé, mais l’e-mail n’a pas été envoyé. Lien individuel à transmettre : " + (result.activationUrl || "configuration d’envoi à terminer") + " · Mot de passe temporaire : Legarrot.");
     } catch (e) { setError(e instanceof Error ? e.message : "Réactivation impossible."); }
     finally { setBusy(false); }
   };
