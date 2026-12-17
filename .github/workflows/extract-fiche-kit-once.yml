@@ -1,0 +1,48 @@
+name: Extract adhesion kit archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-fiche-kit-once.yml"
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate and extract archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Kit_Fiche_Adhesion_Le_Garrot (1).zip"
+          test -s "$archive"
+          unzip -t "$archive"
+          while IFS= read -r entry; do
+            case "$entry" in
+              fiche-kit/*) ;;
+              *) echo "Unexpected archive path: $entry"; exit 1 ;;
+            esac
+            case "$entry" in
+              *../*|../*|*/..) echo "Unsafe archive path: $entry"; exit 1 ;;
+            esac
+          done < <(unzip -Z1 "$archive")
+          if [ -e fiche-kit ]; then
+            echo "Destination fiche-kit already exists; refusing to overwrite."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/extracted"
+          unzip -q "$archive" -d "$RUNNER_TEMP/extracted"
+          test -d "$RUNNER_TEMP/extracted/fiche-kit"
+          cp -a "$RUNNER_TEMP/extracted/fiche-kit" ./fiche-kit
+          test -n "$(find fiche-kit -type f -print -quit)"
+      - name: Commit extracted kit
+        run: |
+          set -euo pipefail
+          git config user.name "AgriCapital"
+          git config user.email "246775369+adminagricapital@users.noreply.github.com"
+          git add fiche-kit
+          git commit -m "Extraire le kit de fiche d'adhésion"
+          git push origin main
