@@ -9,6 +9,9 @@
     <meta name="application-version" content="2.0.2" />
     <meta name="theme-color" content="#10275a" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Mutuelle d’Assistance LE GARROT" />
+    <meta name="keywords" content="LE GARROT, mutuelle, assistance, solidarité, adhésion, Côte d’Ivoire, prestations, membres" />
+    <link rel="canonical" href="https://legarrot.agricapital.ci/" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="/pwa-icon-192.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-icon-192.png" />
@@ -29,6 +32,35 @@
     <meta name="twitter:title" content="LE GARROT 2.0 | Mutuelle d’Assistance et de Solidarité" />
     <meta name="twitter:description" content="Une organisation de solidarité au service de ses membres et de leurs familles." />
     <meta name="twitter:image" content="https://legarrot.agricapital.ci/og-image-share-v4.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://legarrot.agricapital.ci/#organization",
+            "name": "Mutuelle d’Assistance LE GARROT",
+            "url": "https://legarrot.agricapital.ci/",
+            "logo": "https://legarrot.agricapital.ci/logo-le-garrot.png",
+            "description": "Une mutuelle qui organise l’assistance et la solidarité entre ses membres et leurs familles.",
+            "telephone": ["+2250502022805", "+2250709253090"],
+            "areaServed": { "@type": "Country", "name": "Côte d’Ivoire" },
+            "contactPoint": [
+              { "@type": "ContactPoint", "telephone": "+2250502022805", "contactType": "customer support", "availableLanguage": ["French"] },
+              { "@type": "ContactPoint", "telephone": "+2250709253090", "contactType": "customer support", "availableLanguage": ["French"] }
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://legarrot.agricapital.ci/#website",
+            "url": "https://legarrot.agricapital.ci/",
+            "name": "LE GARROT 2.0",
+            "inLanguage": "fr-CI",
+            "publisher": { "@id": "https://legarrot.agricapital.ci/#organization" }
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
