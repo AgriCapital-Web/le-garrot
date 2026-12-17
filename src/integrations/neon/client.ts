@@ -1,4 +1,5 @@
 import { createClient } from "@neon/neon-js/supabase";
+import { createAuthClient } from "@neon/neon-js/auth";
 import type { Database } from "./types";
 
 const managedAuthUrl = import.meta.env.VITE_NEON_AUTH_URL as string | undefined;
@@ -12,6 +13,10 @@ export const neonAuthUrl = typeof window !== "undefined"
   : undefined;
 
 export const backendConfigured = Boolean(managedAuthUrl && dataApiUrl);
+
+// A dedicated Managed Auth client exposes Neon JWT issuance; the Supabase
+// compatibility adapter intentionally does not expose Better Auth token().
+export const neonManagedAuth = createAuthClient(neonAuthUrl ?? "https://invalid.neon.local/api/neon-auth");
 
 export const neon = createClient<Database>({
   auth: { url: neonAuthUrl ?? "https://invalid.neon.local/api/neon-auth", allowAnonymous: true },
@@ -32,8 +37,8 @@ export async function neonRpc<T = unknown>(
   if (!dataApiUrl) return { data: null, error: new Error("Service de données indisponible.") };
   try {
     const tokenResult = options.anonymous
-      ? await neon.auth.getAnonymousToken()
-      : await neon.auth.token();
+      ? await neonManagedAuth.getAnonymousToken()
+      : await neonManagedAuth.token();
     if (tokenResult.error || !tokenResult.data?.token) {
       return { data: null, error: new Error(tokenResult.error?.message || "Session sécurisée indisponible.") };
     }
