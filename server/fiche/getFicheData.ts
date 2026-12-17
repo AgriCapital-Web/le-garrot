@@ -1,6 +1,6 @@
-import { formatDateFr } from "./generateFicheAdhesion";
-import type { FicheData } from "./generateFicheAdhesion";
-import { loadImage } from "./loadImage";
+import { formatDateFr } from "./generateFicheAdhesion.js";
+import type { FicheData } from "./generateFicheAdhesion.js";
+import { loadImage } from "./loadImage.js";
 
 export type Sql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<any[]>;
 
