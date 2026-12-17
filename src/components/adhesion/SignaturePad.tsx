@@ -22,11 +22,12 @@ interface Props {
   height?: number;
   color?: string;
   lineWidth?: number;
-  onChange?: (empty: boolean) => void;
+  value?: string;
+  onChange?: (value: string) => void;
 }
 
 export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function SignaturePad(
-  { height = 180, color = '#0A3DFF', lineWidth = 2.4, onChange },
+  { height = 180, color = '#0A3DFF', lineWidth = 2.4, value = '', onChange },
   ref,
 ) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,26 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [height, color, lineWidth]);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!value) {
+      empty.current = true;
+      setShowHint(true);
+      return;
+    }
+    const image = new Image();
+    image.onload = () => {
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      empty.current = false;
+      setShowHint(false);
+    };
+    image.src = value;
+  }, [value]);
+
   const pos = (e: React.PointerEvent) => {
     const r = canvasRef.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -83,7 +104,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
     ctx.arc(last.current.x, last.current.y, lineWidth / 2, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
-    if (empty.current) { empty.current = false; setShowHint(false); onChange?.(false); }
+    if (empty.current) { empty.current = false; setShowHint(false); }
   };
 
   const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -100,7 +121,11 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
     last.current = p;
   };
 
-  const up = () => { drawing.current = false; last.current = null; };
+  const up = () => {
+    if (drawing.current && canvasRef.current && !empty.current) onChange?.(canvasRef.current.toDataURL('image/png'));
+    drawing.current = false;
+    last.current = null;
+  };
 
   const clear = () => {
     const canvas = canvasRef.current;
@@ -108,7 +133,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
     canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height);
     empty.current = true;
     setShowHint(true);
-    onChange?.(true);
+    onChange?.('');
   };
 
   useImperativeHandle(ref, () => ({
