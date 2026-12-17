@@ -2,7 +2,7 @@
 
 ## Identité et responsabilité
 - Produit : Mutuelle d’Assistance LE GARROT.
-- Domaine public : https://legarrot.ci.
+- Domaine public : aucun domaine canonique imposé. L’application doit fonctionner sur toute origine HTTPS qui héberge effectivement le déploiement, sans domaine public codé en dur.
 - Conception et développement : **IKOFFI_Dev — Inocent KOFFI**.
 - Utiliser uniquement le logo officiel LE GARROT dans le site, le favicon, le manifeste et les aperçus sociaux.
 - Ne jamais réintroduire de marque ou de logo AgriCapital dans l’interface.
