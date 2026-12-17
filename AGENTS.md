@@ -62,7 +62,7 @@
 - Aucun secret ou endpoint privé ne doit être intégré au dépôt. Les variables nécessaires sont documentées dans `.env.example`.
 
 ## Architecture de production
-- Authentification et données : Neon Auth + Neon Data API via le SDK officiel `@neon/neon-js`.
+- Authentification et données : Neon Auth + Neon Data API via le SDK officiel `@neon/neon-js`. Les appels navigateur vers Neon Auth passent obligatoirement par `/api/neon-auth`, relais same-origin qui valide l’origine HTTPS courante et refuse les requêtes cross-site ; ne jamais réintroduire un appel navigateur direct à l’URL Neon Auth ni une liste de domaines publics codée en dur.
 - Fonctions serveur : Neon Functions ; stockage : Neon Object Storage privé.
 - Paiements : Kkiapay, validation côté serveur obligatoire.
 - Le répertoire `IKOFFI_Dev/archive/` contient des migrations historiques non exécutables ; la source de migration courante est `drizzle/migrations/`.
