@@ -4,7 +4,7 @@ import {
   ArrowDown, CalendarClock, Check, ChevronDown, FileText, Hand, Headphones,
   ImagePlus, MessageCircle, Mic, MicOff, MonitorUp, Paperclip, Phone, Plus,
   Search, Send, Smile, Users, Video, VideoOff, X, Clock3, Shield, Pencil,
-  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles, Bell, BellRing,
+  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles, Bell, BellRing, Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,7 @@ export default function GarrotComm() {
   const [activeMeeting,setActiveMeeting]=useState<Meeting|null>(null);
   const [incomingMeeting,setIncomingMeeting]=useState<Meeting|null>(null);
   const [notificationsEnabled,setNotificationsEnabled]=useState(false);
+  const [ringtoneEnabled,setRingtoneEnabled]=useState(false);
   const [localStream,setLocalStream]=useState<MediaStream|null>(null);
   const [remotePeers,setRemotePeers]=useState<PeerView[]>([]);
   const [remoteScreens,setRemoteScreens]=useState<PeerView[]>([]);
@@ -135,6 +136,7 @@ export default function GarrotComm() {
   const knownMeetings=useRef<Map<string,string>>(new Map());
   const lastMessageId=useRef<string|null>(null);
   const ringInterval=useRef<number|undefined>(undefined);
+  const ringtoneRef=useRef<HTMLAudioElement>(null);
   const handledCallLinks=useRef<Set<string>>(new Set());
   const declinedCallLinks=useRef<Set<string>>(new Set());
 
@@ -195,22 +197,61 @@ export default function GarrotComm() {
     return()=>{active=false;};
   },[]);
   useEffect(()=>{
+    if(!("serviceWorker" in navigator))return;
+    const recevoirAppelPush=(event:MessageEvent)=>{
+      const payload=event.data as {type?:string;meetingId?:string}|undefined;
+      if(payload?.type!=="GARROT_INCOMING_CALL"||!payload.meetingId)return;
+      void db.from("garrot_comm_meetings").select("*").eq("id",payload.meetingId).eq("status","live").maybeSingle().then((result:any)=>{
+        const meeting=result.data as Meeting|null;
+        if(!result.error&&meeting&&meeting.created_by!==userId&&!declinedCallLinks.current.has(meeting.id))setIncomingMeeting(meeting);
+      });
+    };
+    navigator.serviceWorker.addEventListener("message",recevoirAppelPush);
+    return()=>navigator.serviceWorker.removeEventListener("message",recevoirAppelPush);
+  },[userId]);
+  useEffect(()=>{
     if(!channelId)return;
     void loadMessages().catch(e=>setError(e?.message||"Chargement des messages impossible."));
-    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"&&!declinedCallLinks.current.has(m.id)){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);});},1800);
+    const timer=window.setInterval(()=>{void loadMessages().catch(()=>undefined);void db.from("garrot_comm_meetings").select("*").order("scheduled_at",{ascending:false}).limit(30).then((r:any)=>{if(r.error)return;const rows=(r.data??[]) as Meeting[];for(const m of rows){if(m.status==="live"&&m.created_by!==userId&&knownMeetings.current.get(m.id)!=="live"&&!declinedCallLinks.current.has(m.id)){setIncomingMeeting(m);}knownMeetings.current.set(m.id,m.status);}setMeetings(rows);setIncomingMeeting(current=>current&&!rows.some(m=>m.id===current.id&&m.status==="live")?null:current);});},1800);
     return()=>window.clearInterval(timer);
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
 
   const waitingForAnswer=!!activeMeeting&&activeMeeting.created_by===userId&&participants.every(p=>p.user_id===userId);
   useEffect(()=>{
+    const audio=ringtoneRef.current;
+    const stopAudio=()=>{if(audio){audio.pause();audio.currentTime=0;}};
     const shouldRing=!!incomingMeeting||waitingForAnswer;
-    if(!shouldRing){if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);return;}
-    const pulse=()=>{garrotTone(incomingMeeting?760:620,0.34);window.setTimeout(()=>garrotTone(incomingMeeting?980:820,0.34),390);garrotVibrate([280,130,280]);};
+    if(!shouldRing){if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;stopAudio();garrotVibrate(0);return;}
+    if(incomingMeeting&&audio){
+      audio.loop=true;audio.currentTime=0;
+      void audio.play().then(()=>setRingtoneEnabled(true)).catch(()=>{
+        setRingtoneEnabled(false);
+        toast.info("Pour entendre la sonnerie, activez-la avec le bouton « Activer la sonnerie ».");
+      });
+    }else{stopAudio();}
+    const pulse=()=>{
+      if(!incomingMeeting){garrotTone(620,0.34);window.setTimeout(()=>garrotTone(820,0.34),390);}
+      garrotVibrate([280,130,280]);
+    };
     pulse();ringInterval.current=window.setInterval(pulse,1900);
-    return()=>{if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;garrotVibrate(0);};
+    return()=>{if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;stopAudio();garrotVibrate(0);};
   },[incomingMeeting,waitingForAnswer]);
 
+  const activerSonnerie=async()=>{
+    const audio=ringtoneRef.current;
+    if(!audio)return;
+    try{
+      audio.loop=false;audio.currentTime=0;audio.volume=0.85;
+      await audio.play();
+      setRingtoneEnabled(true);
+      window.setTimeout(()=>{audio.pause();audio.currentTime=0;audio.loop=true;},650);
+      toast.success("Sonnerie d’appel activée sur cet appareil.");
+    }catch{
+      setRingtoneEnabled(false);
+      toast.error("Le navigateur bloque la lecture audio. Vérifiez les réglages de son de l’appareil.");
+    }
+  };
   const activerNotifications=async()=>{
     if(typeof Notification==="undefined"||!("serviceWorker" in navigator)||!("PushManager" in window)){
       toast.error("Les notifications push ne sont pas prises en charge par cet appareil.");
@@ -516,12 +557,13 @@ export default function GarrotComm() {
   };
 
   return <BureauAppLayout>
+    <audio ref={ringtoneRef} src="/garrot-ringtone.mp3" preload="auto" loop className="hidden" aria-hidden="true" />
     {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>{if(incomingMeeting){const m=incomingMeeting;setIncomingMeeting(null);void rejoindre(m);}}} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
     <div className="min-h-[calc(100dvh-68px)] bg-[#f4f6fa]">
       <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15"><MessageCircle className="h-6 w-6"/></div><div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p><h1 className="text-2xl font-extrabold tracking-tight text-[#10275a]">Garrot_Comm</h1><p className="text-xs text-slate-500">Espace privé de communication · Bureau Exécutif</p></div></div>
-          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button variant="outline" onClick={()=>void activerNotifications()} className="border-orange-200 text-orange-700">{notificationsEnabled?<BellRing className="mr-2 h-4 w-4"/>:<Bell className="mr-2 h-4 w-4"/>}{notificationsEnabled?"Alertes activées":"Activer les alertes"}</Button><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button type="button" variant="outline" onClick={()=>void activerSonnerie()} aria-pressed={ringtoneEnabled} className="border-orange-200 text-orange-700"><Volume2 className="mr-2 h-4 w-4"/>{ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"}</Button><Button variant="outline" onClick={()=>void activerNotifications()} className="border-orange-200 text-orange-700">{notificationsEnabled?<BellRing className="mr-2 h-4 w-4"/>:<Bell className="mr-2 h-4 w-4"/>}{notificationsEnabled?"Alertes activées":"Activer les alertes"}</Button><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
         </div>
       </div>
       <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_350px]">
