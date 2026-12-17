@@ -99,7 +99,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           </div>
           <div className="relative z-10 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-300">{bureau ? "Accès de Gestion" : "Espace Membre"}</p>
-            <h1 className="mt-4 max-w-[28rem] text-balance text-2xl font-extrabold leading-tight tracking-tight xl:text-3xl">{bureau ? "Le Bureau Exécutif, dans son espace sécurisé." : "Retrouvez votre espace membre en toute simplicité."}</h1>
+            <h1 className="mt-4 max-w-[36rem] text-balance text-3xl font-extrabold leading-[1.12] tracking-tight xl:text-4xl">{bureau ? "Le Bureau Exécutif, dans son espace sécurisé." : "Retrouvez votre espace membre en toute simplicité."}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/75">{bureau ? "Un accès réservé aux personnes habilitées pour assurer la gestion de la mutuelle." : "Consultez vos informations et suivez votre dossier avec vos accès personnels."}</p>
           </div>
           <p className="relative z-10 text-sm font-semibold text-white/85">Une plateforme numérique au service des membres. <span className="text-orange-300">— LE GARROT 2.0</span></p>
