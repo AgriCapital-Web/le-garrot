@@ -91,7 +91,7 @@ async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: strin
       const detail = await response.clone().json().catch(() => null) as { error?: string } | null;
       dernierMessage = detail?.error || ("Le serveur de stockage a répondu HTTP " + response.status + ".");
     } catch (error) {
-      dernierMessage = error instanceof Error ? error.message : "Connexion au service de stockage interrompue.";
+      dernierMessage = error instanceof TypeError ? "Le service de stockage est injoignable depuis cet appareil." : error instanceof Error ? error.message : "Connexion au service de stockage interrompue.";
     }
     if (tentative < 2) await new Promise((resolve) => setTimeout(resolve, 500 * (tentative + 1)));
   }

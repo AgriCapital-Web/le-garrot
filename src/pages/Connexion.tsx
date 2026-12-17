@@ -81,7 +81,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
       await ouvrirAccesMembre(value, telephone);
       navigate("/me?welcome=1", { replace: true });
     } catch (error) {
-      setMsg(error instanceof Error ? error.message : "La connexion n’a pas abouti. Vérifiez vos informations.");
+      setMsg(error instanceof TypeError ? "Le service de connexion est momentanément injoignable. Réessayez dans quelques instants." : error instanceof Error ? error.message : "La connexion n’a pas abouti. Vérifiez vos informations.");
     } finally {
       setBusy(false);
     }

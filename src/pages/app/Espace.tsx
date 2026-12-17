@@ -226,12 +226,12 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       setMsg("Votre fiche PDF a été générée et téléchargée.");
     } catch (error) {
-      setMsg(error instanceof Error ? error.message : "Impossible de générer votre fiche PDF.");
+      setMsg(error instanceof TypeError ? "Le service de documents est momentanément injoignable. Réessayez." : error instanceof Error ? error.message : "Impossible de générer votre fiche PDF.");
     } finally {
       setPdfEnCours(false);
     }
   };
-  const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
+  const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof TypeError ? "Le service est momentanément injoignable. Vérifiez votre connexion et réessayez." : x instanceof ErreurMetier || x instanceof Error ? x.message : "Une erreur est survenue."); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
   const enregistrerProfil = async () => {
     if (profilEnCours) return;
@@ -254,7 +254,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       window.dispatchEvent(new Event("garrot-profile-updated"));
       raf();
     } catch (error) {
-      setMsg(error instanceof Error ? error.message : "La mise à jour du profil a échoué.");
+      setMsg(error instanceof TypeError ? "Le service est momentanément injoignable. Vérifiez votre connexion et réessayez." : error instanceof Error ? error.message : "La mise à jour du profil a échoué.");
     } finally { setProfilEnCours(false); }
   };
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
@@ -262,6 +262,21 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
   return (
     <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setProfilTelephone(a.telephone); setProfilWhatsapp(a.whatsapp || a.telephone); setProfilSecondaire(a.telephoneSecondaire || ""); setProfilEmail(a.email || ""); setProfilPhoto(null); setProfilPhotoApercu(""); const tuteur = a.membres.find((m) => m.lien === "Tuteur"); if (tuteur) void chargerFicheMembrePublique(tuteur.id).then((result) => setProfilPhotoApercu(result.photo)).catch(() => undefined); setProfilOuvert(true); }}>Modifier mon profil</Button>{activePage === "overview" && <Button asChild size="sm" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/me/paiements">Effectuer un paiement</Link></Button>}{activePage === "adhesion" && a.statut === "attente_paiement" && <Button type="button" size="sm" disabled={!paiementDisponible} onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer</Button>}</div></div></div>
       <div className="container space-y-2 py-4">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+      {showPage("overview")&&<section className="container grid gap-3 py-3">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Situation du dossier</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.statut==="active"?"Actif":a.statut==="attente_paiement"?"À régler":a.statut}</p><p className="text-[11px] text-slate-500">{a.validationStatut==="valide"?"Adhésion validée":"Validation en cours"}</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Personnes inscrites</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.effectifTotal??a.membres.length}</p><p className="text-[11px] text-slate-500">Tuteur et personnes couvertes</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Carences restantes</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{formatFCFA(s.carencesRestantes)}</p><p className="text-[11px] text-slate-500">{s.sits.filter((x)=>x.terminees).length}/{s.sits.length} personnes à jour</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Montants en retard</p><p className={"mt-1 text-base font-extrabold "+(s.retardCarences+s.retardRecons>0?"text-red-700":"text-[#10275a]")}>{formatFCFA(s.retardCarences+s.retardRecons)}</p><p className="text-[11px] text-slate-500">Carences et reconstitutions</p></article>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Link to="/me/adhesion" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Mon adhésion</b><span className="text-[11px] text-slate-500">Dossier et signature</span></span><span className="text-lg text-orange-500">›</span></Link>
+          <Link to="/me/carences" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Carences</b><span className="text-[11px] text-slate-500">Échéances et reconstitutions</span></span><span className="text-lg text-orange-500">›</span></Link>
+          <Link to="/me/prets" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Mes prêts</b><span className="text-[11px] text-slate-500">{d.prets.filter((p)=>p.adhesionId===a.id).length} dossier(s)</span></span><span className="text-lg text-orange-500">›</span></Link>
+          <Link to="/me/deces" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Déclarer un décès</b><span className="text-[11px] text-slate-500">Déposer un dossier</span></span><span className="text-lg text-orange-500">›</span></Link>
+        </div>
+        {(s.retardCarences+s.retardRecons)>0&&<p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">Votre dossier présente un montant en retard de {formatFCFA(s.retardCarences+s.retardRecons)}.</p>}
+      </section>}
       <div className="container space-y-3 pb-4">{showPage("notifications") && <>
         <section className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="font-bold text-[#10275a]">Alertes sur cet appareil</h2>{pushMsg && <p role="status" className="mt-2 text-sm font-medium text-slate-700">{pushMsg}</p>}</div>

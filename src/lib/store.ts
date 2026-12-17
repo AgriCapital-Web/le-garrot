@@ -31,7 +31,7 @@ export interface Data { adhesions: Adhesion[]; paiements: Paiement[]; dossiers: 
 const vide: Data = { adhesions: [], paiements: [], dossiers: [], prets: [], reconstitutions: [], relances: [] };
 export class ErreurMetier extends Error {}
 const ok = <T,>(r: { data: T | null; error: { message: string } | null }, label: string) => {
-  if (r.error) throw new ErreurMetier(label + " : " + r.error.message);
+  if (r.error) throw new ErreurMetier(label + " : " + (/failed to fetch|networkerror|load failed/i.test(r.error.message) ? "connexion au service indisponible. Réessayez dans quelques instants." : r.error.message));
   return (r.data ?? []) as T;
 };
 async function charger(userId: string, estBureau: boolean): Promise<Data> {
