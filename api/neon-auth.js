@@ -50,8 +50,8 @@ function upstreamHeaders(req, upstreamOrigin) {
 
 function rewriteCookie(cookie) {
   let value = cookie.replace(/;\s*Domain=[^;]+/ig, "");
-  if (/;\s*Path=[^;]+/i.test(value)) value = value.replace(/;\s*Path=[^;]+/i, "; Path=/");
-  else value += "; Path=/";
+  if (/;\s*Path=[^;]+/i.test(value)) value = value.replace(/;\s*Path=[^;]+/i, "; Path=/api/neon-auth");
+  else value += "; Path=/api/neon-auth";
   return value;
 }
 
