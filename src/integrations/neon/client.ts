@@ -37,7 +37,7 @@ export async function neonRpc<T = unknown>(
     if (tokenResult.error || !tokenResult.data?.token) {
       return { data: null, error: new Error(tokenResult.error?.message || "Session sécurisée indisponible.") };
     }
-    const response = await fetch(dataApiUrl.replace(/\\/$/, "") + "/rpc/" + encodeURIComponent(name), {
+    const response = await fetch(dataApiUrl.replace(/\/$/, "") + "/rpc/" + encodeURIComponent(name), {
       method: "POST",
       headers: {
         Authorization: "Bearer " + tokenResult.data.token,
