@@ -169,7 +169,7 @@ export function issueDossier(x: Dossier, d: Data) {
 export const totalRembourse = (d: Data, pretId: string) => d.paiements.filter((p) => p.lieA === pretId && p.type === "remboursement_pret").reduce((s, p) => s + p.montant, 0);
 
 export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: string; dateDeces: string; declarant: string; telephoneDeclarant: string; commentaire: string; fichiers: File[] }) {
-  if (!p.adhesionId || !p.membreId || !p.dateDeces || !p.declarant.trim() || p.telephoneDeclarant.replace(/\\D/g, "").length < 8) throw new ErreurMetier("Renseignez le membre concerné, la date du décès, le déclarant et un numéro de téléphone valide.");
+  if (!p.adhesionId || !p.membreId || !p.dateDeces || !p.declarant.trim() || p.telephoneDeclarant.replace(/\D/g, "").length < 8) throw new ErreurMetier("Renseignez le membre concerné, la date du décès, le déclarant et un numéro de téléphone valide.");
   if (Number.isNaN(Date.parse(p.dateDeces)) || new Date(p.dateDeces + "T00:00:00").getTime() > Date.now()) throw new ErreurMetier("La date du décès est invalide.");
   if (!p.fichiers.length) throw new ErreurMetier("Ajoutez au moins une pièce justificative du décès.");
   if (d.dossiers.some((x) => x.membreId === p.membreId && x.etape !== "refuse")) throw new ErreurMetier("Un dossier existe déjà pour ce membre.");

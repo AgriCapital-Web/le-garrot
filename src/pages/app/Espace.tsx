@@ -237,8 +237,8 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
     if (profilEnCours) return;
     setProfilEnCours(true); setMsg("");
     try {
-      if (profilTelephone.replace(/\\D/g, "").length < 8 || profilWhatsapp.replace(/\\D/g, "").length < 8) throw new Error("Renseignez un téléphone et un WhatsApp valides.");
-      if (profilSecondaire.trim() && profilSecondaire.replace(/\\D/g, "").length < 8) throw new Error("Le téléphone secondaire est invalide.");
+      if (profilTelephone.replace(/\D/g, "").length < 8 || profilWhatsapp.replace(/\D/g, "").length < 8) throw new Error("Renseignez un téléphone et un WhatsApp valides.");
+      if (profilSecondaire.trim() && profilSecondaire.replace(/\D/g, "").length < 8) throw new Error("Le téléphone secondaire est invalide.");
       const tuteur = a.membres.find((m) => m.lien === "Tuteur");
       if (!tuteur) throw new Error("Fiche du tuteur introuvable.");
       let photoKey: string | null = null;
@@ -333,7 +333,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           <Input placeholder="Déclarant" required value={dec.declarant} onChange={(e) => setDec({ ...dec, declarant: e.target.value })} />
           <Input placeholder="Téléphone du déclarant" type="tel" required value={dec.telephoneDeclarant} onChange={(e) => setDec({ ...dec, telephoneDeclarant: e.target.value })} />
           <label className="block text-sm">Pièces justificatives (certificat de décès…)<Input type="file" required multiple accept="image/*,application/pdf" onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} /></label>
-          <Button disabled={!dec.membreId || !dec.dateDeces || !dec.declarant.trim() || dec.telephoneDeclarant.replace(/\\D/g, "").length < 8 || fichiers.length === 0} onClick={() => action(() => declarerDeces(d, { adhesionId: a.id, ...dec, fichiers }), "Dossier déposé.")}>Déposer le dossier</Button>
+          <Button disabled={!dec.membreId || !dec.dateDeces || !dec.declarant.trim() || dec.telephoneDeclarant.replace(/\D/g, "").length < 8 || fichiers.length === 0} onClick={() => action(() => declarerDeces(d, { adhesionId: a.id, ...dec, fichiers }), "Dossier déposé.")}>Déposer le dossier</Button>
           {d.dossiers.filter((x) => x.adhesionId === a.id).map((x) => { const i = issueDossier(x, d); return <div key={x.id} className="border-t pt-2 text-sm">
             <p className="flex flex-wrap gap-1">{ETAPES.map((e) => <span key={e} className={`rounded-full px-2 ${ETAPES.indexOf(e) <= ETAPES.indexOf(x.etape) ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{e}</span>)}{x.etape === "refuse" && <span className="rounded-full bg-destructive px-2 text-destructive-foreground">refusé</span>}</p>
             <p>{i.type === "assistance" ? `Assistance nette : ${formatFCFA(i.net)}` : i.raison}</p>

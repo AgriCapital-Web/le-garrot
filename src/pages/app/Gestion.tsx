@@ -109,7 +109,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
             {[
               { label: "Adhésions actives", value: d.adhesions.filter(a => a.statut === "active").length, href: "/be/adhesions" },
               { label: "Demandes à valider", value: d.adhesions.filter(a => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length, href: "/be/adhesions" },
-              { label: "Membres actifs", value: d.adhesions.reduce((n,a) => n + (a.statut === "active" ? a.membres.filter(m => m.statut === "actif").length : 0), 0), href: "/be/adherents" },
+              { label: "Tuteurs actifs", value: d.adhesions.reduce((n,a) => n + (a.statut === "active" ? a.membres.filter(m => m.lien === "Tuteur" && m.statut === "actif").length : 0), 0), href: "/be/adherents" },
               { label: "Retards", value: formatFCFA(retards.reduce((n,x) => n + x.s.retardCarences + x.s.retardRecons, 0)), href: "/be/relances" },
               { label: "Dossiers décès", value: d.dossiers.filter(x => x.etape === "soumis" || x.etape === "verification").length, href: "/be/deces" },
               { label: "Prêts à examiner", value: d.prets.filter(p => p.statut === "demande").length, href: "/be/prets" },
@@ -156,13 +156,8 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       <div className={activeModule === "adhesions" ? "container pb-4" : "hidden"}>{can("adhesions.view") && showModule("adhesions") && (
         <section id="adhesions" className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
-        {d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length === 0
-          ? <p className="text-sm text-muted-foreground">Aucune demande en attente.</p>
-          : d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").map((a) => <div key={a.id} className="flex flex-wrap items-center gap-3 border-t pt-3">
-            <div className="min-w-0 flex-1"><b>{a.numero} · {a.prenoms} {a.nom}</b><p className="text-sm text-muted-foreground">{a.telephone} · {a.formule} · {a.effectifTotal ?? a.membres.length} personne(s), tuteur compris</p></div>
-            <Button size="sm" onClick={() => act(() => traiterAdhesion(a, "valide"))} disabled={!can("adhesions.validate")}>Valider l’adhésion</Button>
-            <Button size="sm" variant="outline" onClick={() => act(() => traiterAdhesion(a, "refuse"))} disabled={!can("adhesions.validate")}>Refuser</Button><Button size="sm" variant="ghost" disabled={!can("adhesions.update")} onClick={() => { const raison = window.prompt("Motif de l’archivage (obligatoire) :"); if (!raison?.trim()) return; if (!window.confirm("Archiver cette demande ? Elle restera consultable dans les archives.")) return; void act(() => archiverAdhesion(a.id, raison.trim())); }}>Archiver</Button>
-          </div>)}
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Registre des adhésions à traiter</h2><p className="text-xs text-muted-foreground">Uniquement les demandes non validées.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length} en attente</span></div>
+        {d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune demande en attente.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b bg-slate-50 text-xs text-slate-500"><th className="px-3 py-3">Référence</th><th className="px-3 py-3">Tuteur</th><th className="px-3 py-3">Contact</th><th className="px-3 py-3">Formule</th><th className="px-3 py-3">Date</th><th className="px-3 py-3 text-right">Décision</th></tr></thead><tbody>{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").map((a) => <tr key={a.id} className="border-b last:border-0"><td className="px-3 py-3 font-semibold">{a.numero}</td><td className="px-3 py-3">{a.prenoms} {a.nom}</td><td className="px-3 py-3">{a.telephone}</td><td className="px-3 py-3">{a.formule}</td><td className="px-3 py-3 whitespace-nowrap">{new Date(a.createdAt).toLocaleDateString("fr-FR")}</td><td className="px-3 py-3"><div className="flex justify-end gap-2"><Button size="sm" onClick={() => act(() => traiterAdhesion(a, "valide"))} disabled={!can("adhesions.validate")}>Valider</Button><Button size="sm" variant="outline" onClick={() => act(() => traiterAdhesion(a, "refuse"))} disabled={!can("adhesions.validate")}>Refuser</Button><Button size="sm" variant="ghost" disabled={!can("adhesions.update")} onClick={() => { const raison = window.prompt("Motif de l’archivage (obligatoire) :"); if (!raison?.trim()) return; void act(() => archiverAdhesion(a.id, raison.trim())); }}>Archiver</Button></div></td></tr>)}</tbody></table></div>}
       </section>
       )}</div>
       <div className={activeModule === "adhesions" || activeModule === "payments" ? "container pb-4" : "hidden"}>
@@ -218,7 +213,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           <h2 className="text-xl font-bold">Utilisateurs et accès</h2>
           <p className="mt-1 text-sm text-muted-foreground">Les rôles déterminent les modules visibles et les opérations autorisées pour chaque compte.</p>
           {estSuperAdmin
-            ? <a href="/be/roles" className="mt-4 inline-flex items-center rounded-lg bg-[#10275a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183a79]">Ouvrir la gestion des rôles et des accès</a>
+            ? <a href="/be/comptes" className="mt-4 inline-flex items-center rounded-lg bg-[#10275a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183a79]">Ouvrir Comptes et accès</a>
             : <p className="mt-3 text-sm text-muted-foreground">Votre rôle ne permet pas de gérer les comptes.</p>}
         </section>
       )}

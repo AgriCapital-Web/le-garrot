@@ -17,6 +17,7 @@ async function signedRequest(payload: Record<string, unknown>) {
   return result;
 }
 export async function televerserDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", file: File) {
+  void bucket;
   if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Le fichier doit peser entre 1 octet et 10 Mo.");
   const extension = file.name.toLowerCase().split(".").pop();
   const contentType = file.type === "image/jpg" ? "image/jpeg" : file.type || ({
@@ -28,7 +29,7 @@ export async function televerserDocument(adhesionId: string, bucket: "pieces-dec
   if (!token) throw new Error("Connexion requise pour téléverser ce document.");
   const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
+    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size, publicUpload: true }),
   }, file.name);
   const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
   if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le téléversement.");
