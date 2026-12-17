@@ -1,7 +1,7 @@
 export default function handler(req, res) {
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
   const protocol = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim().toLowerCase();
-  if (!host || /[\\/@?#\\s]/.test(host) || (protocol !== "https" && !(protocol === "http" && ["localhost", "127.0.0.1"].includes(host.split(":")[0])))) {
+  if (!host || host.includes("/") || host.includes("\\") || /[@?#\s]/.test(host) || (protocol !== "https" && !(protocol === "http" && ["localhost", "127.0.0.1"].includes(host.split(":")[0])))) {
     return res.status(400).send("Invalid request host.");
   }
   let origin;
