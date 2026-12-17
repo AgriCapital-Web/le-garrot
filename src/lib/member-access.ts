@@ -1,4 +1,4 @@
-import { neon } from "@/integrations/neon/client";
+import { neon, neonRpc } from "@/integrations/neon/client";
 
 type MemberCredentials = { ok?: boolean; email?: string; password?: string; error?: string };
 const messageAuth = (error: unknown, fallback: string) => {
@@ -75,6 +75,6 @@ export async function ouvrirAccesMembre(numero: string, telephone: string): Prom
     throw new Error("Votre identité a été reconnue, mais la session sécurisée n’a pas été établie. Réessayez.");
   }
 
-  const { error } = await neon.rpc("lier_compte_adhesion", { _numero: reference, _telephone: phone });
+  const { error } = await neonRpc<string>("lier_compte_adhesion", { _numero: reference, _telephone: phone });
   if (error) throw new Error(messageAuth(error, "Votre espace n’a pas pu être associé. Contactez le bureau."));
 }
