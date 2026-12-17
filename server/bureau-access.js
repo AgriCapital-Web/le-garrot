@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scryptSync } from "node:crypto";
+import { isAllowedOrigin } from "./origin-policy.js";
 
-const ORIGINS = new Set(["https://legarrot.ci","https://www.legarrot.ci","https://legarrot.agricapital.ci"]);
 const TEMP_PASSWORD = "Legarrot";
 function passwordHash(password) {
   const salt = randomBytes(16).toString("hex");
@@ -15,7 +15,7 @@ function baseUrl(req) {
   const configured = String(process.env.LE_GARROT_PUBLIC_URL || "").replace(/\/$/, "");
   if (configured) return configured;
   const origin = String(req.headers.origin || "");
-  return ORIGINS.has(origin) ? origin : "https://legarrot.ci";
+  return isAllowedOrigin(origin, req) && origin ? origin : "https://legarrot.vercel.app";
 }
 async function sendAccessEmail({ to, username, activationUrl }) {
   const from = process.env.LE_GARROT_MAIL_FROM;
@@ -47,4 +47,4 @@ async function callRpc(req, name, args) {
   if (!response.ok) throw new Error(payload?.message || payload?.hint || payload?.details || "Accès refusé ou opération impossible.");
   return payload;
 }
-export { TEMP_PASSWORD, passwordHash, activationToken, baseUrl, sendAccessEmail, callRpc, ORIGINS };
+export { TEMP_PASSWORD, passwordHash, activationToken, baseUrl, sendAccessEmail, callRpc };

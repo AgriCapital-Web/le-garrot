@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 
-const origins = new Set(["https://legarrot.ci", "https://www.legarrot.ci", "https://legarrot.agricapital.ci"]);
+const origins = new Set(["https://legarrot.ci", "https://www.legarrot.ci", "https://legarrot.agricapital.ci", "https://legarrot.vercel.app"]);
 const attempts = new Map<string, { start: number; count: number }>();
 const cors = (request: Request) => {
   const origin = request.headers.get("origin") ?? "";
