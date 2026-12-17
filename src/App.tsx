@@ -25,6 +25,7 @@ const Simulateur = lazy(() => import("./pages/Simulateur"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Connexion = lazy(() => import("./pages/Connexion"));
 const ReinitialiserMotDePasse = lazy(() => import("./pages/ReinitialiserMotDePasse"));
+const ActivationBureau = lazy(() => import("./pages/app/ActivationBureau"));
 const PublicInfo = lazy(() => import("./pages/PublicInfo"));
 const Verify = lazy(() => import("./pages/Verify"));
 const VerifyScan = lazy(() => import("./pages/VerifyScan"));
@@ -74,6 +75,7 @@ const App = () => (
               <Route path="/signup" element={<InscriptionMembre />} />
               <Route path="/login" element={<Connexion />} />
               <Route path="/be/login" element={<Connexion bureau />} />
+              <Route path="/be/activation" element={<ActivationBureau />} />
               <Route path="/be/invitation" element={<InvitationAdmin />} />
               <Route path="/be/invitation/:id" element={<InvitationAdmin />} />
               <Route path="/accept-invitation" element={<InvitationAdmin />} />

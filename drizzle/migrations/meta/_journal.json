@@ -2,54 +2,13 @@
   "version": "7",
   "dialect": "postgresql",
   "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1796895759789,
-      "tag": "0000_mutuelle_schema",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797162339558,
-      "tag": "0001_finalisation_mutuelle",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797410000000,
-      "tag": "0021_actualites_media_feedback",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797412200000,
-      "tag": "0022_avis_visiteurs_rpc",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1797420000000,
-      "tag": "0023_garrot_comm",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1797442200000,
-      "tag": "0024_deces_photo_memorial",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1797454894695,
-      "tag": "0025_member_signature_pdf",
-      "breakpoints": true
-    }
+    {"idx":0,"version":"7","when":1796895759789,"tag":"0000_mutuelle_schema","breakpoints":true},
+    {"idx":1,"version":"7","when":1797162339558,"tag":"0001_finalisation_mutuelle","breakpoints":true},
+    {"idx":2,"version":"7","when":1797410000000,"tag":"0021_actualites_media_feedback","breakpoints":true},
+    {"idx":3,"version":"7","when":1797412200000,"tag":"0022_avis_visiteurs_rpc","breakpoints":true},
+    {"idx":4,"version":"7","when":1797420000000,"tag":"0023_garrot_comm","breakpoints":true},
+    {"idx":5,"version":"7","when":1797442200000,"tag":"0024_deces_photo_memorial","breakpoints":true},
+    {"idx":6,"version":"7","when":1797454894695,"tag":"0025_member_signature_pdf","breakpoints":true},
+    {"idx":7,"version":"7","when":1797468000000,"tag":"0026_bureau_accounts_activation","breakpoints":true}
   ]
 }

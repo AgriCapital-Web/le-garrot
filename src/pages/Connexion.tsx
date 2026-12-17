@@ -64,7 +64,13 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         } else {
           const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
-          window.location.replace("/be");
+          const state = await (neon as unknown as { rpc<T>(name: string, args: Record<string, never>): Promise<{ data: T | null; error: { message: string } | null }> }).rpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
+          if (state.error || !state.data?.allowed) {
+            await neon.auth.signOut();
+            const reason = state.data?.reason;
+            throw new Error(reason === "temporary_password_expired" ? "Le mot de passe temporaire a expiré. Demandez au Super Admin de réactiver votre compte." : reason === "temporary_password_already_used" ? "Ce mot de passe temporaire a déjà été utilisé. Demandez au Super Admin de réactiver votre compte." : state.error?.message || "Ce compte ne peut pas être activé.");
+          }
+          window.location.replace(state.data.needs_activation ? "/be/activation" : "/be");
         }
         return;
       }
