@@ -9,7 +9,7 @@ function xml(value) {
 function requestOrigin(req) {
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
   const protocol = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim().toLowerCase();
-  if (!host || /[\\/@?#\\s]/.test(host)) return null;
+  if (!host || host.includes("/") || host.includes("\\") || /[@?#\s]/.test(host)) return null;
   if (protocol !== "https" && !(protocol === "http" && ["localhost", "127.0.0.1"].includes(host.split(":")[0]))) return null;
   try {
     const parsed = new URL(protocol + "://" + host);
