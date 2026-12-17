@@ -58,13 +58,7 @@ async function handleUpload(req, res, body) {
   const safeName = fileName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,90) || "document";
   const pathname = "le-garrot/adhesions/" + adhesionId + "/" + randomUUID() + "-" + safeName;
   const validUntil = Date.now() + 10 * 60 * 1000;
-  const delegation = await issueSignedToken({
-    pathname,
-    operations: ["put"],
-    validUntil,
-    allowedContentTypes: [contentType],
-    maximumSizeInBytes: maxBytes,
-  });
+  const delegation = await issueSignedToken({ pathname, operations: ["put"], validUntil, allowedContentTypes: [contentType], maximumSizeInBytes: maxBytes });
   const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", validUntil });
   const canonicalUrl = new URL(presignedUrl);
   canonicalUrl.search = "";
