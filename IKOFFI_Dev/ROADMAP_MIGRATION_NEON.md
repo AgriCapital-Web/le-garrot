@@ -3,7 +3,7 @@
 > Document de référence obligatoire pour tout développeur ou agent IA intervenant sur ce dépôt.
 > Dernière mise à jour : 14 décembre 2026.
 > Dépôt : https://github.com/AgriCapital-Web/le-garrot
-> Production : https://legarrot.ci
+> Production : déploiement Vercel ; aucun domaine public canonique requis
 
 ## 1. Mission et résultat attendu
 
@@ -39,7 +39,7 @@ Ce document est la feuille de route durable du dépôt. Toute IA qui reprend le 
 | Backend métier | Fonctions serveur Vercel ou service serveur compatible |
 | Paiements | Kkiapay, confirmation serveur obligatoire |
 | Hébergement | Vercel |
-| Domaine | https://legarrot.ci |
+| Domaine | Aucun domaine canonique ; origine HTTPS de la requête courante |
 
 Ne pas utiliser de package Neon déprécié. Vérifier la documentation officielle et les versions actuelles avant d’ajouter ou de remplacer une dépendance. Le SDK Neon ne doit pas être supposé compatible avec toutes les fonctions Supabase : vérifier séparément Auth, Data API, Storage, RPC et fonctions serveur.
 
@@ -77,6 +77,12 @@ Cet état est issu de l’inspection précédente du dépôt et de la configurat
 
 Au moment de la création de cette feuille de route, aucune migration complète Supabase vers Neon, aucun commit de migration et aucun déploiement de cette migration n’ont été validés. Ne pas reprendre les affirmations d’un ancien échange comme preuve d’exécution : vérifier le dépôt, Neon et Vercel en direct.
 
+## Règle complémentaire — indépendance du domaine (17 décembre 2026)
+
+Aucun nom de domaine public ne constitue une dépendance de l’application. Les noms de domaine personnalisés ou Vercel sont des alias d’hébergement facultatifs, administrés hors du code applicatif. Ne pas en choisir un comme URL canonique obligatoire dans les composants, variables de configuration, redirections, manifestes ou fonctions métier.
+
+**Blocage technique identifié :** Neon Auth Managed conserve une liste statique d’origines de confiance. La politique d’origine des API de l’application est déjà liée à l’hôte courant, mais cela ne rend pas l’authentification Neon indépendante du domaine. La migration d’authentification vers un serveur Better Auth contrôlé par l’application, avec validation dynamique de l’origine de chaque requête, est donc obligatoire avant de déclarer cette exigence terminée. Ne jamais utiliser un joker global ni désactiver CSRF / Origin checks. Préserver les comptes, identifiants, sessions et données existants ; préparer une migration réversible et tester les parcours de connexion, récupération, déconnexion, rôles et cookies avant bascule.
+
 ## 5. Feuille de route d’exécution
 
 Les étapes doivent être réalisées dans l’ordre. Une étape ne passe à « terminée » que lorsque les critères de sortie sont satisfaits et les preuves consignées dans le journal.
@@ -103,7 +109,8 @@ Les étapes doivent être réalisées dans l’ordre. Une étape ne passe à « 
 - [ ] Implémenter les protections de routes sans aucun contournement lorsque le backend est indisponible.
 - [ ] Vérifier le rôle côté serveur à chaque opération sensible.
 - [ ] Définir un mécanisme fiable de correspondance entre l’identité Neon Auth et `public.user_roles`.
-- [ ] Configurer les origines autorisées et les URL de redirection de production.
+- [ ] Remplacer Neon Auth Managed par une authentification serveur dont les origines de confiance sont calculées par requête à partir de l’origine réellement servie et validées par une politique anti-CSRF stricte. Aucun domaine de production ne doit être codé en dur ni ajouté manuellement pour permettre la connexion.
+- [ ] Les URL de redirection OAuth / e-mail doivent être construites à partir de l’origine validée de la requête, avec une liste de chemins autorisés et sans redirection externe libre.
 - [ ] Finaliser le compte Super Administrateur avec un flux officiel Neon Auth ; ne jamais écrire directement un hash dans les tables internes d’authentification.
 - [ ] Tester les comptes inconnus, sessions expirées, rôles absents, accès refusés et changement obligatoire de mot de passe.
 
