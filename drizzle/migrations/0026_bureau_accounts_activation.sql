@@ -90,14 +90,14 @@ BEGIN
   INSERT INTO neon_auth.account(id,"accountId","providerId","userId",password,"createdAt","updatedAt")
   VALUES(gen_random_uuid(),v_user_id::text,'credential',v_user_id,_password_hash,now(),now());
   INSERT INTO public.user_profiles(user_id,username,is_active,activation_token_hash,activation_expires_at,temporary_password_expires_at)
-  VALUES(v_user_id,v_username,false,_activation_token_hash,now()+interval '24 hours',now()+interval '10 minutes');
+  VALUES(v_user_id,v_username,false,_activation_token_hash,now()+interval '10 minutes',now()+interval '10 minutes');
   INSERT INTO public.user_roles(user_id,role,force_password_change)
   VALUES(v_user_id,'bureau'::public.app_role,true);
   INSERT INTO public.user_role_assignments(user_id,role_id,assigned_by)
   VALUES(v_user_id,_role_id,auth.uid());
   INSERT INTO public.journal_operations(acteur_id,entite,entite_id,action,motif,details)
   VALUES(auth.uid(),'compte_bureau',v_user_id::text,'creation','Création par le Super Admin',
-    jsonb_build_object('username',v_username,'email',v_email,'role',v_role_key,'activation_expires_at',now()+interval '24 hours'));
+    jsonb_build_object('username',v_username,'email',v_email,'role',v_role_key,'activation_expires_at',now()+interval '10 minutes'));
   RETURN jsonb_build_object('user_id',v_user_id,'username',v_username,'email',v_email,'role',v_role_key);
 END
 $function$;
@@ -227,7 +227,7 @@ BEGIN
     WHERE "userId"=_user_id AND "providerId"='credential';
   IF NOT FOUND THEN RAISE EXCEPTION 'Identifiant de connexion introuvable.'; END IF;
   UPDATE public.user_profiles SET is_active=false,activation_token_hash=_activation_token_hash,
-    activation_expires_at=now()+interval '24 hours',temporary_password_expires_at=now()+interval '10 minutes',
+    activation_expires_at=now()+interval '10 minutes',temporary_password_expires_at=now()+interval '10 minutes',
     temporary_password_used_at=NULL,updated_at=now()
   WHERE user_id=_user_id;
   UPDATE public.user_roles SET force_password_change=true WHERE user_id=_user_id;

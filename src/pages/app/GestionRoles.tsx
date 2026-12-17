@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { useAuth } from "@/lib/auth";
 import { neon } from "@/integrations/neon/client";
-import { creerCompteBureau, reactiverMotDePasseBureau } from "@/lib/admin-invitations";
+import { creerCompteBureau, reactiverMotDePasseBureau } from "@/lib/bureau-accounts";
 
 type Permission = { permission_key: string; module: string; label: string; description: string };
 type Role = { id: string; role_key: string; name: string; description: string; system_role: boolean; active: boolean; permissions: string[] };
@@ -189,7 +189,7 @@ export default function GestionRoles() {
           <span className="flex items-center text-xs text-slate-500">Expiration : 10 minutes</span>
           <Button onClick={()=>void createAccount()} disabled={busy||newUsername.trim().length<3||!newEmail.includes("@")||!newRole} className="bg-[#10275a] hover:bg-[#193b7e]">{busy?"Création…":"Créer le compte"}</Button>
         </div>
-        <p className="mt-3 text-xs leading-5 text-slate-500">Le mot de passe temporaire ne fonctionne qu’une seule fois. L’utilisateur doit immédiatement choisir son mot de passe et compléter son profil. Le lien individuel d’activation reste valable 24 heures.</p>
+        <p className="mt-3 text-xs leading-5 text-slate-500">Le mot de passe temporaire ne fonctionne qu’une seule fois. L’utilisateur doit immédiatement choisir son mot de passe et compléter son profil. Le lien individuel d’activation est valable 10 minutes.</p>
       </section>
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2"><Users className="h-5 w-5 text-[#10275a]"/><div><h2 className="font-bold text-[#10275a]">Attribution des rôles</h2><p className="text-xs text-slate-500">Attribuez un rôle métier à chaque compte. Une nouvelle attribution remplace le rôle précédent.</p></div></div>
