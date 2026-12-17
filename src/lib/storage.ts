@@ -29,7 +29,7 @@ export async function televerserDocument(adhesionId: string, bucket: "pieces-dec
   if (!token) throw new Error("Connexion requise pour téléverser ce document.");
   const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size, publicUpload: true }),
+    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
   }, file.name);
   const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
   if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le téléversement.");
@@ -111,7 +111,7 @@ export async function televerserDocumentPublic(adhesionId: string, file: File) {
   const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
+    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size, publicUpload: true }),
   }, file.name);
   const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
   if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le transfert sécurisé de « " + file.name + " ».");
