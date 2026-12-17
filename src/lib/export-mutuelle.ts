@@ -11,7 +11,7 @@ const colonnes: Record<ExportKind, { nom: string; lignes: (data: Data) => Record
     ayant_droit: a.ayantDroitNom, filiation: a.ayantDroitFiliation, ayant_droit_telephone: a.ayantDroitWhatsapp,
     cree_le: a.createdAt,
   })) },
-  membres: { nom: "membres", lignes: (d) => d.adhesions.flatMap((a) => a.membres.map((m) => ({
+  membres: { nom: "tuteurs", lignes: (d) => d.adhesions.flatMap((a) => a.membres.filter((m) => m.lien === "Tuteur" && m.statut !== "retire").map((m) => ({
     reference_adhesion: a.numero, membre_id: m.id, nom: m.nom, prenoms: m.prenoms, lien: m.lien,
     statut: m.statut, type_piece: m.typePiece, numero_piece: m.numeroPiece, carences_payees: m.carencesPayees,
     carence_debut: m.carenceDebut, inscrit_le: m.inscritLe, motif_retrait: m.motifRetrait,

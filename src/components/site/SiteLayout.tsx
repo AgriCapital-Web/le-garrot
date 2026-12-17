@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
@@ -19,6 +19,32 @@ const AppAccessFooter = () => (
 
 export const SiteLayout = ({ children, chrome = true }: { children: ReactNode; chrome?: boolean }) => {
   const { pathname } = useLocation();
+  useEffect(() => {
+    const pages: Record<string, { title: string; description: string }> = {
+      "/": { title: "LE GARROT 2.0 | Mutuelle d’assistance et de solidarité", description: "Découvrez la Mutuelle d’Assistance LE GARROT, ses prestations, ses conditions d’adhésion et son organisation en Côte d’Ivoire." },
+      "/about": { title: "La mutuelle LE GARROT | Organisation et solidarité", description: "Découvrez l’organisation de LE GARROT, son fonctionnement et le cadre de solidarité entre ses membres." },
+      "/services": { title: "Prestations et assistance | LE GARROT", description: "Consultez les prestations proposées par la Mutuelle d’Assistance LE GARROT et leurs conditions." },
+      "/how": { title: "Comment fonctionne LE GARROT | Adhésion et prestations", description: "Comprenez les étapes d’adhésion, les règles de la mutuelle et le suivi des prestations LE GARROT." },
+      "/faq": { title: "Questions fréquentes | Mutuelle LE GARROT", description: "Retrouvez les réponses aux questions sur l’adhésion, les cotisations, les prestations et le fonctionnement de LE GARROT." },
+      "/sim": { title: "Simulateur d’adhésion | LE GARROT", description: "Estimez les frais d’adhésion et les échéances selon la composition de votre dossier." },
+      "/contact": { title: "Contacter la Mutuelle LE GARROT", description: "Contactez la Mutuelle d’Assistance LE GARROT pour obtenir des informations sur ses prestations et l’adhésion." },
+      "/join": { title: "Demande d’adhésion | Mutuelle LE GARROT", description: "Préparez et transmettez votre demande d’adhésion à la Mutuelle d’Assistance LE GARROT." },
+      "/actualites": { title: "Actualités | Mutuelle d’Assistance LE GARROT", description: "Suivez les actualités, communiqués et activités de la Mutuelle d’Assistance LE GARROT." }
+    };
+    const current = pages[pathname] ?? (pathname.startsWith("/actualites/") ? { title: "Actualité | LE GARROT 2.0", description: "Actualités et informations de la Mutuelle d’Assistance LE GARROT." } : pages["/"]);
+    const canonical = "https://legarrot.agricapital.ci" + (pathname === "/" ? "/" : pathname.replace(/\/$/, ""));
+    document.title = current.title;
+    const setMeta = (selector: string, value: string) => document.querySelector<HTMLMetaElement>(selector)?.setAttribute("content", value);
+    setMeta('meta[name="description"]', current.description);
+    setMeta('meta[property="og:title"]', current.title);
+    setMeta('meta[property="og:description"]', current.description);
+    setMeta('meta[property="og:url"]', canonical);
+    setMeta('meta[name="twitter:title"]', current.title);
+    setMeta('meta[name="twitter:description"]', current.description);
+    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) { link = document.createElement("link"); link.rel = "canonical"; document.head.appendChild(link); }
+    link.href = canonical;
+  }, [pathname]);
   const appAccess = APP_ACCESS_PATHS.has(pathname);
   const publicChrome = chrome && !appAccess;
   return (

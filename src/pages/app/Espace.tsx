@@ -91,6 +91,14 @@ export default function Espace() {
   const adhesionId = d?.adhesions.find((x) => x.userId === user?.id)?.id;
   const [signatureMembre, setSignatureMembre] = useState("");
   const [signatureEnregistree, setSignatureEnregistree] = useState<boolean | null>(null);
+  const [profilOuvert, setProfilOuvert] = useState(false);
+  const [profilTelephone, setProfilTelephone] = useState("");
+  const [profilWhatsapp, setProfilWhatsapp] = useState("");
+  const [profilSecondaire, setProfilSecondaire] = useState("");
+  const [profilEmail, setProfilEmail] = useState("");
+  const [profilPhoto, setProfilPhoto] = useState<File | null>(null);
+  const [profilPhotoApercu, setProfilPhotoApercu] = useState("");
+  const [profilEnCours, setProfilEnCours] = useState(false);
   const [pdfEnCours, setPdfEnCours] = useState(false);
   useEffect(() => {
     if (!adhesionId) { setSignatureEnregistree(null); return; }
@@ -218,18 +226,57 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       setMsg("Votre fiche PDF a été générée et téléchargée.");
     } catch (error) {
-      setMsg(error instanceof Error ? error.message : "Impossible de générer votre fiche PDF.");
+      setMsg(error instanceof TypeError ? "Le service de documents est momentanément injoignable. Réessayez." : error instanceof Error ? error.message : "Impossible de générer votre fiche PDF.");
     } finally {
       setPdfEnCours(false);
     }
   };
-  const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof ErreurMetier || x instanceof Error ? x.message : "Erreur"); } };
+  const action = async (f: () => Promise<unknown>, ok = "Enregistré.") => { setMsg(""); try { await f(); setMsg(ok); raf(); } catch (x) { setMsg(x instanceof TypeError ? "Le service est momentanément injoignable. Vérifiez votre connexion et réessayez." : x instanceof ErreurMetier || x instanceof Error ? x.message : "Une erreur est survenue."); } };
   const regler = (montant: number, type: TypePaiement, lieA?: string) => action(() => payer({ montant, type, adhesionId: a.id, lieA, telephone: a.telephone }), "Paiement confirmé.");
+  const enregistrerProfil = async () => {
+    if (profilEnCours) return;
+    setProfilEnCours(true); setMsg("");
+    try {
+      if (profilTelephone.replace(/\D/g, "").length < 8 || profilWhatsapp.replace(/\D/g, "").length < 8) throw new Error("Renseignez un téléphone et un WhatsApp valides.");
+      if (profilSecondaire.trim() && profilSecondaire.replace(/\D/g, "").length < 8) throw new Error("Le téléphone secondaire est invalide.");
+      const tuteur = a.membres.find((m) => m.lien === "Tuteur");
+      if (!tuteur) throw new Error("Fiche du tuteur introuvable.");
+      let photoKey: string | null = null;
+      if (profilPhoto) photoKey = await televerserDocument(a.id, "pieces-adhesion", profilPhoto);
+      const { error } = await neon.rpc("modifier_profil_membre", {
+        _telephone: profilTelephone.trim(), _whatsapp: profilWhatsapp.trim(),
+        _telephone_secondaire: profilSecondaire.trim(), _email: profilEmail.trim(),
+        _photo_key: photoKey, _photo_file_name: profilPhoto?.name ?? null,
+        _photo_content_type: profilPhoto?.type ?? null,
+      });
+      if (error) throw new ErreurMetier(error.message);
+      setProfilOuvert(false); setProfilPhoto(null); setMsg("Votre profil a été mis à jour.");
+      window.dispatchEvent(new Event("garrot-profile-updated"));
+      raf();
+    } catch (error) {
+      setMsg(error instanceof TypeError ? "Le service est momentanément injoignable. Vérifiez votre connexion et réessayez." : error instanceof Error ? error.message : "La mise à jour du profil a échoué.");
+    } finally { setProfilEnCours(false); }
+  };
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <MemberAppLayout><div className="border-b bg-white px-6 py-6"><h1 className="text-2xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-sm text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div>
-      <div className="container space-y-2 py-4">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}{!paiementDisponible && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les paiements Mobile Money ne sont pas encore activés. Vos échéances et vos appels restent consultables dans cet espace.</p>}</div>
+    <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setProfilTelephone(a.telephone); setProfilWhatsapp(a.whatsapp || a.telephone); setProfilSecondaire(a.telephoneSecondaire || ""); setProfilEmail(a.email || ""); setProfilPhoto(null); setProfilPhotoApercu(""); const tuteur = a.membres.find((m) => m.lien === "Tuteur"); if (tuteur) void chargerFicheMembrePublique(tuteur.id).then((result) => setProfilPhotoApercu(result.photo)).catch(() => undefined); setProfilOuvert(true); }}>Modifier mon profil</Button>{activePage === "overview" && <Button asChild size="sm" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/me/paiements">Effectuer un paiement</Link></Button>}{activePage === "adhesion" && a.statut === "attente_paiement" && <Button type="button" size="sm" disabled={!paiementDisponible} onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer</Button>}</div></div></div>
+      <div className="container space-y-2 py-4">{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+      {showPage("overview")&&<section className="container grid gap-3 py-3">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Situation du dossier</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.statut==="active"?"Actif":a.statut==="attente_paiement"?"À régler":a.statut}</p><p className="text-[11px] text-slate-500">{a.validationStatut==="valide"?"Adhésion validée":"Validation en cours"}</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Personnes inscrites</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.effectifTotal??a.membres.length}</p><p className="text-[11px] text-slate-500">Tuteur et personnes couvertes</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Carences restantes</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{formatFCFA(s.carencesRestantes)}</p><p className="text-[11px] text-slate-500">{s.sits.filter((x)=>x.terminees).length}/{s.sits.length} personnes à jour</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Montants en retard</p><p className={"mt-1 text-base font-extrabold "+(s.retardCarences+s.retardRecons>0?"text-red-700":"text-[#10275a]")}>{formatFCFA(s.retardCarences+s.retardRecons)}</p><p className="text-[11px] text-slate-500">Carences et reconstitutions</p></article>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Link to="/me/adhesion" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Mon adhésion</b><span className="text-[11px] text-slate-500">Dossier et signature</span></span><span className="text-lg text-orange-500">›</span></Link>
+          <Link to="/me/carences" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Carences</b><span className="text-[11px] text-slate-500">Échéances et reconstitutions</span></span><span className="text-lg text-orange-500">›</span></Link>
+          <Link to="/me/prets" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Mes prêts</b><span className="text-[11px] text-slate-500">{d.prets.filter((p)=>p.adhesionId===a.id).length} dossier(s)</span></span><span className="text-lg text-orange-500">›</span></Link>
+          <Link to="/me/deces" className="flex items-center justify-between rounded-xl border bg-white p-3 transition hover:border-orange-300"><span><b className="block text-sm text-[#10275a]">Déclarer un décès</b><span className="text-[11px] text-slate-500">Déposer un dossier</span></span><span className="text-lg text-orange-500">›</span></Link>
+        </div>
+        {(s.retardCarences+s.retardRecons)>0&&<p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">Votre dossier présente un montant en retard de {formatFCFA(s.retardCarences+s.retardRecons)}.</p>}
+      </section>}
       <div className="container space-y-3 pb-4">{showPage("notifications") && <>
         <section className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="font-bold text-[#10275a]">Alertes sur cet appareil</h2>{pushMsg && <p role="status" className="mt-2 text-sm font-medium text-slate-700">{pushMsg}</p>}</div>
@@ -252,9 +299,9 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           </article>)}</div>
         </section>}
       </div>
-      <div className="container grid gap-6 pb-10">
-        {showPage("adhesion") && <section className={carte}><h2 className="text-xl font-bold">Mon dossier d’adhésion</h2><p className="text-sm text-slate-600">Identifiant : <b>{a.numero}</b></p><p className="text-sm text-slate-600">Statut : <b>{a.statut === "active" ? "Adhésion active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</b></p><p className="text-sm text-slate-600">Personnes couvertes : <b>{a.effectifTotal ?? a.membres.length}</b>, tuteur compris.</p><p className="text-sm text-slate-600">Téléphone : <b>{a.telephone}</b></p><div className="space-y-3 border-t pt-4">
-            <div><h3 className="font-semibold text-[#10275a]">Fiche d’adhésion PDF</h3><p className="mt-1 text-xs text-slate-500">Votre fiche reprend les informations enregistrées et votre signature.</p></div>
+      <div className="container grid gap-3 pb-4">
+        {showPage("adhesion") && <section className={carte + " lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"}><div className="space-y-2"><h2 className="text-xl font-bold">Mon dossier d’adhésion</h2><p className="text-sm text-slate-600">Identifiant : <b>{a.numero}</b></p><p className="text-sm text-slate-600">Statut : <b>{a.statut === "active" ? "Adhésion active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</b></p><p className="text-sm text-slate-600">Personnes couvertes : <b>{a.effectifTotal ?? a.membres.length}</b>, tuteur compris.</p><p className="text-sm text-slate-600">Téléphone : <b>{a.telephone}</b></p></div><div className="space-y-3 border-t pt-4 lg:border-l lg:border-t-0 lg:pl-6">
+            <div><h3 className="font-semibold text-[#10275a]">Signature du demandeur</h3><p className="mt-1 text-xs text-slate-500">Signez pour compléter votre fiche d’adhésion.</p></div>
             {signatureEnregistree === false && <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="text-sm font-semibold text-[#10275a]">Signature du demandeur</p>
               <SignatureMembrePad value={signatureMembre} onChange={setSignatureMembre} />
@@ -264,7 +311,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <Button disabled={pdfEnCours || signatureEnregistree === null || (signatureEnregistree === false && !signatureMembre)} onClick={() => void telechargerFicheMembre()}>
               {pdfEnCours ? "Préparation de la fiche…" : signatureEnregistree ? "Télécharger ma fiche PDF" : "Enregistrer ma signature et télécharger"}
             </Button>
-          </div>{a.statut === "attente_paiement" && <Button disabled={!paiementDisponible} className="bg-accent text-accent-foreground" onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer {formatFCFA(a.montantAdhesion ?? FORMULES[a.formule as Formule].montant)} par Mobile Money</Button>}</section>}
+          </div></section>}
         {showPage("carences") && <section id="carences" className={carte}><h2 className="text-xl font-bold">Carences</h2>
           <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
             Solde total des carences : <b>{formatFCFA(s.carencesRestantes)}</b>.
@@ -283,7 +330,6 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
               <label className="flex items-center gap-2 text-sm"><input type="radio" name="mode-reconstitution" checked={modeReconstitutions === "partiel"} onChange={() => setModeReconstitutions("partiel")} /> Paiement partiel</label>
               {modeReconstitutions === "partiel" && <input className="w-full rounded-lg border px-3 py-2 text-sm" type="number" min={1} max={s.retardRecons} value={montantReconstitutions} onChange={(e) => setMontantReconstitutions(e.target.value)} placeholder="Montant à régler en FCFA" />}
               <Button disabled={!paiementDisponible || (modeReconstitutions === "partiel" && (!Number.isFinite(Number(montantReconstitutions)) || Number(montantReconstitutions) <= 0 || Number(montantReconstitutions) > s.retardRecons))}>Payer les reconstitutions</Button>
-              {!paiementDisponible && <p className="text-xs text-destructive">Le paiement Mobile Money n’est pas encore configuré. Les appels restent visibles et dus.</p>}
             </div>}
             {s.recons.map((r) => <p key={r.id} className="border-t py-2 text-sm">Appel de reconstitution : {formatFCFA(r.montantRestant ?? r.montantParAdherent)}</p>)}
           </div>
@@ -298,11 +344,11 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
         </section>}
         {showPage("deces") && <section id="deces" className={carte}><h2 className="text-xl font-bold">Dossier décès</h2>
           <select className="w-full rounded border p-2" aria-label="Membre concerné" value={dec.membreId} onChange={(e) => setDec({ ...dec, membreId: e.target.value })}><option value="">Membre concerné</option>{a.membres.filter((m) => m.statut === "actif").map((m) => <option key={m.id} value={m.id}>{m.prenoms} {m.nom}</option>)}</select>
-          <Input type="date" aria-label="Date du décès" value={dec.dateDeces} onChange={(e) => setDec({ ...dec, dateDeces: e.target.value })} />
-          <Input placeholder="Déclarant" value={dec.declarant} onChange={(e) => setDec({ ...dec, declarant: e.target.value })} />
-          <Input placeholder="Téléphone du déclarant" value={dec.telephoneDeclarant} onChange={(e) => setDec({ ...dec, telephoneDeclarant: e.target.value })} />
-          <label className="block text-sm">Pièces justificatives (certificat de décès…)<Input type="file" multiple accept="image/*,application/pdf" onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} /></label>
-          <Button disabled={!dec.membreId || !dec.dateDeces} onClick={() => action(() => declarerDeces(d, { adhesionId: a.id, ...dec, fichiers }), "Dossier déposé.")}>Déposer le dossier</Button>
+          <Input type="date" max={new Date().toISOString().slice(0,10)} aria-label="Date du décès" required value={dec.dateDeces} onChange={(e) => setDec({ ...dec, dateDeces: e.target.value })} />
+          <Input placeholder="Déclarant" required value={dec.declarant} onChange={(e) => setDec({ ...dec, declarant: e.target.value })} />
+          <Input placeholder="Téléphone du déclarant" type="tel" required value={dec.telephoneDeclarant} onChange={(e) => setDec({ ...dec, telephoneDeclarant: e.target.value })} />
+          <label className="block text-sm">Pièces justificatives (certificat de décès…)<Input type="file" required multiple accept="image/*,application/pdf" onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} /></label>
+          <Button disabled={!dec.membreId || !dec.dateDeces || !dec.declarant.trim() || dec.telephoneDeclarant.replace(/\D/g, "").length < 8 || fichiers.length === 0} onClick={() => action(() => declarerDeces(d, { adhesionId: a.id, ...dec, fichiers }), "Dossier déposé.")}>Déposer le dossier</Button>
           {d.dossiers.filter((x) => x.adhesionId === a.id).map((x) => { const i = issueDossier(x, d); return <div key={x.id} className="border-t pt-2 text-sm">
             <p className="flex flex-wrap gap-1">{ETAPES.map((e) => <span key={e} className={`rounded-full px-2 ${ETAPES.indexOf(e) <= ETAPES.indexOf(x.etape) ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{e}</span>)}{x.etape === "refuse" && <span className="rounded-full bg-destructive px-2 text-destructive-foreground">refusé</span>}</p>
             <p>{i.type === "assistance" ? `Assistance nette : ${formatFCFA(i.net)}` : i.raison}</p>
@@ -311,7 +357,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
         {showPage("paiements") && <section id="paiements" className={carte}><h2 className="text-xl font-bold">Paiements</h2>
           {d.paiements.filter((p) => p.adhesionId === a.id).map((p) => <p key={p.id} className="text-sm">{new Date(p.date).toLocaleDateString("fr-FR")} · {p.type} · {formatFCFA(p.montant)}</p>)}
         </section>}
-        {showPage("overview") && <section className="space-y-5 rounded-2xl border bg-white p-5 sm:p-6">
+        {showPage("overview") && <section className="space-y-3 rounded-2xl border bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#10275a]">Situation de mon adhésion</h2><p className="text-sm text-slate-500">{a.numero} · {a.statut === "active" ? "Active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</p></div><div className="rounded-xl bg-orange-50 px-4 py-3 text-right"><p className="text-[11px] font-semibold uppercase tracking-wide text-orange-800">Reste à régler</p><p className="text-xl font-extrabold tabular-nums text-[#10275a]">{formatFCFA(s.totalDu)}</p></div></div>
           <div className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-sm sm:grid-cols-2">
             <div className="flex justify-between gap-3"><span className="text-slate-600">Frais d’adhésion</span><b className="tabular-nums">{formatFCFA(s.adhesionRestante)}</b></div>
@@ -326,21 +372,16 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
             <div className="rounded-xl border p-4"><h3 className="text-sm font-bold">Historique des paiements</h3><p className="mt-4 text-2xl font-extrabold tabular-nums text-[#10275a]">{formatFCFA(d.paiements.filter(p=>p.adhesionId===a.id).reduce((n,p)=>n+p.montant,0))}</p><p className="mt-1 text-xs text-slate-500">{d.paiements.filter(p=>p.adhesionId===a.id).length} opération(s) enregistrée(s)</p><Link to="/me/paiements" className="mt-4 inline-flex text-xs font-semibold text-orange-700 hover:underline">Consulter les paiements</Link></div>
           </div>
         </section>}
-        {showPage("overview") && <section className="space-y-3 rounded-2xl border bg-white p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-[#10275a]">Vue d’ensemble de mon dossier</h2>
-            <Link to="/me/paiements" className="inline-flex items-center rounded-lg bg-orange-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-orange-600">Effectuer un paiement</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-            <Link to="/me/adhesion" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Mon adhésion</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{a.statut === "active" ? "Active" : a.statut === "attente_paiement" ? "À régulariser" : a.statut}</p></Link>
-            <Link to="/me/carences" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Carences</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(s.retardCarences)}</p></Link>
-            <Link to="/me/carences" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Reconstitutions</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(s.retardRecons)}</p></Link>
-            <Link to="/me/prets" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Prêts</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{d.prets.filter((p) => p.adhesionId === a.id).length} dossier(s)</p></Link>
-            <Link to="/me/deces" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Décès déclarés</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{d.dossiers.filter((x) => x.adhesionId === a.id).length} dossier(s)</p></Link>
-            <Link to="/me/paiements" className="min-w-0 rounded-xl border border-slate-200 p-3 transition hover:border-orange-300 hover:bg-orange-50/40"><p className="text-[11px] font-semibold text-slate-500">Paiements</p><p className="mt-1 truncate text-sm font-bold text-[#10275a]">{formatFCFA(d.paiements.filter((p) => p.adhesionId === a.id).reduce((n,p) => n + p.montant, 0))}</p></Link>
-          </div>
-        </section>}
+
       </div>
+      {profilOuvert&&<div className="fixed inset-0 z-[130] grid place-items-center overflow-y-auto bg-slate-950/65 p-3 backdrop-blur-sm" role="presentation" onMouseDown={(e)=>{if(e.target===e.currentTarget&&!profilEnCours)setProfilOuvert(false);}}>
+        <form role="dialog" aria-modal="true" aria-labelledby="profil-membre-title" onSubmit={(e)=>{e.preventDefault();void enregistrerProfil();}} className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+          <div className="flex items-start justify-between gap-3 border-b pb-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">Espace membre</p><h2 id="profil-membre-title" className="text-xl font-extrabold text-[#10275a]">Mon profil</h2><p className="text-xs text-slate-500">Les modifications sont reportées sur votre fiche membre.</p></div><Button type="button" variant="outline" size="sm" disabled={profilEnCours} onClick={()=>setProfilOuvert(false)}>Fermer</Button></div>
+          <div className="flex items-center gap-4"><div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-100">{profilPhotoApercu?<img src={profilPhotoApercu} alt="Photo du profil" className="h-full w-full object-cover"/>:<span className="text-xl font-bold text-[#10275a]">{a.prenoms.slice(0,1)}{a.nom.slice(0,1)}</span>}</div><div className="min-w-0 flex-1"><label className="text-xs font-semibold text-slate-700">Photo du tuteur</label><Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e)=>{const file=e.target.files?.[0]??null;setProfilPhoto(file);if(file)setProfilPhotoApercu(URL.createObjectURL(file));}} className="mt-1 h-auto py-2 text-xs"/><p className="mt-1 text-[10px] text-slate-400">JPG, PNG ou WebP · 10 Mo maximum.</p></div></div>
+          <div className="grid gap-3 sm:grid-cols-2"><div><label className="mb-1 block text-xs font-semibold text-slate-600">Téléphone principal</label><Input type="tel" required value={profilTelephone} onChange={(e)=>setProfilTelephone(e.target.value)}/></div><div><label className="mb-1 block text-xs font-semibold text-slate-600">WhatsApp</label><Input type="tel" required value={profilWhatsapp} onChange={(e)=>setProfilWhatsapp(e.target.value)}/></div><div><label className="mb-1 block text-xs font-semibold text-slate-600">Téléphone secondaire</label><Input type="tel" value={profilSecondaire} onChange={(e)=>setProfilSecondaire(e.target.value)}/></div><div><label className="mb-1 block text-xs font-semibold text-slate-600">Adresse e-mail</label><Input type="email" value={profilEmail} onChange={(e)=>setProfilEmail(e.target.value)}/></div></div>
+          <div className="flex justify-end gap-2 border-t pt-3"><Button type="button" variant="outline" disabled={profilEnCours} onClick={()=>setProfilOuvert(false)}>Annuler</Button><Button type="submit" disabled={profilEnCours}>{profilEnCours?"Enregistrement…":"Enregistrer les modifications"}</Button></div>
+        </form>
+      </div>}
       {showPage("overview") && decesPopup.length > 0 && <div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-[#071735]/75 p-3 backdrop-blur-sm" role="presentation">
         <section role="dialog" aria-modal="true" aria-labelledby="deces-popup-title" className="relative grid w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl sm:grid-cols-[.9fr_1.1fr]">
           <div className="relative min-h-[220px] bg-[#10275a] sm:min-h-[340px]">

@@ -52,6 +52,12 @@ async function handleUpload(req, res, body) {
   const contentType = String(body.contentType || "").toLowerCase();
   const size = Number(body.size || 0);
   if (!/^[0-9a-f-]{36}$/i.test(adhesionId)) return res.status(400).json({ error: "Identifiant du dossier invalide." });
+  const authorization = String(req.headers.authorization || "");
+  if (authorization) {
+    if (!await verifierAccesAdhesion(authorization, adhesionId)) return res.status(403).json({ error: "Accès refusé à ce dossier." });
+  } else if (body.publicUpload !== true) {
+    return res.status(401).json({ error: "Connexion requise pour ce téléversement." });
+  }
   if (!["application/pdf","image/jpeg","image/png","image/webp"].includes(contentType)) return res.status(415).json({ error: "Format non accepté. Utilisez JPG, PNG, WebP ou PDF." });
   if (!Number.isFinite(size) || size <= 0 || size > maxBytes) return res.status(413).json({ error: "Le fichier doit peser moins de 10 Mo." });
   const fileName = String(body.fileName || "document");

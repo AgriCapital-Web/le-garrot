@@ -1,6 +1,6 @@
 import { neon } from "@/integrations/neon/client";
 
-type AccessResult = { emailSent: boolean; activationUrl?: string };
+type AccessResult = { ok?: boolean; username?: string; email?: string; temporaryPassword?: string; emailSent?: boolean; activationUrl?: string };
 
 async function accessToken() {
   const { data } = await neon.auth.getSession();

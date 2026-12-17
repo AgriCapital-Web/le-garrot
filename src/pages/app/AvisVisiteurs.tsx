@@ -24,6 +24,7 @@ export default function AvisVisiteurs() {
   const [expandedId,setExpandedId]=useState<string|null>(null);
   const q=useQuery({queryKey:["avis-visiteurs"],queryFn:async()=>{const {data,error}=await db.from("avis_visiteurs").select("id,type_visiteur,reponses,version_questionnaire,page_source,created_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;return (data??[]) as Avis[];},staleTime:30000});
   const avis=useMemo(() => q.data ?? [], [q.data]);
+  const avisSelectionne = avis.find((item) => item.id === expandedId) ?? null;
   const filtres=useMemo(()=>avis.filter(a=>(filtre==="tous"||a.type_visiteur===filtre)&&JSON.stringify(a.reponses).toLowerCase().includes(recherche.toLowerCase())),[avis,filtre,recherche]);
   const membres=avis.filter(a=>a.type_visiteur==="membre").length;
   const nonMembres=avis.filter(a=>a.type_visiteur==="non_membre").length;
@@ -33,20 +34,14 @@ export default function AvisVisiteurs() {
   const carteAvis = (a: Avis) => {
     const entries=Object.entries(a.reponses??{}).filter(([key,v])=>key!=="suggestion"&&v!==""&&v!==null&&(Array.isArray(v)?v.length>0:true));
     const suggestion=typeof a.reponses?.suggestion==="string"?a.reponses.suggestion.trim():"";
-    const ouvert=expandedId===a.id;
-    return <article key={a.id} onMouseEnter={()=>setExpandedId(a.id)} onMouseLeave={()=>setExpandedId(current=>current===a.id?null:current)} className="group relative min-w-0 overflow-visible rounded-xl border border-slate-200 border-l-4 border-l-orange-500 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
-      <button type="button" onClick={()=>setExpandedId(ouvert?null:a.id)} aria-expanded={ouvert} className="flex h-full w-full flex-col p-4 text-left">
+    return <article key={a.id} className="group relative min-w-0 rounded-xl border border-slate-200 border-l-4 border-l-orange-500 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+      <button type="button" onClick={()=>setExpandedId(a.id)} aria-haspopup="dialog" className="flex h-full w-full flex-col p-4 text-left">
         <div className="flex items-center justify-between gap-2"><span className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-[#10275a]">{typeLabel[a.type_visiteur]}</span><time className="shrink-0 text-[10px] text-slate-400">{new Date(a.created_at).toLocaleDateString("fr-FR")}</time></div>
         <p className="mt-3 line-clamp-2 text-sm font-bold leading-5 text-[#10275a]">{entries[0] ? valeur(entries[0][1]) : suggestion || "Avis transmis"}</p>
         {entries[1]&&<p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-500">{valeur(entries[1][1])}</p>}
         <span className="mt-auto flex items-center gap-1 pt-4 text-[10px] font-bold text-orange-600">Voir le détail <ArrowRight className="h-3 w-3"/></span>
       </button>
-      {ouvert&&<div className="absolute inset-1 z-30 max-h-[min(22rem,70vh)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 text-left shadow-2xl">
-        <div className="flex items-center justify-between gap-2"><b className="text-xs text-[#10275a]">{typeLabel[a.type_visiteur]}</b><time className="text-[10px] text-slate-400">{dateFr(a.created_at)}</time></div>
-        <dl className="mt-3 space-y-3">{entries.map(([key,v])=><div key={key}><dt className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">{libelles[key]??key}</dt><dd className="mt-1 break-words text-xs leading-5 text-slate-700">{valeur(v)}</dd></div>)}</dl>
-        {suggestion&&<blockquote className="mt-3 rounded-lg border-l-2 border-orange-400 bg-orange-50 p-3 text-xs leading-5 text-slate-700">{suggestion}</blockquote>}
-        <p className="mt-3 text-[9px] text-slate-400">Source : {a.page_source||"Vitrine LE GARROT 2.0"}</p>
-      </div>}
+
     </article>;
   };
 
@@ -67,5 +62,12 @@ export default function AvisVisiteurs() {
     {!tous&&filtres.length>8&&<p className="text-center text-xs text-slate-500">{filtres.length-8} autre(s) avis dans la liste complète.</p>}
     {!tous&&<div className="flex justify-center pb-2"><Button asChild className="bg-[#10275a] hover:bg-[#193b78]"><Link to="/be/avis/tous">Afficher tous les avis <ArrowRight className="ml-2 h-4 w-4"/></Link></Button></div>}
     {tous&&<p className="text-xs text-slate-400">{filtres.length} avis affiché(s) · les données restent anonymes.</p>}
+    {avisSelectionne&&<div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-slate-950/65 p-3 backdrop-blur-sm" role="presentation" onMouseDown={(e)=>{if(e.target===e.currentTarget)setExpandedId(null);}}>
+      <section role="dialog" aria-modal="true" aria-labelledby="avis-detail-title" className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-3 border-b pb-3"><div><span className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-[#10275a]">{typeLabel[avisSelectionne.type_visiteur]}</span><h2 id="avis-detail-title" className="mt-2 text-lg font-extrabold text-[#10275a]">Détail de l’avis</h2><p className="text-xs text-slate-500">{dateFr(avisSelectionne.created_at)}</p></div><Button type="button" variant="outline" size="sm" onClick={()=>setExpandedId(null)}>Fermer</Button></div>
+        <dl className="mt-4 grid max-h-[65vh] gap-4 overflow-y-auto sm:grid-cols-2">{Object.entries(avisSelectionne.reponses??{}).filter(([key,v])=>v!==""&&v!==null&&(Array.isArray(v)?v.length>0:true)).map(([key,v])=><div key={key} className="min-w-0"><dt className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{libelles[key]??key}</dt><dd className="mt-1 break-words text-sm leading-6 text-slate-700">{valeur(v)}</dd></div>)}</dl>
+        <p className="mt-4 border-t pt-3 text-[10px] text-slate-400">Source : {avisSelectionne.page_source||"Vitrine LE GARROT 2.0"}</p>
+      </section>
+    </div>}
   </div></BureauAppLayout>;
 }
