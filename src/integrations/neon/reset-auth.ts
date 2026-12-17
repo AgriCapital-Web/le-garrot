@@ -1,5 +1,4 @@
 import { createAuthClient } from "@neon/neon-js/auth";
+import { neonAuthUrl } from "./client";
 
-const authUrl = (import.meta.env.VITE_NEON_AUTH_URL as string | undefined)?.replace(/\/$/, "");
-
-export const resetAuth = authUrl ? createAuthClient(authUrl) : null;
+export const resetAuth = neonAuthUrl ? createAuthClient(neonAuthUrl) : null;
