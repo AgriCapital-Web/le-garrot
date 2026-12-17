@@ -55,6 +55,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
       const value = identifiant.trim();
       if (bureau) {
         if (!value) throw new Error("Saisissez votre nom d’utilisateur.");
+        if (value.includes("@")) throw new Error("Utilisez votre nom d’utilisateur, pas votre adresse e-mail.");
         const adresseCompte = await resolveAccountEmail(value.toLowerCase());
         if (mode === "reset") {
           if (!resetAuth) throw new Error("Service de récupération indisponible.");
