@@ -7,7 +7,7 @@ import { PageTitre } from "@/components/site/SiteLayout";
 import { useAuth } from "@/lib/auth";
 import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
-import { neon } from "@/integrations/neon/client";
+import { neon, neonRpc } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
 import { photoToJpegDataUrl } from "@/lib/adhesion-image";
 import { SignaturePad } from "@/components/adhesion/SignaturePad";
@@ -433,13 +433,13 @@ export default function Adhesion() {
       }
       setProgression({ phase: "Enregistrement du dossier dans le registre", fait: piecesAEnvoyer.length, total: piecesAEnvoyer.length });
       // L’API Neon utilise directement le rôle anonyme prévu pour les demandes publiques.
-      const { data, error } = await neon.rpc("creer_adhesion_publique", {
+      const { data, error } = await neonRpc<{ numero?: string; membres?: string[] }>("creer_adhesion_publique", {
         _id: idDossier,
         _tuteur: payload.tuteur,
         _membres: payload.personnes,
         _ayant_droit: payload.ayantDroit,
         _documents: documents,
-      });
+      }, { anonymous: true });
       if (error) throw error;
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
