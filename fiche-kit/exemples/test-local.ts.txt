@@ -1,0 +1,20 @@
+// Test local SANS base de données : un faux « Neon » fournit des lignes d'exemple.
+// Lancer :  npx tsx test-local.ts   (après avoir copié server/ à côté ; adapter les chemins des images d'exemple)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { renderFiche } from './server/fiche/renderFiche';
+const b64 = (f: string) => 'data:image/' + (f.endsWith('jpg') ? 'jpeg' : 'png') + ';base64,' + readFileSync('' + f).toString('base64');
+const noms = ['Éric Stéphane DIDO', 'Marie-Claire KOUASSI épouse DIDO', 'Awa TRAORÉ', 'Koffi Kouamé Ange-Séraphin DIDO', 'Adjoua DIDO', 'Yves-Roland DIDO'];
+// Faux « Neon » : reconnaît la table interrogée dans le gabarit SQL
+const fake = (nCov: number, nAyd: number) => async (strings: TemplateStringsArray, ...v: unknown[]) => {
+  const q = strings.join('?');
+  if (q.includes('from adhesions')) return [{ id: v[0], reference: 'GAR-00001', nom: 'DIDO', prenoms: 'Éric Stéphane', adresse: 'Daloa — Toroguhé', departement: 'Daloa', pays: 'Côte d’Ivoire', email: 'stephdido07@gmail.com', telephone: '+225 05 02 20 46 52', telephone_secondaire: '+225 05 04 07 07 56', piece_type: 'Autre', piece_numero: '3840469736326', formule: 'Individuelle', created_at: '2026-12-15', validated_at: '2026-12-16', ville: 'Daloa', photo_b64: b64('kit/assets/_p.jpg'), signature_b64: b64('kit/assets/signature_president.png'), signed_at: '2026-12-15' }];
+  if (q.includes('from personnes_couvertes')) return Array.from({ length: nCov }, (_, i) => ({ nom_prenoms: noms[i % noms.length], piece_type: 'CNI', piece_numero: String(100000 + i) }));
+  if (q.includes('from ayants_droit')) return Array.from({ length: nAyd }, (_, i) => ({ nom_prenoms: 'DIDO Lionel ' + i, filiation: 'Fils', adresse: 'Abidjan — Mahou', telephone: '+225 07 47 68 82 02', telephone_secondaire: null }));
+  throw new Error('requête inattendue: ' + q);
+};
+(async () => {
+  for (const [c, a] of [[1, 1], [8, 2]] as const) {
+    const { pdf, reference } = await renderFiche('42', fake(c, a) as any);
+    writeFileSync(`out/n_${c}_${a}.pdf`, pdf); console.log(reference, c, a, pdf.length);
+  }
+})();
