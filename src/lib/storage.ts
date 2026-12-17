@@ -23,8 +23,11 @@ export async function televerserDocument(adhesionId: string, bucket: "pieces-dec
     jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf",
   } as Record<string, string>)[extension ?? ""];
   if (!contentType || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(contentType)) throw new Error("Format de fichier non accepté.");
+  const { data: sessionData } = await neon.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) throw new Error("Connexion requise pour téléverser ce document.");
   const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
   }, file.name);
   const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };

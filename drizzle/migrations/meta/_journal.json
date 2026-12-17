@@ -71,6 +71,13 @@
       "when": 1797474000000,
       "tag": "0028_necrology_and_notification_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797510600000,
+      "tag": "0029_member_profile_and_direct_bureau_accounts",
+      "breakpoints": true
     }
   ]
 }
