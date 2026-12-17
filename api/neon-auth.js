@@ -21,7 +21,7 @@ function readPath(req) {
   const path = raw.replace(/^\/+/, "");
   let decoded;
   try { decoded = decodeURIComponent(path); } catch { return null; }
-  if (!decoded || decoded.includes("\\") || decoded.includes("\0") || decoded.split("/").some((part) => part === "." || part === "..")) return null;
+  if (!decoded || decoded.includes("\\") || decoded.includes(String.fromCharCode(0)) || decoded.split("/").some((part) => part === "." || part === "..")) return null;
   return decoded;
 }
 
@@ -49,8 +49,8 @@ function upstreamHeaders(req, upstreamOrigin) {
 }
 
 function rewriteCookie(cookie) {
-  let value = cookie.replace(/;\\s*Domain=[^;]+/ig, "");
-  if (/;\\s*Path=[^;]+/i.test(value)) value = value.replace(/;\\s*Path=[^;]+/i, "; Path=/");
+  let value = cookie.replace(/;\s*Domain=[^;]+/ig, "");
+  if (/;\s*Path=[^;]+/i.test(value)) value = value.replace(/;\s*Path=[^;]+/i, "; Path=/");
   else value += "; Path=/";
   return value;
 }
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
   }
   if (req.method === "OPTIONS") return res.status(204).end();
 
-  const authBase = String(process.env.VITE_NEON_AUTH_URL || "").replace(/\\/+$/, "");
+  const authBase = String(process.env.VITE_NEON_AUTH_URL || "").replace(/\/+$/, "");
   if (!authBase) return res.status(503).json({ error: "Service d’authentification indisponible." });
   let base;
   try { base = new URL(authBase); } catch { return res.status(503).json({ error: "Configuration d’authentification invalide." }); }
@@ -103,7 +103,7 @@ export default async function handler(req, res) {
       try {
         const redirect = new URL(location, authBase + "/");
         if (redirect.origin === base.origin && redirect.pathname.startsWith(base.pathname)) {
-          const relative = redirect.pathname.slice(base.pathname.length).replace(/^\\/+/, "");
+          const relative = redirect.pathname.slice(base.pathname.length).replace(/^\/+/, "");
           res.setHeader("Location", currentOrigin + "/api/neon-auth/" + relative + redirect.search + redirect.hash);
         } else {
           res.setHeader("Location", location);
