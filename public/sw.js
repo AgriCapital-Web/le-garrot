@@ -1,6 +1,6 @@
 importScripts("https://progressier.app/i850nzwqxAQXCkTtqbYg/sw.js");
-const CACHE_NAME = "le-garrot-app-v13";
-const APP_SHELL = ["/", "/login", "/be/login", "/join", "/about", "/how", "/actualites", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/favicon.svg", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png"];
+const CACHE_NAME = "le-garrot-app-v14";
+const APP_SHELL = ["/", "/login", "/be/login", "/join", "/about", "/how", "/actualites", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/favicon.svg", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png", "/og-image-share-v4.jpg"];
 self.addEventListener("install", (event) => { event.waitUntil((async () => { const cache = await caches.open(CACHE_NAME); await Promise.all(APP_SHELL.map((path) => cache.add(path).catch(() => undefined))); await self.skipWaiting(); })()); });
 self.addEventListener("message", (event) => { if (event.data?.type === "SKIP_WAITING") void self.skipWaiting(); });
 self.addEventListener("activate", (event) => { event.waitUntil((async () => { const keys = await caches.keys(); await Promise.all(keys.filter((key) => key.startsWith("le-garrot-") && key !== CACHE_NAME).map((key) => caches.delete(key))); await self.clients.claim(); })()); });
@@ -8,7 +8,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") { event.respondWith((async () => { try { const response = await fetch(request, { cache: "no-store" }); if (response.ok) { const cache = await caches.open(CACHE_NAME); await cache.put(request, response.clone()); if (url.pathname === "/login" || url.pathname === "/") await cache.put(url.pathname, response.clone()); } return response; } catch { const cache = await caches.open(CACHE_NAME); return (await cache.match(request)) || (await cache.match("/login")) || (await cache.match("/")) || (await cache.match("/offline.html")); } })()); return; }
-  const isAppAsset = url.pathname.startsWith("/assets/") || /\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico|mp3)$/i.test(url.pathname);
+  const isAppAsset = url.pathname.startsWith("/assets/") || /\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico|mp3|mp4)$/i.test(url.pathname);
   if (!isAppAsset) return;
   event.respondWith((async () => { const cache = await caches.open(CACHE_NAME); try { const response = await fetch(request); if (response.ok && response.type === "basic") await cache.put(request, response.clone()); return response; } catch { return (await cache.match(request)) || new Response("", { status: 504, statusText: "Ressource indisponible hors connexion" }); } })());
 });
