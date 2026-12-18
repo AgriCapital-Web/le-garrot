@@ -42,7 +42,8 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
     void neon.auth.signOut().finally(() => navigate("/be/login", { replace: true }));
   }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount, navigate]);
 
-  if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Changement de session…</div></AppEntryLayout>;
+  if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Vérification de votre accès…</div></AppEntryLayout>;
+  if (user && !authReady) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Restauration de votre session…</div></AppEntryLayout>;
   if (user) return <Navigate to={estBureau ? "/be" : "/me"} replace />;
 
   const envoyer = async (e: React.FormEvent) => {
