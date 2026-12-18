@@ -6,12 +6,16 @@ type User = { id: string; email?: string; name?: string; user_metadata?: Record<
 type PermissionRpcClient = {
   rpc<T>(name: string, args: Record<string, never>): Promise<{ data: T | null; error: { message: string } | null }>;
 };
-type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean };
-const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
+type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean; clearUser: () => void };
+const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false, clearUser: () => undefined });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
   const authRevision = useRef(0);
+  const clearUser = () => {
+    authRevision.current += 1;
+    setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
+  };
   useEffect(() => {
     let active = true;
     if (!backendConfigured) {
@@ -20,20 +24,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const maj = async (user: User | null, revision: number) => {
       try {
-        const [result, permissionResult] = user ? await Promise.all([
+        const [roleResult, permissionResult] = user ? await Promise.allSettled([
           neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
           (neon as unknown as PermissionRpcClient).rpc<string[]>("mes_permissions", {}),
-        ]) : [{ data: [], error: null }, { data: [], error: null }];
+        ]) : [];
         if (!active || revision !== authRevision.current) return;
+        const roleData = roleResult && roleResult.status === "fulfilled" && !roleResult.value.error
+          ? roleResult.value.data ?? [] : [];
+        const permissionData = permissionResult && permissionResult.status === "fulfilled" && !permissionResult.value.error && Array.isArray(permissionResult.value.data)
+          ? permissionResult.value.data : [];
         setS({
           user,
-          roles: result.error ? [] : (result.data ?? []).map((r) => String(r.role)),
-          permissions: permissionResult.error || !Array.isArray(permissionResult.data) ? [] : permissionResult.data.map((p: string) => String(p)),
-          forcePasswordChange: !result.error && !(result.data ?? []).some((r) => String(r.role) === "super_admin") && (result.data ?? []).some((r) => Boolean(r.force_password_change)),
+          roles: roleData.map((r) => String(r.role)),
+          permissions: permissionData.map((p: string) => String(p)),
+          forcePasswordChange: !(roleData.some((r) => String(r.role) === "super_admin")) && roleData.some((r) => Boolean(r.force_password_change)),
           pret: true,
         });
       } catch {
-        if (active && revision === authRevision.current) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
+        // Une panne de lecture des rôles/autorisations ne doit jamais annuler
+        // une session authentifiée. Les permissions restent temporairement vides.
+        if (active && revision === authRevision.current) {
+          setS({ user, roles: [], permissions: [], pret: true, forcePasswordChange: false });
+        }
       }
     };
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
@@ -49,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (active && initialRevision === authRevision.current) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
-  return <C.Provider value={s}>{children}</C.Provider>;
+  return <C.Provider value={{ ...s, clearUser }}>{children}</C.Provider>;
 }
 
 export const useAuth = () => {
