@@ -11,7 +11,7 @@ import { resolveAccountEmail } from "@/lib/resolve-account-email";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 
 export default function Connexion({ bureau = false }: { bureau?: boolean }) {
-  const { user, estBureau, forcePasswordChange, pret: authReady, syncSession } = useAuth();
+  const { user, estBureau, forcePasswordChange, pret: authReady, syncSession, clearUser } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "reset">("in");
@@ -39,7 +39,9 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   useEffect(() => {
     if (!bureau || !authReady || !user || estBureau || forcePasswordChange || switchingAccount) return;
     setSwitchingAccount(true);
-    void neon.auth.signOut().finally(() => navigate("/be/login", { replace: true }));
+    clearUser();
+    navigate("/be/login", { replace: true });
+    void neon.auth.signOut().catch(() => undefined);
   }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount, navigate]);
 
   if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Vérification de votre accès…</div></AppEntryLayout>;
