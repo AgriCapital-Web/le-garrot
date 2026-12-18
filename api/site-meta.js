@@ -9,7 +9,7 @@ function xml(value) {
 function requestOrigin(req) {
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
   const protocol = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim().toLowerCase();
-  if (!host || host.includes("/") || host.includes("\\") || /[@?#\s]/.test(host)) return null;
+  if (!host || host.includes("/") || host.includes("\\") || /[@?#\\s]/.test(host)) return null;
   if (protocol !== "https" && !(protocol === "http" && ["localhost", "127.0.0.1"].includes(host.split(":")[0]))) return null;
   try {
     const parsed = new URL(protocol + "://" + host);
@@ -20,6 +20,19 @@ function requestOrigin(req) {
 export default async function handler(req, res) {
   const origin = requestOrigin(req);
   if (!origin) return res.status(400).send("Invalid request host.");
+  const type = req.query?.type;
+  if (type === "robots") {
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    return res.status(200).send(
+      "User-agent: *\\nAllow: /\\n" +
+      "Disallow: /me\\nDisallow: /team\\nDisallow: /admin\\nDisallow: /be\\n" +
+      "Disallow: /login\\nDisallow: /team/login\\nDisallow: /signup\\nDisallow: /reset\\n" +
+      "Disallow: /verify\\nDisallow: /api/\\n" +
+      "Sitemap: " + origin + "/sitemap.xml\\n"
+    );
+  }
+  if (type !== "sitemap") return res.status(404).send("Not found.");
   const urls = routes.map((route) => "<url><loc>" + xml(origin + route) + "</loc><changefreq>" + (route === "/" || route === "/actualites" ? "daily" : "monthly") + "</changefreq><priority>" + (route === "/" ? "1.0" : route === "/join" ? "0.9" : "0.7") + "</priority></url>");
   if (process.env.DATABASE_URL) {
     const db = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 3, connect_timeout: 8, prepare: false });
