@@ -23,5 +23,8 @@ ALTER TABLE public.paiements
   DROP CONSTRAINT IF EXISTS paiements_transaction_id_nonempty;
 --> statement-breakpoint
 ALTER TABLE public.paiements
+  DROP CONSTRAINT IF EXISTS paiements_transaction_id_nonempty;
+--> statement-breakpoint
+ALTER TABLE public.paiements
   ADD CONSTRAINT paiements_transaction_id_nonempty
   CHECK (length(btrim(transaction_id)) > 0);
