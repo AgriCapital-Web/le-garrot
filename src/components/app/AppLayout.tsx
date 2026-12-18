@@ -10,7 +10,7 @@ type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home; permission?: string };
 
 export function AppLayout({ area, children }: { area: Area; children: ReactNode }) {
-  const { user, roles, permissions } = useAuth();
+  const { user, roles, permissions, clearUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -63,16 +63,15 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   }, [area, user?.id]);
 
   const visibleItems = items.filter((item) => (item.href !== "/be/comptes" || roles.includes("super_admin")) && (!item.permission || roles.includes("super_admin") || permissions.includes(item.permission)));
-  const deconnecter = async () => {
+  const deconnecter = () => {
     const retour = area === "bureau" ? "/be/login" : "/login";
-    const fermeture = neon.auth.signOut();
+    // Fermer immédiatement l'accès dans l'interface, sans attendre le réseau.
+    clearUser();
+    setProfilOuvert(false);
+    setMoreOpen(false);
     navigate(retour, { replace: true });
-    try {
-      const { error } = await fermeture;
-      if (error) window.location.replace(retour);
-    } catch {
-      window.location.replace(retour);
-    }
+    // La révocation distante continue en arrière-plan ; elle ne bloque plus la navigation.
+    void neon.auth.signOut().catch(() => undefined);
   };
   const nom = user?.name || String(user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? "").trim() || (area === "bureau" ? "Bureau Exécutif" : "Mon espace membre");
   const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
