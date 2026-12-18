@@ -83,7 +83,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
           <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0.2</span></span>
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
