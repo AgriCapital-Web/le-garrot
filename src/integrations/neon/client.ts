@@ -14,8 +14,6 @@ export const neonAuthUrl = typeof window !== "undefined"
 
 export const backendConfigured = Boolean(managedAuthUrl && dataApiUrl);
 
-// A dedicated Managed Auth client exposes Neon JWT issuance; the Supabase
-// compatibility adapter intentionally does not expose Better Auth token().
 export const neonManagedAuth = createAuthClient(neonAuthUrl ?? "https://invalid.neon.local/api/neon-auth");
 
 export const neon = createClient<Database>({
@@ -23,11 +21,10 @@ export const neon = createClient<Database>({
   dataApi: { url: dataApiUrl ?? "https://invalid.neon.local/rest/v1" },
 });
 
-
 /**
- * Neon Auth uses Better Auth sessions, while the Neon Data API expects a
- * short-lived Neon JWT. Obtain that JWT explicitly for every protected RPC;
- * do not assume the browser session cookie is a Data API bearer token.
+ * Neon Managed Better Auth uses an HTTP-only browser session. The JWT for the
+ * Data API is exposed as data.session.token by getSession(); it is not the
+ * Better Auth session cookie and must never be read through token().
  */
 export async function neonRpc<T = unknown>(
   name: string,
@@ -36,16 +33,27 @@ export async function neonRpc<T = unknown>(
 ): Promise<{ data: T | null; error: Error | null }> {
   if (!dataApiUrl) return { data: null, error: new Error("Service de données indisponible.") };
   try {
-    const tokenResult = options.anonymous
-      ? await neonManagedAuth.getAnonymousToken()
-      : await neonManagedAuth.token();
-    if (tokenResult.error || !tokenResult.data?.token) {
-      return { data: null, error: new Error(tokenResult.error?.message || "Session sécurisée indisponible.") };
+    let token: string | undefined;
+    if (options.anonymous) {
+      const result = await neonManagedAuth.getAnonymousToken();
+      if (result.error) return { data: null, error: new Error(result.error.message || "Jeton anonyme indisponible.") };
+      token = result.data?.token;
+    } else {
+      const result = await neonManagedAuth.getSession();
+      if (result.error) return { data: null, error: new Error(result.error.message || "Session sécurisée indisponible.") };
+      token = result.data?.session?.token;
     }
+
+    // Fail locally rather than forwarding a cookie, opaque session ID or empty
+    // value to the Data API as if it were a JWT.
+    if (!token || token.split(".").length !== 3 || token.split(".").some((part) => !part)) {
+      return { data: null, error: new Error("Le jeton de session reçu n’est pas un JWT valide. Reconnectez-vous.") };
+    }
+
     const response = await fetch(dataApiUrl.replace(/\/$/, "") + "/rpc/" + encodeURIComponent(name), {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + tokenResult.data.token,
+        Authorization: "Bearer " + token,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
