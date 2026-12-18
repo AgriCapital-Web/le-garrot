@@ -2,13 +2,43 @@ import { formatDateFr } from "./generateFicheAdhesion.js";
 import type { FicheData } from "./generateFicheAdhesion.js";
 import { loadImage } from "./loadImage.js";
 
-export type Sql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<any[]>;
+type NullableText = string | null | undefined;
+type AdhesionRow = {
+  reference: string;
+  validated_at?: Date | string | null;
+  valide_le?: Date | string | null;
+  created_at: Date | string;
+  photo_b64?: NullableText;
+  ayant_droit_nom?: NullableText;
+  ayant_droit_filiation?: NullableText;
+  ayant_droit_adresse?: NullableText;
+  ayant_droit_whatsapp?: NullableText;
+  ayant_droit_secondaire?: NullableText;
+  nom?: NullableText;
+  prenoms?: NullableText;
+  adresse?: NullableText;
+  commune?: NullableText;
+  departement?: NullableText;
+  pays_residence?: NullableText;
+  email?: NullableText;
+  whatsapp?: NullableText;
+  telephone?: NullableText;
+  telephone_secondaire?: NullableText;
+  tuteur_type_piece?: NullableText;
+  tuteur_numero_piece?: NullableText;
+  formule?: NullableText;
+  signature_b64?: NullableText;
+  signed_at?: Date | string | null;
+};
+type CoveredRow = { nom?: NullableText; prenoms?: NullableText; type_piece?: NullableText; numero_piece?: NullableText };
+export type Sql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Record<string, unknown>[]>;
 
 export async function getFicheData(sql: Sql, adhesionId: string): Promise<FicheData> {
-  const [a] = await sql`select * from public.adhesions where id = ${adhesionId} and archive_at is null`;
-  if (!a) throw new Error("Adhésion introuvable.");
+  const [adhesionRow] = await sql`select * from public.adhesions where id = ${adhesionId} and archive_at is null`;
+  if (!adhesionRow) throw new Error("Adhésion introuvable.");
+  const a = adhesionRow as unknown as AdhesionRow;
 
-  const covered = await sql`
+  const coveredRows = await sql`
     select nom, prenoms, type_piece, numero_piece
     from public.membres
     where adhesion_id = ${adhesionId}
@@ -17,6 +47,7 @@ export async function getFicheData(sql: Sql, adhesionId: string): Promise<FicheD
       and retire_at is null
     order by inscrit_le, created_at, id
   `;
+  const covered = coveredRows as CoveredRow[];
   const [photoDocument] = await sql`
     select object_key from public.adhesion_documents
     where adhesion_id = ${adhesionId} and document_type = 'photo_tuteur'
