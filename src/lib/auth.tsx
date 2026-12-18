@@ -1,11 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { neon, backendConfigured } from "@/integrations/neon/client";
+import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
 
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
-type PermissionRpcClient = {
-  rpc<T>(name: string, args: Record<string, never>): Promise<{ data: T | null; error: { message: string } | null }>;
-};
 type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean; clearUser: () => void };
 const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false, clearUser: () => undefined });
 
@@ -26,7 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const [roleResult, permissionResult] = user ? await Promise.allSettled([
           neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
-          (neon as unknown as PermissionRpcClient).rpc<string[]>("mes_permissions", {}),
+          neonRpc<string[]>("mes_permissions", {}),
         ]) : [];
         if (!active || revision !== authRevision.current) return;
         const roleData = roleResult && roleResult.status === "fulfilled" && !roleResult.value.error
