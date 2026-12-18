@@ -61,8 +61,14 @@ async function handleUpload(req, res, body) {
   const delegation = await issueSignedToken({ pathname, operations: ["put"], validUntil, allowedContentTypes: [contentType], maximumSizeInBytes: maxBytes });
   const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", validUntil });
   const canonicalUrl = new URL(presignedUrl);
-  canonicalUrl.search = "";
-  return res.status(200).json({ url: presignedUrl, key: "private:" + canonicalUrl.toString(), contentType });
+  if (canonicalUrl.protocol !== "https:" || !canonicalUrl.hostname.endsWith(".private.blob.vercel-storage.com")) {
+    throw new Error("URL_STOCKAGE_INVALIDE");
+  }
+  // Store the stable object URL, not the presigned upload URL with its query
+  // parameters removed: the presigned URL may carry the pathname in its query.
+  // The database and privateUrl() both expect /le-garrot/adhesions/<uuid>/...
+  const documentKey = "private:" + canonicalUrl.origin + "/" + pathname;
+  return res.status(200).json({ url: presignedUrl, key: documentKey, contentType });
 }
 async function handleDownload(req, res, body) {
   const adhesionId = String(body.adhesionId || ""), authorization = String(req.headers.authorization || "");
