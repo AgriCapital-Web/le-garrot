@@ -39,18 +39,22 @@ export async function neonRpc<T = unknown>(
       if (result.error) return { data: null, error: new Error(result.error.message || "Jeton anonyme indisponible.") };
       token = result.data?.token;
     } else {
-      const result = await neonManagedAuth.getSession();
+      // IMPORTANT: neon est créé depuis /supabase et utilise donc
+      // SupabaseAuthAdapter. Son JWT Data API est session.access_token.
+      // neonManagedAuth, créé séparément sans adaptateur, expose le contrat
+      // Better Auth natif : sa session ne contient PAS ce JWT.
+      // Lire session.token sur ce second client renvoie undefined et
+      // déclenche à tort « jeton de session non valide ».
+      const result = await neon.auth.getSession();
       if (result.error) return { data: null, error: new Error(result.error.message || "Session sécurisée indisponible.") };
-      token = result.data?.session?.token;
+      token = result.data?.session?.access_token;
     }
 
-    // Fail locally rather than forwarding a cookie, opaque session ID or empty
-    // value to the Data API as if it were a JWT.
     if (!token || token.split(".").length !== 3 || token.split(".").some((part) => !part)) {
-      return { data: null, error: new Error("Le jeton de session reçu n’est pas un JWT valide. Reconnectez-vous.") };
+      return { data: null, error: new Error("Aucun JWT Data API valide n’est disponible. Reconnectez-vous.") };
     }
 
-    const response = await fetch(dataApiUrl.replace(/\/$/, "") + "/rpc/" + encodeURIComponent(name), {
+    const response = await fetch(dataApiUrl.replace(/\\/$/, "") + "/rpc/" + encodeURIComponent(name), {
       method: "POST",
       headers: {
         Authorization: "Bearer " + token,
