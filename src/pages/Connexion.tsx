@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppEntryLayout } from "@/components/app/AppLayout";
-import { neon, backendConfigured } from "@/integrations/neon/client";
+import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
@@ -65,8 +65,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         } else {
           const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
-          const rpc = neon as unknown as { rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }> };
-          const state = await rpc.rpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
+          const state = await neonRpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
           if (state.error || !state.data?.allowed) {
             await neon.auth.signOut();
             const reason = state.data?.reason;
