@@ -96,6 +96,8 @@ export default async function handler(req, res) {
     res.status(upstream.status);
     const responseType = upstream.headers.get("content-type");
     if (responseType) res.setHeader("Content-Type", responseType);
+    const authJwt = upstream.headers.get("set-auth-jwt");
+    if (authJwt) res.setHeader("set-auth-jwt", authJwt);
     const cacheControl = upstream.headers.get("cache-control");
     if (cacheControl) res.setHeader("Cache-Control", cacheControl);
     const location = upstream.headers.get("location");
