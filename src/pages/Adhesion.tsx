@@ -436,14 +436,15 @@ export default function Adhesion() {
         documents.push(...resultats);
       }
       setProgression({ phase: "Enregistrement du dossier dans le registre", fait: piecesAEnvoyer.length, total: piecesAEnvoyer.length });
-      // L’API Neon utilise directement le rôle anonyme prévu pour les demandes publiques.
+      // Le SDK Neon choisit automatiquement le jeton anonyme autorisé
+      // lorsque le demandeur n'a pas de session membre.
       const { data, error } = await neonRpc<{ numero?: string; membres?: string[] }>("creer_adhesion_publique", {
         _id: idDossier,
         _tuteur: payload.tuteur,
         _membres: payload.personnes,
         _ayant_droit: payload.ayantDroit,
         _documents: documents,
-      }, { anonymous: true });
+      });
       if (error) throw error;
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
