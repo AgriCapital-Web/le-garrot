@@ -127,11 +127,11 @@
     },
     {
       "src": "^/robots\\.txt$",
-      "dest": "/api/robots"
+      "dest": "/api/site-meta?type=robots"
     },
     {
       "src": "^/sitemap\\.xml$",
-      "dest": "/api/sitemap"
+      "dest": "/api/site-meta?type=sitemap"
     },
     {
       "src": "^/api/fiche/([^/]+)$",
