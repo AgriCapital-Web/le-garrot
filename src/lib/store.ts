@@ -46,7 +46,10 @@ async function charger(userId: string, estBureau: boolean): Promise<Data> {
     ids.length ? neon.from("paiements").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
     ids.length ? neon.from("dossiers").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
     ids.length ? neon.from("prets").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
-    ids.length ? neon.from("reconstitutions").select("*").or("adhesion_id.in.(" + ids.join(",") + "),adhesion_id.is.null").order("created_at", { ascending: false }) : Promise.resolve(empty),
+    // Les politiques RLS limitent déjà les lignes aux reconstitutions visibles
+    // par le membre connecté ou par le Bureau. Éviter le filtre OR composé
+    // qui peut être rejeté par le parseur PostgREST selon le nombre d'adhésions.
+    neon.from("reconstitutions").select("*").order("created_at", { ascending: false }),
     estBureau && ids.length ? neon.from("relances").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
   ]);
   const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance ?? null, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], retireAt: x.retire_at ?? undefined, motifRetrait: x.motif_retrait ?? undefined, carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
