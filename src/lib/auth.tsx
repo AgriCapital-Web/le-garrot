@@ -67,7 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export const useAuth = () => {
   const c = useContext(C);
   const estAdmin = c.roles.includes("super_admin") || (c.roles.includes("admin") && c.permissions.length > 0);
-  const estBureau = (estAdmin || c.roles.includes("bureau")) && (c.roles.includes("super_admin") || c.permissions.length > 0);
+  // Le rôle bureau autorise l'entrée dans son espace ; les pages sensibles
+  // restent filtrées individuellement par hasPermission().
+  const estBureau = estAdmin || c.roles.includes("bureau");
   return { ...c, estBureau, estAdmin, hasPermission: (permission: string) => c.roles.includes("super_admin") || c.permissions.includes(permission) };
 };
 
