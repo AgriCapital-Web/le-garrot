@@ -11,7 +11,7 @@ import { resolveAccountEmail } from "@/lib/resolve-account-email";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 
 export default function Connexion({ bureau = false }: { bureau?: boolean }) {
-  const { user, estBureau, forcePasswordChange, pret: authReady } = useAuth();
+  const { user, estBureau, forcePasswordChange, pret: authReady, syncSession } = useAuth();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "reset">("in");
@@ -77,6 +77,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                 : state.error?.message || "L’autorisation de ce compte n’a pas pu être vérifiée. Réessayez.";
             throw new Error(message);
           }
+          await syncSession();
           navigate(state.data.needs_activation ? "/be/activation" : "/be", { replace: true });
         }
         return;
@@ -85,6 +86,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
       if (memoriser) localStorage.setItem("garrot-member-login", JSON.stringify({ identifiant: value, telephone: telephone.trim() }));
       else localStorage.removeItem("garrot-member-login");
       await ouvrirAccesMembre(value, telephone);
+      await syncSession();
       navigate("/me?welcome=1", { replace: true });
     } catch (error) {
       setMsg(error instanceof TypeError ? "Le service de connexion est momentanément injoignable. Réessayez dans quelques instants." : error instanceof Error ? error.message : "La connexion n’a pas abouti. Vérifiez vos informations.");
