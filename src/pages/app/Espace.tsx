@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,76 +11,22 @@ import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
 import { chargerFicheMembrePublique, telechargerDocument, televerserDocument } from "@/lib/storage";
 import { neon } from "@/integrations/neon/client";
+import { SignaturePad } from "@/components/adhesion/SignaturePad";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
 
-function SignatureMembrePad({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const hasDrawn = useRef(false);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const bounds = canvas.getBoundingClientRect();
-    const ratio = Math.max(1, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.round(bounds.width * ratio));
-    canvas.height = Math.round(170 * ratio);
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.lineWidth = 2.4;
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.strokeStyle = "#163f78";
-    context.clearRect(0, 0, bounds.width, 170);
-    if (value) {
-      const image = new Image();
-      image.onload = () => context.drawImage(image, 0, 0, bounds.width, 170);
-      image.src = value;
-    }
-  }, [value]);
-  return <canvas
-    ref={canvasRef}
-    aria-label="Zone de signature manuscrite"
-    className="h-[170px] w-full touch-none rounded-xl border border-dashed border-slate-300 bg-white"
-    onPointerDown={(event) => {
-      const canvas = event.currentTarget;
-      const context = canvas.getContext("2d");
-      if (!context) return;
-      const bounds = canvas.getBoundingClientRect();
-      canvas.setPointerCapture(event.pointerId);
-      drawing.current = true;
-      hasDrawn.current = false;
-      context.clearRect(0, 0, bounds.width, 170);
-      context.beginPath();
-      context.moveTo(event.clientX - bounds.left, event.clientY - bounds.top);
-    }}
-    onPointerMove={(event) => {
-      if (!drawing.current) return;
-      const canvas = event.currentTarget;
-      const context = canvas.getContext("2d");
-      if (!context) return;
-      const bounds = canvas.getBoundingClientRect();
-      context.lineTo(event.clientX - bounds.left, event.clientY - bounds.top);
-      context.stroke();
-      hasDrawn.current = true;
-    }}
-    onPointerUp={(event) => {
-      if (!drawing.current) return;
-      drawing.current = false;
-      onChange(hasDrawn.current ? event.currentTarget.toDataURL("image/png") : "");
-      hasDrawn.current = false;
-    }}
-    onPointerCancel={() => {
-      drawing.current = false;
-      hasDrawn.current = false;
-      onChange("");
-    }}
-  />;
-}
-
 export default function Espace() {
-  const { user } = useAuth(); const location = useLocation(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
+  const { user } = useAuth(); const location = useLocation(); const navigate = useNavigate(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
+  const [bienvenue, setBienvenue] = useState(false);
+  useEffect(() => {
+    if (q.isLoading || !q.data || new URLSearchParams(location.search).get("welcome") !== "1") return;
+    setBienvenue(true);
+    const timer = window.setTimeout(() => {
+      setBienvenue(false);
+      navigate("/me", { replace: true });
+    }, 15000);
+    return () => window.clearTimeout(timer);
+  }, [location.search, navigate, q.isLoading, q.data]);
   const page = location.pathname.split("/").filter(Boolean).pop() || "me";
   const activePage = page === "me" ? "overview" : page;
   const showPage = (name: string) => activePage === name;
@@ -265,7 +211,7 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
       {showPage("overview")&&<section className="container grid gap-3 py-3">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Situation du dossier</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.statut==="active"?"Actif":a.statut==="attente_paiement"?"À régler":a.statut}</p><p className="text-[11px] text-slate-500">{a.validationStatut==="valide"?"Adhésion validée":"Validation en cours"}</p></article>
-          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Personnes inscrites</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.effectifTotal??a.membres.length}</p><p className="text-[11px] text-slate-500">Tuteur et personnes couvertes</p></article>
+          <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Personnes inscrites</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.effectifTotal??a.membres.length}</p><p className="text-[11px] text-slate-500">Tuteur et sous-tuteurs</p></article>
           <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Carences restantes</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{formatFCFA(s.carencesRestantes)}</p><p className="text-[11px] text-slate-500">{s.sits.filter((x)=>x.terminees).length}/{s.sits.length} personnes à jour</p></article>
           <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Montants en retard</p><p className={"mt-1 text-base font-extrabold "+(s.retardCarences+s.retardRecons>0?"text-red-700":"text-[#10275a]")}>{formatFCFA(s.retardCarences+s.retardRecons)}</p><p className="text-[11px] text-slate-500">Carences et reconstitutions</p></article>
         </div>
@@ -300,11 +246,11 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
         </section>}
       </div>
       <div className="container grid gap-3 pb-4">
-        {showPage("adhesion") && <section className={carte + " lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"}><div className="space-y-2"><h2 className="text-xl font-bold">Mon dossier d’adhésion</h2><p className="text-sm text-slate-600">Identifiant : <b>{a.numero}</b></p><p className="text-sm text-slate-600">Statut : <b>{a.statut === "active" ? "Adhésion active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</b></p><p className="text-sm text-slate-600">Personnes couvertes : <b>{a.effectifTotal ?? a.membres.length}</b>, tuteur compris.</p><p className="text-sm text-slate-600">Téléphone : <b>{a.telephone}</b></p></div><div className="space-y-3 border-t pt-4 lg:border-l lg:border-t-0 lg:pl-6">
+        {showPage("adhesion") && <section className={carte + " lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"}><div className="space-y-2"><h2 className="text-xl font-bold">Mon dossier d’adhésion</h2><p className="text-sm text-slate-600">Identifiant : <b>{a.numero}</b></p><p className="text-sm text-slate-600">Statut : <b>{a.statut === "active" ? "Adhésion active" : a.statut === "attente_paiement" ? "En attente de paiement" : a.statut}</b></p><p className="text-sm text-slate-600">Sous-tuteurs : <b>{a.effectifTotal ?? a.membres.length}</b>, tuteur compris.</p><p className="text-sm text-slate-600">Téléphone : <b>{a.telephone}</b></p></div><div className="space-y-3 border-t pt-4 lg:border-l lg:border-t-0 lg:pl-6">
             <div><h3 className="font-semibold text-[#10275a]">Signature du demandeur</h3><p className="mt-1 text-xs text-slate-500">Signez pour compléter votre fiche d’adhésion.</p></div>
             {signatureEnregistree === false && <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="text-sm font-semibold text-[#10275a]">Signature du demandeur</p>
-              <SignatureMembrePad value={signatureMembre} onChange={setSignatureMembre} />
+              <SignaturePad value={signatureMembre} onChange={setSignatureMembre} />
               <p className="text-xs text-slate-500">Signez avec votre doigt sur téléphone ou avec votre souris sur ordinateur. Votre signature sera conservée dans votre dossier sécurisé.</p>
             </div>}
             {signatureEnregistree === null && <p className="text-xs text-slate-500">Vérification de votre signature…</p>}
@@ -398,5 +344,21 @@ if (q.isLoading) return <MemberAppLayout><p className="p-10 text-center">Chargem
           </div>
         </section>
       </div>}
-      </MemberAppLayout>);
+            {bienvenue && <div className="fixed inset-0 z-[200] grid place-items-center bg-[#061632]/90 p-4 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="garrot-welcome-title">
+        <section className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/20 bg-white text-center shadow-2xl">
+          <div className="relative overflow-hidden bg-[#071735] px-6 py-8">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(249,115,22,.24),transparent_65%)]" />
+            <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="auto" poster="/logo-le-garrot.png" aria-label="Logo animé de LE GARROT" className="garrot-welcome-video relative mx-auto h-36 w-full max-w-[260px] object-contain" />
+            <img src="/logo-le-garrot.png" alt="Logo LE GARROT" className="garrot-welcome-static relative mx-auto hidden h-36 w-full max-w-[260px] object-contain" />
+          </div>
+          <div className="px-6 py-7">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p>
+            <h2 id="garrot-welcome-title" className="mt-3 text-2xl font-black leading-tight text-[#10275a]">Bienvenue dans votre espace membre</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Votre adhésion a bien été enregistrée. Retrouvez ici le suivi de votre dossier et les services de la mutuelle.</p>
+            <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="garrot-welcome-progress h-full origin-left rounded-full bg-orange-500" style={{ animation: "garrotWelcomeProgress 15s linear forwards" }} /></div>
+            <style>{"@keyframes garrotWelcomeProgress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){.garrot-welcome-video{display:none}.garrot-welcome-static{display:block!important}.garrot-welcome-progress{animation:none!important}}"}</style>
+          </div>
+        </section>
+      </div>}
+</MemberAppLayout>);
 }

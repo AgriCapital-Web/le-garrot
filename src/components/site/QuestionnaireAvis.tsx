@@ -2,10 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { neon } from "@/integrations/neon/client";
+import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
 type Reponses = Record<string, string | string[]>;
 type Question = { key: string; title: string; options: string[]; multiple?: boolean };
-const db = neon as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message?: string } | null }> };
+type Contact = { nom: string; prenoms: string; telephone: string; email: string; departement: string; consentement: boolean };
+const db = neon as unknown as { rpc: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<{ data: T | null; error: { message?: string } | null }> };
+const DEVICE_KEY = "garrot-avis-device-id-v1";
+const COMPLETE_KEY = "garrot-avis-complete-v2";
+function identifiantAppareil() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem(DEVICE_KEY, id); }
+  return id;
+}
 
 const questionConnaissance: Question = {
   key: "connaissance",
@@ -45,6 +54,7 @@ export function QuestionnaireAvis() {
   const [etape, setEtape] = useState(0);
   const [reponses, setReponses] = useState<Reponses>({});
   const [suggestion, setSuggestion] = useState("");
+  const [contact, setContact] = useState<Contact>({ nom: "", prenoms: "", telephone: "", email: "", departement: "", consentement: false });
   const [envoi, setEnvoi] = useState(false);
   const [termine, setTermine] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -52,23 +62,36 @@ export function QuestionnaireAvis() {
   const derniereEtape = questions.length;
 
   useEffect(() => {
-    try { if (sessionStorage.getItem("garrot-avis-v3")) return; } catch { /* stockage de session indisponible */ }
-    const timer = window.setTimeout(() => {
-      setOuvert(true);
-      try { sessionStorage.setItem("garrot-avis-v3", "ouvert"); } catch { /* sans blocage */ }
-    }, 30000);
-    return () => window.clearTimeout(timer);
+    let actif = true;
+    let timer: number | undefined;
+    const verifier = async () => {
+      try {
+        if (localStorage.getItem(COMPLETE_KEY) || sessionStorage.getItem("garrot-avis-dismissed-v2")) return;
+        const appareil = identifiantAppareil();
+        const { data, error } = await db.rpc<boolean>("verifier_avis_appareil", { _appareil_id: appareil });
+        if (!actif || error || data === true) return;
+        timer = window.setTimeout(() => { if (actif) setOuvert(true); }, 30000);
+      } catch {
+        // Sans confirmation du contrôle anti-doublon, le questionnaire reste masqué.
+      }
+    };
+    void verifier();
+    return () => { actif = false; if (timer) window.clearTimeout(timer); };
   }, []);
 
   const fermer = () => {
     setOuvert(false);
-    try { sessionStorage.setItem("garrot-avis-v3", "ferme"); } catch { /* sans blocage */ }
+    try { sessionStorage.setItem("garrot-avis-dismissed-v2", "1"); } catch { /* sans blocage */ }
   };
   const courante = questions[Math.min(etape, questions.length - 1)];
   const selection = courante ? reponses[courante.key] : undefined;
   const selectionMultiple = Array.isArray(selection) ? selection : [];
   const estSuggestion = etape === derniereEtape;
-  const autorise = estSuggestion || (courante?.multiple ? selectionMultiple.length > 0 : Boolean(selection));
+  const telephoneValide = contact.telephone.replace(/[^0-9]/g, "").length >= 8 && contact.telephone.replace(/[^0-9]/g, "").length <= 15;
+  const emailValide = !contact.email.trim() || (contact.email.includes("@") && contact.email.lastIndexOf(".") > contact.email.indexOf("@") + 1 && !contact.email.includes(" "));
+  const autorise = estSuggestion
+    ? Boolean(contact.nom.trim() && contact.prenoms.trim() && telephoneValide && contact.departement && emailValide && contact.consentement)
+    : (courante?.multiple ? selectionMultiple.length > 0 : Boolean(selection));
   const progression = Math.round(((etape + 1) / (derniereEtape + 1)) * 100);
 
   const choisir = (value: string) => {
@@ -95,12 +118,23 @@ export function QuestionnaireAvis() {
     setErreur("");
     const statut = reponses.statut === "Je suis membre" ? "membre" : "non_membre";
     try {
+      const appareil = identifiantAppareil();
       const { error } = await db.rpc("enregistrer_avis_visiteur", {
         _type: statut,
         _reponses: { ...reponses, suggestion: suggestion.trim() },
         _page: window.location.pathname,
+        _contact: {
+          nom: contact.nom.trim(),
+          prenoms: contact.prenoms.trim(),
+          telephone: contact.telephone.trim(),
+          email: contact.email.trim(),
+          departement: contact.departement,
+          consentement: contact.consentement,
+        },
+        _appareil_id: appareil,
       });
       if (error) throw error;
+      try { localStorage.setItem(COMPLETE_KEY, "1"); } catch { /* L’empreinte serveur reste prioritaire. */ }
       setTermine(true);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Votre réponse n’a pas pu être enregistrée. Réessayez.");
@@ -143,9 +177,32 @@ export function QuestionnaireAvis() {
             </div>
             {courante.multiple && <p className="mt-2 text-xs text-slate-400">Plusieurs réponses possibles.</p>}
           </> : <>
-            <h2 id="garrot-avis-title" className="mt-3 max-w-xl text-2xl font-black leading-tight text-[#10275a] sm:text-3xl">Une idée ou une suggestion à partager ?</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Cette réponse est facultative. Ne renseignez aucune donnée personnelle.</p>
-            <textarea value={suggestion} onChange={e => setSuggestion(e.target.value)} maxLength={1200} rows={4} placeholder="Votre suggestion pour faire évoluer LE GARROT…" className="mt-5 w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100" />
+            <h2 id="garrot-avis-title" className="mt-3 max-w-xl text-2xl font-black leading-tight text-[#10275a] sm:text-3xl">Vos coordonnées</h2>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-xs font-semibold text-slate-700">Nom *
+                <input required autoComplete="family-name" value={contact.nom} onChange={e => setContact(v => ({ ...v, nom: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-slate-700">Prénom(s) *
+                <input required autoComplete="given-name" value={contact.prenoms} onChange={e => setContact(v => ({ ...v, prenoms: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-slate-700">Téléphone *
+                <input required type="tel" inputMode="tel" autoComplete="tel" value={contact.telephone} onChange={e => setContact(v => ({ ...v, telephone: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-slate-700">Adresse e-mail (facultatif)
+                <input type="email" autoComplete="email" value={contact.email} onChange={e => setContact(v => ({ ...v, email: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">Département / résidence *
+                <select required value={contact.departement} onChange={e => setContact(v => ({ ...v, departement: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-orange-400">
+                  <option value="">Sélectionner</option>
+                  {DEPARTEMENTS_CI.map(d => <option key={d} value={d}>{d}</option>)}
+                  <option value="Diaspora">Diaspora</option>
+                </select>
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">Suggestion (facultatif)
+                <textarea value={suggestion} onChange={e => setSuggestion(e.target.value)} maxLength={1200} rows={3} placeholder="Votre suggestion…" className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-normal leading-6 outline-none focus:border-orange-400" />
+              </label>
+            </div>
+            <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" required checked={contact.consentement} onChange={e => setContact(v => ({ ...v, consentement: e.target.checked }))} className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500" />J’accepte d’être recontacté(e) par LE GARROT au sujet de ses services et activités.</label>
           </>}
           {erreur && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
@@ -153,7 +210,7 @@ export function QuestionnaireAvis() {
             {estSuggestion ? <Button onClick={() => void envoyer()} disabled={envoi} className="h-12 bg-orange-500 px-6 font-bold text-white hover:bg-orange-600">{envoi ? "Envoi…" : "Envoyer mon avis"} <ArrowRight className="ml-2 h-4 w-4" /></Button> : <Button onClick={() => setEtape(v => v + 1)} disabled={!autorise} className="h-12 bg-[#10275a] px-6 font-bold hover:bg-[#193b7e]">Continuer <ArrowRight className="ml-2 h-4 w-4" /></Button>}
           </div>
         </div>}
-        <p className="mt-5 text-center text-[11px] leading-5 text-slate-400">Questionnaire anonyme · Vos réponses servent uniquement à améliorer la vie de la mutuelle.</p>
+        <p className="mt-5 text-center text-[11px] leading-5 text-slate-400">Vos coordonnées sont accessibles uniquement au Bureau Exécutif autorisé.</p>
       </div>
     </div>
   </div>;

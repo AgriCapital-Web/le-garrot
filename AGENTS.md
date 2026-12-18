@@ -81,8 +81,8 @@
 - Les images et vidéos des actualités sont téléversées dans Vercel Blob via `/api/article-media`. L'API vérifie la session Neon Auth et la permission `communication.manage`.
 - Neon ne conserve que les URL des médias dans `actualites.image_couverture`, `actualites.contenu` et `actualites.media_diaporama`. Ne jamais enregistrer de données Base64 de médias dans PostgreSQL.
 - Une actualité accepte une image de couverture et au plus dix médias complémentaires (images ou vidéos MP4/WebM). Le diaporama public présente la couverture pendant cinq secondes, puis les médias en boucle.
-- Le questionnaire public est anonyme : ne pas ajouter de nom, téléphone, e-mail ou identifiant membre aux réponses. Les réponses sont enregistrées dans `avis_visiteurs`.
-- La consultation des réponses est réservée aux rôles du Bureau Exécutif disposant de `feedback.view`. Les politiques RLS restent obligatoires ; ne pas exposer les réponses dans les pages publiques.
+- Le questionnaire public recueille l’avis et les coordonnées de prospection : nom, prénoms, téléphone obligatoire, e-mail facultatif, département ou « Diaspora » et consentement explicite au contact. Ces champs sont enregistrés dans `avis_visiteurs`.
+- Le questionnaire n’est plus anonyme. Les coordonnées et réponses sont consultables uniquement par les rôles du Bureau Exécutif disposant de `feedback.view`. Les politiques RLS restent obligatoires ; aucune lecture publique n’est autorisée.
+- Un identifiant aléatoire persistant par navigateur est envoyé à `verifier_avis_appareil` et seule son empreinte est stockée. Après une réponse finalisée, le questionnaire ne doit plus réapparaître sur cet appareil.
+- Les réponses publiques sont enregistrées exclusivement via `public.enregistrer_avis_visiteur`, fonction SECURITY DEFINER à arguments contrôlés. Ne pas rétablir l’insertion directe anonyme dans la table.
 - Les animations doivent respecter `prefers-reduced-motion` et rester utilisables sur mobile.
-
-- Les réponses publiques du questionnaire sont enregistrées via `public.enregistrer_avis_visiteur`, fonction SECURITY DEFINER à arguments contrôlés. Ne pas rétablir l'insertion directe anonyme dans la table.

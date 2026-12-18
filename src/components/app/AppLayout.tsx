@@ -20,7 +20,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
     { label: "Actualités", href: "/be/actualites", icon: Newspaper, permission: "communication.manage" },
-    { label: "Avis visiteurs", href: "/be/avis", icon: MessageSquareText, permission: "feedback.view" },
+    { label: "Avis & contacts", href: "/be/avis", icon: MessageSquareText, permission: "feedback.view" },
     { label: "Garrot_Comm", href: "/be/garrot-comm", icon: MessageCircle, permission: "garrot_comm.access" },
     { label: "Adhésions", href: base + "/adhesions", icon: ClipboardList, permission: "adhesions.view" },
     { label: "Membres", href: base + "/adherents", icon: Users, permission: "members.view" },

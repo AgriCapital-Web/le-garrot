@@ -273,7 +273,7 @@ async function drawQr(page: PDFPage, pdf: PDFDocument, url: string | undefined, 
 
 function drawMemberCard(page: PDFPage, fonts: Fonts, members: FicheAdhesion["membres"]) {
   if (members.length <= 1) {
-    drawTextTop(page, "PERSONNE COUVERTE N° 1", 50, 384.8, 7.4, fonts.bold, NAVY);
+    drawTextTop(page, "SOUS-TUTEUR N° 1", 50, 384.8, 7.4, fonts.bold, NAVY);
     const member = members[0];
     drawValue(page, fonts, member?.nomComplet, 53, 413.2, 210, 13.2);
     drawValue(page, fonts, pieceLabel(member?.typePiece), 290.8, 413.2, 154, 12.4);
@@ -303,7 +303,7 @@ function drawAnnexHeader(page: PDFPage, fonts: Fonts, numero: string, date: stri
   drawRectTop(page, PAGE_WIDTH - 130, PAGE_HEIGHT - 6, 130, 6, ORANGE);
   drawTextTop(page, "MUTUELLE D'ASSISTANCE LE GARROT", 116, 55, 15, fonts.bold, NAVY);
   drawTextTop(page, "Solidarité · Prévoyance · Assistance", 116, 72, 8, fonts.light, MUTED);
-  drawTextTop(page, "ANNEXE — PERSONNES COUVERTES", PAGE_WIDTH / 2, 116, 16, fonts.bold, NAVY, "center");
+  drawTextTop(page, "ANNEXE — SOUS-TUTEURS", PAGE_WIDTH / 2, 116, 16, fonts.bold, NAVY, "center");
   drawTextTop(page, "DOSSIER : " + clean(numero), 38, 145, 8, fonts.medium, MUTED);
   drawTextTop(page, "Éditée le " + date, PAGE_WIDTH - 38, 145, 8, fonts.light, MUTED, "right");
   drawLineTop(page, 38, PAGE_WIDTH - 38, 158, NAVY, 0.7);
@@ -378,7 +378,7 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
 
   // 2. Personnes couvertes et QR de vérification
   const count = members.length;
-  drawTextTop(page, count === 1 ? "PERSONNE COUVERTE (1)" : "PERSONNES COUVERTES (" + count + ")", 61, 359.5, 8.6, fonts.bold, NAVY);
+  drawTextTop(page, count === 1 ? "SOUS-TUTEUR (1)" : "SOUS-TUTEURS (" + count + ")", 61, 359.5, 8.6, fonts.bold, NAVY);
   drawMemberCard(page, fonts, members);
   await drawQr(page, pdf, members[0]?.verifyUrl, numero, fonts, members.length > 1);
 

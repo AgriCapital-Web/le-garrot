@@ -74,7 +74,10 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const bounds = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, bounds.width, height);
     if (!value) {
       empty.current = true;
       setShowHint(true);
@@ -82,7 +85,10 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
     }
     const image = new Image();
     image.onload = () => {
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const currentBounds = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, currentBounds.width, height);
+      // Le canevas stocke des pixels DPR, mais le dessin se fait en pixels CSS.
+      ctx.drawImage(image, 0, 0, currentBounds.width, height);
       empty.current = false;
       setShowHint(false);
     };
@@ -173,7 +179,6 @@ export const SignaturePad = forwardRef<SignaturePadHandle, Props>(function Signa
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        onPointerLeave={up}
         style={{
           touchAction: 'none', // indispensable : empêche le défilement pendant la signature
           display: 'block', width: '100%', height,

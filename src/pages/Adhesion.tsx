@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthAwareLayout } from "@/components/app/AppLayout";
 import { PageTitre } from "@/components/site/SiteLayout";
 import { useAuth } from "@/lib/auth";
+import { ouvrirAccesMembre } from "@/lib/member-access";
 import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon, neonRpc } from "@/integrations/neon/client";
@@ -195,15 +198,16 @@ function PieceIdentite({ value, onChange, prefix }: {
   );
 }
 
-function Bloc({ titre, description, children }: { titre: string; description?: string; children: ReactNode }) {
+function Bloc({ titre, description, action, children }: { titre: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-    <div><h2 className="text-lg font-bold">{titre}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
+    <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{titre}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>{action}</div>
     {children}
   </section>;
 }
 
 export default function Adhesion() {
   const { user, estBureau } = useAuth();
+  const navigate = useNavigate();
   const [etape, setEtape] = useState(1);
   const [signature, setSignature] = useState("");
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
@@ -349,13 +353,13 @@ export default function Adhesion() {
       if (!["passeport", "autre"].includes(tuteur.identite.typePiece) && !tuteur.identite.verso) manquants.push("verso de la pièce du tuteur");
     }
     if (etapeCible === 2) {
-      if (personnes.length < 1) manquants.push("au moins une personne couverte");
+      if (personnes.length < 1) manquants.push("au moins un sous-tuteur");
       personnes.forEach((personne, index) => {
         const numero = index + 1;
-        if (!personne.nomComplet.trim()) manquants.push("nom de la personne couverte " + numero);
-        if (!personne.identite.recto) manquants.push("recto de la pièce de la personne " + numero);
-        if (!personne.identite.numeroPiece.trim()) manquants.push("numéro de pièce de la personne " + numero);
-        if (!["passeport", "autre"].includes(personne.identite.typePiece) && !personne.identite.verso) manquants.push("verso de la pièce de la personne " + numero);
+        if (!personne.nomComplet.trim()) manquants.push("nom du sous-tuteur " + numero);
+        if (!personne.identite.recto) manquants.push("recto de la pièce du sous-tuteur " + numero);
+        if (!personne.identite.numeroPiece.trim()) manquants.push("numéro de pièce du sous-tuteur " + numero);
+        if (!["passeport", "autre"].includes(personne.identite.typePiece) && !personne.identite.verso) manquants.push("verso de la pièce du sous-tuteur " + numero);
       });
     }
     if (etapeCible === 3) {
@@ -443,12 +447,27 @@ export default function Adhesion() {
       if (error) throw error;
       const result = data as { numero?: string; membres?: string[] };
       const numero = result.numero ?? "";
+      if (!numero) throw new Error("La demande a été enregistrée sans référence exploitable. Contactez le Bureau Exécutif.");
       setReference(numero);
       setResumePaiement({ adhesion, carences, total, effectif: effectifTotal });
-      setPrepare(true);
-      setMessage("Votre demande est enregistrée. Son statut est : en attente de paiement.");
       setProgression({ phase: "Demande enregistrée", fait: documents.length, total: documents.length });
       try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
+
+      if (!estBureau) {
+        try {
+          await ouvrirAccesMembre(numero, tuteur.whatsapp);
+          navigate("/me?welcome=1", { replace: true });
+          return;
+        } catch (authError) {
+          console.error("Ouverture automatique de l’espace membre impossible après adhésion :", authError);
+          setPrepare(true);
+          setMessage("Votre adhésion est enregistrée, mais l’ouverture automatique de votre espace n’a pas abouti. Réessayez avec votre référence et le téléphone enregistré.");
+          return;
+        }
+      }
+
+      setPrepare(true);
+      setMessage("Votre demande est enregistrée. Son statut est : en attente de paiement.");
       setTuteur(tuteurVide);
       setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
       setAyantDroit(ayantDroitVide);
@@ -467,9 +486,8 @@ export default function Adhesion() {
     <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
       <PageTitre titre="Adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
       <div className="container max-w-5xl py-8 sm:py-12">
-        {!prepare && <p className="mb-3 text-right text-xs text-muted-foreground" role="status">{brouillonEtat === "enregistre" ? "Brouillon enregistré automatiquement sur cet appareil." : brouillonEtat === "erreur" ? "Sauvegarde locale impossible. Vérifiez le stockage de votre navigateur." : brouillonEtat === "enregistrement" ? "Enregistrement du brouillon…" : "Préparation du brouillon…"}</p>}
         <div className="mb-6 grid grid-cols-5 gap-2" aria-label="Étapes du formulaire">
-          {["Tuteur", "Personnes", "Ayant droit", "Signature", "Récap"].map((label, i) => (
+          {["Tuteur", "Sous-tuteurs", "Ayant droit", "Signature", "Récap"].map((label, i) => (
             <div key={label} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold sm:text-sm ${etape === i + 1 ? "bg-primary text-primary-foreground" : etape > i + 1 ? "bg-accent/15 text-foreground" : "bg-muted text-muted-foreground"}`}>
               <span className="block text-[10px] opacity-70">ÉTAPE {i + 1}</span>{label}
             </div>
@@ -501,7 +519,7 @@ export default function Adhesion() {
               </Bloc>
             </>}
 
-            {etape === 2 && <Bloc titre="Personnes couvertes" >
+            {etape === 2 && <Bloc titre="Sous-tuteurs" >
               {personnes.map((p, i) => (
                 <details
                   key={p.id}
@@ -515,7 +533,7 @@ export default function Adhesion() {
                   className="space-y-3 rounded-xl border p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <summary className="min-w-0 flex-1 cursor-pointer font-bold">Personne couverte {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
+                    <summary className="min-w-0 flex-1 cursor-pointer font-bold">Sous-tuteur {i + 1} — {p.nomComplet || "Compléter la fiche"}</summary>
                     {i > 0 && (
                       <Button
                         type="button"
@@ -528,7 +546,7 @@ export default function Adhesion() {
                           setMessage("");
                         }}
                       >
-                        Supprimer cette personne
+                        Supprimer ce sous-tuteur
                       </Button>
                     )}
                   </div>
@@ -544,7 +562,7 @@ export default function Adhesion() {
                 const nouvellePersonne = { id: Date.now(), nomComplet: "", identite: identiteVide() };
                 setPersonnes((current) => [...current, nouvellePersonne]);
                 setSectionsOuvertes((current) => [...current, nouvellePersonne.id]);
-              }}>＋ Ajouter une personne</Button>
+              }}>＋ Ajouter un sous-tuteur</Button>
               
             </Bloc>}
 
@@ -558,14 +576,13 @@ export default function Adhesion() {
               </div>
             </Bloc>}
 
-            {etape === 4 && <Bloc titre="Signature du demandeur" description="Signez directement dans la zone ou ajoutez une image de votre signature depuis vos fichiers ou votre appareil photo.">
+            {etape === 4 && <Bloc titre="Signature du demandeur" action={<button type="button" onClick={() => { setSignature(""); setMessage(""); }} disabled={!signature} aria-label="Effacer la signature" title="Effacer la signature" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>}>
               <div className="space-y-4">
-                <div className="rounded-xl border bg-slate-50 p-3"><p className="mb-2 text-sm font-semibold text-slate-700">Signer à l’écran</p><SignaturePad value={signature} onChange={setSignature}/><p className="mt-2 text-xs text-slate-500">Utilisez votre doigt sur téléphone ou votre souris sur ordinateur.</p></div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-sm font-semibold text-[#10275a] transition hover:border-orange-400"><span>Importer une signature</span><span className="text-xs font-normal text-slate-500">Choisir une image dans vos fichiers</span><input type="file" accept="image/png,image/jpeg,image/webp" className="block w-full text-xs text-slate-600" onChange={(event) => importerSignature(event.target.files?.[0])}/></label>
-                  <label className="flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-sm font-semibold text-[#10275a] transition hover:border-orange-400"><span>Prendre une photo</span><span className="text-xs font-normal text-slate-500">Photographier votre signature avec l’appareil</span><input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="block w-full text-xs text-slate-600" onChange={(event) => importerSignature(event.target.files?.[0])}/></label>
-                </div>
-                {signature && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3"><div><p className="text-sm font-semibold text-[#163f78]">Signature prête</p><p className="text-xs text-slate-600">Elle sera jointe au dossier et à la fiche PDF.</p></div><Button type="button" variant="outline" onClick={() => setSignature("")}>Effacer la signature</Button></div>}
+                <SignaturePad value={signature} onChange={setSignature} />
+                <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-[#10275a] transition hover:border-orange-400 hover:bg-slate-50">
+                  Importer une signature
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => { importerSignature(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+                </label>
               </div>
             </Bloc>}
 
@@ -575,7 +592,7 @@ export default function Adhesion() {
                 <p><b>Adresse :</b> {tuteur.adresse}</p>
                 <p><b>WhatsApp :</b> {tuteur.whatsapp}</p>
                 <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece}</p>
-                <div className="border-t pt-3"><b>Personnes couvertes :</b>{resume.personnes.length ? resume.personnes.map((nom) => <p key={nom}>{nom}</p>) : <p>À compléter</p>}</div>
+                <div className="border-t pt-3"><b>Sous-tuteurs :</b>{resume.personnes.length ? resume.personnes.map((nom) => <p key={nom}>{nom}</p>) : <p>À compléter</p>}</div>
                 <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.filiation} · {ayantDroit.adresse}</p><p>{ayantDroit.whatsapp} · {ayantDroit.secondaire || "—"}</p></div>
                 <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div><div><b>Formule :</b> {resume.formule}</div>
               </div>
@@ -593,7 +610,7 @@ export default function Adhesion() {
                 <b>Demande enregistrée.</b>
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">En attente de paiement</span>
               </div>
-              <p className="mt-2">Référence : <strong>{reference}</strong>. Votre dossier est enregistré dans le registre de la mutuelle. Aucune connexion ni création de compte n’est nécessaire à cette étape.</p>
+              <p className="mt-2">Référence : <strong>{reference}</strong>. Votre dossier est enregistré dans le registre de la mutuelle.</p>
               {resumePaiement && <div className="mt-4 grid gap-2 rounded-lg bg-white/80 p-3 sm:grid-cols-2">
                 <p>Droit d’adhésion : <strong>{formatFCFA(resumePaiement.adhesion)}</strong></p>
                 <p>Droits de carence : <strong>{formatFCFA(resumePaiement.carences)}</strong></p>
@@ -601,13 +618,13 @@ export default function Adhesion() {
                 <p className="text-base">Total à régler : <strong>{formatFCFA(resumePaiement.total)}</strong></p>
               </div>}
               <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
-              {estBureau && <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button>}
+              {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon espace membre</Button>}
             </div>}
             {!prepare && <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
               {etape < 5
                 ? <Button type="button" onClick={suivant} className="bg-accent text-accent-foreground">Continuer</Button>
-                : <Button type="submit" disabled={envoi} className="bg-accent text-accent-foreground">{envoi ? "Transmission…" : "Transmettre la demande"}</Button>}
+                : <Button type="submit" disabled={envoi} className="bg-[#10275a] text-white hover:bg-[#193b78]">{envoi ? "Envoi en cours…" : "Soumettre mon adhésion"}</Button>}
             </div>}
           </form>
 

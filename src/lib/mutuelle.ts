@@ -1,9 +1,9 @@
 /** Règles de la Mutuelle d'Assistance LE GARROT — source unique de vérité. */
 export const FORMULES = {
-  individuelle: { label: "Tuteur + 1 personne", personnes: 2, montant: 11000, carences: 32000, description: "Tuteur et une personne couverte" },
-  duo: { label: "Tuteur + 2 personnes", personnes: 3, montant: 16000, carences: 48000, description: "Tuteur et deux personnes couvertes" },
-  famille: { label: "Tuteur + 3 personnes", personnes: 4, montant: 21000, carences: 64000, description: "Tuteur et trois personnes couvertes" },
-  famillePlus: { label: "Tuteur + 4 personnes et plus", personnes: 5, montant: 26000, carences: 80000, description: "Tarif ajusté au nombre de personnes couvertes" },
+  individuelle: { label: "Tuteur + 1 sous-tuteur", personnes: 2, montant: 11000, carences: 32000, description: "Tuteur et un sous-tuteur" },
+  duo: { label: "Tuteur + 2 sous-tuteurs", personnes: 3, montant: 16000, carences: 48000, description: "Tuteur et deux sous-tuteurs" },
+  famille: { label: "Tuteur + 3 sous-tuteurs", personnes: 4, montant: 21000, carences: 64000, description: "Tuteur et trois sous-tuteurs" },
+  famillePlus: { label: "Tuteur + 4 sous-tuteurs et plus", personnes: 5, montant: 26000, carences: 80000, description: "Tarif ajusté au nombre de sous-tuteurs" },
 } as const;
 export type Formule = keyof typeof FORMULES;
 export const CARENCE_MOIS = 8;

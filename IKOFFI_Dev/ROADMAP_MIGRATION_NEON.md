@@ -575,3 +575,14 @@ Branche : `main`
 - Contrôle du code source : les causes structurelles ci-dessus ont été identifiées et corrigées dans `src/pages/Index.tsx` et `src/index.css`.
 - La vérification visuelle multi-largeurs (320, 360, 375, 390, 414, 768, 1024 et 1440 px), les tests et le build restent à exécuter avant de déclarer l’absence totale de débordement.
 - Blocage de publication constaté avant ce correctif : le dernier déploiement Vercel de production est en erreur car le plan Hobby limite le déploiement à 12 fonctions Serverless. Le correctif ne sera pas visible sur le site tant qu’un déploiement autorisé n’aura pas abouti.
+
+
+## Reprise des parcours adhésion, signature et collecte de contacts — 18 décembre 2026
+
+- Signature manuscrite : le canevas est dimensionné en pixels CSS avec un facteur DPR explicite ; la restauration d’une signature ne réutilise plus les dimensions physiques comme dimensions CSS. Le redimensionnement conserve le tracé et la capture du pointeur évite les interruptions lors d’un mouvement hors du canevas.
+- Adhésion publique : après l’enregistrement Neon, l’application ouvre la session membre avec la référence créée et le téléphone du tuteur, lie le compte à l’adhésion, puis redirige vers `/me?welcome=1`. Le parcours Bureau conserve son contexte et ne bascule pas sur le compte du nouvel adhérent.
+- Formulaire : la signature importée et la capture photo utilisent un seul sélecteur d’image ; l’effacement est une icône dans l’en-tête de la zone. L’étape 2 et les libellés métier sont harmonisés sous « Sous-tuteur(s) », y compris la fiche PDF.
+- Questionnaire : collecte du nom, des prénoms, du téléphone, de l’e-mail facultatif, du département/Diaspora et du consentement explicite au contact. L’identifiant aléatoire du navigateur permet d’éviter de reproposer le questionnaire après une réponse finalisée ; seule son empreinte est conservée côté serveur.
+- Bureau Exécutif : la page Avis devient « Avis & contacts », affiche les coordonnées avec les réponses et propose l’export CSV des contacts.
+- Migration `0030_avis_contacts_device_dedupe` : ajout des colonnes de contact, de l’empreinte appareil, de la contrainte anti-doublon, du RPC de vérification et du RPC d’enregistrement sécurisé. Le libellé relationnel des membres existants et des nouveaux dossiers passe de « Personne couverte » à « Sous-tuteur ».
+- La migration doit être testée sur une branche Neon temporaire avant application à la branche de production. Les tests de bout en bout et le déploiement restent à confirmer après construction.

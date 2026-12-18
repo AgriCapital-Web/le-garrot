@@ -78,6 +78,13 @@
       "when": 1797510600000,
       "tag": "0029_member_profile_and_direct_bureau_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797592182250,
+      "tag": "0030_avis_contacts_device_dedupe",
+      "breakpoints": true
     }
   ]
 }
