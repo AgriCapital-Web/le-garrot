@@ -33,7 +33,8 @@ export async function neonRpc<T = unknown>(
 ): Promise<{ data: T | null; error: Error | null }> {
   if (!dataApiUrl) return { data: null, error: new Error("Service de données indisponible.") };
   try {
-    const result = await neon.rpc(name, args);
+    const rpc = neon.rpc as unknown as (functionName: string, parameters: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    const result = await rpc(name, args);
     if (result.error) {
       const detail = result.error as { message?: string; details?: string; hint?: string };
       return {
