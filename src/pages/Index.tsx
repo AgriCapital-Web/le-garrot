@@ -50,18 +50,18 @@ export default function Index() {
       <section className="garrot-hero relative isolate overflow-hidden text-white">
         <img key={heroSlides[heroIndex].image} src={heroSlides[heroIndex].image} alt={heroSlides[heroIndex].alt} className="absolute inset-0 -z-20 h-full w-full animate-[heroFade_.9s_ease] motion-safe:animate-[heroZoom_6s_ease-in-out_infinite_alternate] object-cover object-center" fetchPriority="high" decoding="async" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071b4b]/95 via-[#0b2860]/85 to-[#0b2860]/30" />
-        <div className="container relative grid min-h-[500px] sm:min-h-[560px] lg:min-h-[620px] items-center gap-12 py-14 lg:grid-cols-[1.05fr_.95fr] lg:py-16">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.16em] backdrop-blur">
+        <div className="container relative grid min-w-0 grid-cols-1 items-center gap-8 py-10 sm:min-h-[560px] sm:gap-10 sm:py-14 lg:min-h-[620px] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] lg:gap-12 lg:py-16">
+          <div className="w-full min-w-0 max-w-2xl">
+            <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold uppercase tracking-[.12em] backdrop-blur sm:px-4 sm:tracking-[.16em]">
               <span className="h-2 w-2 rounded-full bg-orange-400" /> Mutuelle d’assistance et de solidarité
             </span>
-            <h1 className="mt-7 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.8rem]">
+            <h1 className="mt-6 break-words text-3xl font-extrabold leading-[1.08] tracking-tight sm:mt-7 sm:text-5xl lg:text-[3.8rem]">
               La solidarité qui vous relève, <span className="text-orange-300">la mutuelle qui vous soutient.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-8 text-white/85 sm:text-lg">
+            <p className="mt-5 max-w-xl break-words text-base leading-7 text-white/85 sm:mt-6 sm:text-lg sm:leading-8">
               Une organisation de solidarité qui rassemble les membres, accompagne les familles et met en place des mécanismes d’assistance dans les moments importants de la vie.
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex w-full min-w-0 flex-col gap-3 sm:mt-9 sm:flex-row">
               <Button asChild size="lg" className="h-12 w-full min-w-0 justify-center bg-orange-500 px-4 font-bold text-white hover:bg-orange-600 sm:w-auto sm:px-6">
                 <Link to="/join">Adhérer <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
               </Button>
@@ -69,19 +69,19 @@ export default function Index() {
                 <Link to="/about">Découvrir la mutuelle</Link>
               </Button>
             </div>
-            <div className="mt-7 flex items-center gap-2" aria-label="Choisir une image de présentation">{heroSlides.map((slide, i) => <button key={slide.image} type="button" onClick={() => setHeroIndex(i)} aria-label={"Afficher l’image " + (i + 1)} aria-pressed={heroIndex === i} className={"h-1.5 rounded-full transition-all " + (heroIndex === i ? "w-9 bg-orange-400" : "w-3 bg-white/50 hover:bg-white")} />)}</div>
-            <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-white/85">
+            <div className="mt-7 flex max-w-full flex-wrap items-center gap-2" aria-label="Choisir une image de présentation">{heroSlides.map((slide, i) => <button key={slide.image} type="button" onClick={() => setHeroIndex(i)} aria-label={"Afficher l’image " + (i + 1)} aria-pressed={heroIndex === i} className={"h-1.5 rounded-full transition-all " + (heroIndex === i ? "w-9 bg-orange-400" : "w-3 bg-white/50 hover:bg-white")} />)}</div>
+            <div className="mt-7 flex min-w-0 flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-white/85">
               <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-orange-300" /> Des règles définies</span>
               <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-orange-300" /> Une communauté</span>
               <span className="inline-flex items-center gap-2"><HeartHandshake className="h-4 w-4 text-orange-300" /> L’entraide organisée</span>
             </div>
           </div>
-          <div className="block">
-            <div className="ml-auto max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
-              <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT" className="h-[220px] w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]" onCanPlay={(event) => { void event.currentTarget.play().catch(() => undefined); }} />
-              <div className="flex items-center gap-4 px-3 py-4">
+          <div className="block w-full min-w-0">
+            <div className="ml-auto w-full min-w-0 max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
+              <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT" className="block h-[220px] w-full max-w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]" onCanPlay={(event) => { void event.currentTarget.play().catch(() => undefined); }} />
+              <div className="flex min-w-0 items-center gap-3 px-2 py-4 sm:gap-4 sm:px-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
-                <div><p className="font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
+                <div className="min-w-0"><p className="break-words font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
               </div>
             </div>
           </div>

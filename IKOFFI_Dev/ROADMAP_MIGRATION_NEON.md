@@ -561,3 +561,17 @@ Branche : `main`
 - Les tests automatisés, le lint, le contrôle TypeScript et le build doivent encore être exécutés sur le commit final.
 - La recette de connexion réelle et la vérification du parcours complet dans un navigateur restent à effectuer après publication. Les opérations privées conservent l'exigence d'une session Neon Auth valide ; aucun accès privé n'est ouvert pour masquer un défaut de connexion.
 - Le déploiement Vercel reste conditionné à la levée de la limite de plateforme constatée précédemment.
+
+
+## Correctif responsive global — 18 décembre 2026
+
+### Constat et corrections
+- La section héro de l’accueil utilisait une rangée de 20 indicateurs de diaporama sans retour à la ligne : sa largeur cumulée pouvait dépasser la largeur utile d’un petit écran.
+- La grille du héro n’imposait pas explicitement une colonne unique sur mobile ni `min-width: 0` aux éléments de grille/flex ; le panneau vidéo et certains textes pouvaient conserver une largeur intrinsèque trop grande.
+- Le héro impose désormais une grille mobile à une colonne, des largeurs fluides, des colonnes de grille bornées, des blocs de texte cassables et des indicateurs qui peuvent revenir à la ligne. La vidéo et son panneau sont limités à la largeur disponible.
+- Des garde-fous CSS globaux ont été ajoutés pour les éléments de grille/flex, les conteneurs, les médias, les contrôles et les textes. Ils s’appliquent à toutes les pages de l’application, et pas uniquement à l’accueil.
+
+### Vérification et limites
+- Contrôle du code source : les causes structurelles ci-dessus ont été identifiées et corrigées dans `src/pages/Index.tsx` et `src/index.css`.
+- La vérification visuelle multi-largeurs (320, 360, 375, 390, 414, 768, 1024 et 1440 px), les tests et le build restent à exécuter avant de déclarer l’absence totale de débordement.
+- Blocage de publication constaté avant ce correctif : le dernier déploiement Vercel de production est en erreur car le plan Hobby limite le déploiement à 12 fonctions Serverless. Le correctif ne sera pas visible sur le site tant qu’un déploiement autorisé n’aura pas abouti.
