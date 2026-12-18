@@ -8,7 +8,7 @@ import { AuthAwareLayout } from "@/components/app/AppLayout";
 import { PageTitre } from "@/components/site/SiteLayout";
 import { useAuth } from "@/lib/auth";
 import { ouvrirAccesMembre } from "@/lib/member-access";
-import { FORMULES, formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@/lib/mutuelle";
+import { formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
 import { neon, neonRpc } from "@/integrations/neon/client";
 import { televerserDocumentPublic } from "@/lib/storage";
@@ -218,7 +218,7 @@ export default function Adhesion() {
   const [message, setMessage] = useState("");
   const [prepare, setPrepare] = useState(false);
   const [reference, setReference] = useState("");
-  const [resumePaiement, setResumePaiement] = useState<{ adhesion: number; carences: number; total: number; effectif: number } | null>(null);
+  const [resumePaiement, setResumePaiement] = useState<{ adhesion: number; sousTuteurs: number } | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [adhesionId, setAdhesionId] = useState<string>(() => crypto.randomUUID());
   const [brouillonCharge, setBrouillonCharge] = useState(false);
@@ -249,13 +249,9 @@ export default function Adhesion() {
   const formule = formulePourEffectif(effectifTotal);
   const tarifs = tarifsPourEffectif(effectifTotal);
   const adhesion = tarifs.montant;
-  const carences = tarifs.carences;
-  const mensuel = tarifs.mensuel;
-  const total = adhesion + carences;
   const resume = useMemo(() => ({
-    formule: FORMULES[formule].label,
     personnes: personnes.map((p) => p.nomComplet).filter(Boolean),
-  }), [formule, personnes]);
+  }), [personnes]);
   useEffect(() => {
     let actif = true;
     void chargerBrouillonAdhesion<Tuteur, PersonneCouverte, AyantDroit>()
@@ -450,7 +446,7 @@ export default function Adhesion() {
       const numero = result.numero ?? "";
       if (!numero) throw new Error("La demande a été enregistrée sans référence exploitable. Contactez le Bureau Exécutif.");
       setReference(numero);
-      setResumePaiement({ adhesion, carences, total, effectif: effectifTotal });
+      setResumePaiement({ adhesion, sousTuteurs: personnes.length });
       setProgression({ phase: "Demande enregistrée", fait: documents.length, total: documents.length });
       try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
 
@@ -495,7 +491,7 @@ export default function Adhesion() {
           ))}
         </div>
 
-        <div id="adhesion-workflow" className="grid scroll-mt-24 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div id="adhesion-workflow" className="scroll-mt-24">
           <form onSubmit={preparerDossier} className="space-y-5">
             {!prepare && <>
             {etape === 1 && <>
@@ -595,7 +591,8 @@ export default function Adhesion() {
                 <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece}</p>
                 <div className="border-t pt-3"><b>Sous-tuteurs :</b>{resume.personnes.length ? resume.personnes.map((nom) => <p key={nom}>{nom}</p>) : <p>À compléter</p>}</div>
                 <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.filiation} · {ayantDroit.adresse}</p><p>{ayantDroit.whatsapp} · {ayantDroit.secondaire || "—"}</p></div>
-                <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div><div><b>Formule :</b> {resume.formule}</div>
+                <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div>
+                <div className="border-t pt-3 space-y-2"><p className="font-semibold">Droit d’adhésion</p><p>Vous + {personnes.length} sous-tuteur{personnes.length > 1 ? "s" : ""} = <strong>{formatFCFA(adhesion)}</strong></p><p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p></div>
               </div>
             </Bloc>}
 
@@ -613,10 +610,8 @@ export default function Adhesion() {
               </div>
               <p className="mt-2">Référence : <strong>{reference}</strong>. Votre dossier est enregistré dans le registre de la mutuelle.</p>
               {resumePaiement && <div className="mt-4 grid gap-2 rounded-lg bg-white/80 p-3 sm:grid-cols-2">
-                <p>Droit d’adhésion : <strong>{formatFCFA(resumePaiement.adhesion)}</strong></p>
-                <p>Droits de carence : <strong>{formatFCFA(resumePaiement.carences)}</strong></p>
-                <p>Effectif : <strong>{resumePaiement.effectif} personne(s)</strong></p>
-                <p className="text-base">Total à régler : <strong>{formatFCFA(resumePaiement.total)}</strong></p>
+                <p className="text-base">Droit d’adhésion : <strong>Vous + {resumePaiement.sousTuteurs} sous-tuteur{resumePaiement.sousTuteurs > 1 ? "s" : ""} = {formatFCFA(resumePaiement.adhesion)}</strong></p>
+                <p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
               </div>}
               <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
               {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon espace membre</Button>}
@@ -629,14 +624,7 @@ export default function Adhesion() {
             </div>}
           </form>
 
-          <aside className="order-first h-fit space-y-2 rounded-xl border bg-card p-3 shadow-sm lg:order-last lg:sticky lg:top-24">
-            <h2 className="font-bold text-sm">Résumé des droits</h2><p className="text-xs text-muted-foreground">{effectifTotal} personne(s), tuteur compris</p>
-            <div><p className="text-xs text-muted-foreground">Droit d'adhésion</p><p className="text-base font-extrabold">{formatFCFA(adhesion)}</p></div>
-            <div><p className="text-xs text-muted-foreground">Droits de carence sur 8 mois</p><p className="text-base font-extrabold">{formatFCFA(carences)}</p></div>
-            <div><p className="text-xs text-muted-foreground">Échéance de carence</p><p className="text-base font-extrabold">{formatFCFA(mensuel)} / 30 jours</p></div>
-            <div className="border-t pt-3"><p className="text-xs text-muted-foreground">Total des droits sur le cycle</p><p className="text-xl font-extrabold">{formatFCFA(total)}</p></div>
-            <p className="text-xs leading-relaxed text-muted-foreground">Les droits d'adhésion et de carence ne sont pas remboursables. Le paiement et l'ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
-          </aside>
+
         </div>
       </div>
     </AuthAwareLayout>
