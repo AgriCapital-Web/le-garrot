@@ -7,7 +7,7 @@ type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: bo
 const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false, clearUser: () => undefined, syncSession: async () => undefined });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [s, setS] = useState<Omit<Ctx, "clearUser">>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
+  const [s, setS] = useState<Omit<Ctx, "clearUser" | "syncSession">>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
   const authRevision = useRef(0);
   const hydrateRef = useRef<(user: User | null, revision: number) => Promise<void>>(async () => undefined);
   const clearUser = () => {
