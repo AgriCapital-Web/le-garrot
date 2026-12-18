@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppEntryLayout } from "@/components/app/AppLayout";
-import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
+import { neon, backendConfigured } from "@/integrations/neon/client";
 import { resetAuth } from "@/integrations/neon/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
@@ -65,7 +65,8 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         } else {
           const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
-          const state = await neonRpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
+          const rpc = neon as unknown as { rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }> };
+          const state = await rpc.rpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
           if (state.error || !state.data?.allowed) {
             await neon.auth.signOut();
             const reason = state.data?.reason;
@@ -144,7 +145,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
                 {bureau ? <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <button type="button" className="font-semibold text-[#10275a] underline underline-offset-4" onClick={() => { setMode(mode === "in" ? "reset" : "in"); setMsg(""); }}>{mode === "in" ? "Mot de passe oublié ?" : "Retour à la connexion"}</button>
                   <Link to="/" className="text-slate-500 underline underline-offset-4">Retour à l’accueil</Link>
-                </div> : <div className="text-center text-xs"><Link to="/join" className="font-semibold text-[#10275a] underline underline-offset-4">Adhérer</Link></div>}
+                </div> : <div className="text-center text-xs text-slate-600">Pas encore membre ? <Link to="/join" className="font-bold text-[#10275a] underline underline-offset-4 hover:text-orange-600">Adhérer</Link></div>}
               </form>
             </div>
           </div>

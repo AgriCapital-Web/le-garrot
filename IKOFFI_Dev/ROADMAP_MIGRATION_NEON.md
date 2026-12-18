@@ -586,3 +586,12 @@ Branche : `main`
 - Bureau Exécutif : la page Avis devient « Avis & contacts », affiche les coordonnées avec les réponses et propose l’export CSV des contacts.
 - Migration `0030_avis_contacts_device_dedupe` : ajout des colonnes de contact, de l’empreinte appareil, de la contrainte anti-doublon, du RPC de vérification et du RPC d’enregistrement sécurisé. Le libellé relationnel des membres existants et des nouveaux dossiers passe de « Personne couverte » à « Sous-tuteur ».
 - La migration doit être testée sur une branche Neon temporaire avant application à la branche de production. Les tests de bout en bout et le déploiement restent à confirmer après construction.
+
+
+## Correctif de connexion membre et Bureau — 18 décembre 2026
+
+- Diagnostic : les parcours membre et Bureau appelaient un helper `neonRpc` qui demandait un jeton via un client Neon Auth distinct (`neonManagedAuth.token()`). Ce mécanisme échouait dans le contexte de session navigateur et affichait « Session sécurisée indisponible », alors que le reste de l’application utilisait déjà les appels RPC du client Neon principal.
+- Correctif : `lier_compte_adhesion` et `verifier_connexion_bureau` utilisent désormais le même client Neon que les lectures protégées et le chargement des permissions (`neon.rpc`). Les contrôles de rôle et les RPC côté base restent actifs ; aucune authentification n’est contournée.
+- Interface : le formulaire de connexion membre affiche désormais « Pas encore membre ? Adhérer ».
+- Vérifications à exécuter après publication : compilation TypeScript, tests automatisés, build Vercel, réponse des pages de connexion, rejet contrôlé d’identifiants invalides et test réel des deux parcours avec les titulaires de comptes.
+- Limite de recette : aucun mot de passe réel ni numéro de téléphone personnel d’un membre ne doit être transmis dans la conversation ou utilisé sans autorisation.
