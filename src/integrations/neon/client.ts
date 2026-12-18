@@ -22,9 +22,9 @@ export const neon = createClient<Database>({
 });
 
 /**
- * Neon Managed Better Auth uses an HTTP-only browser session. The JWT for the
- * Data API is exposed as data.session.token by getSession(); it is not the
- * Better Auth session cookie and must never be read through token().
+ * The Supabase-compatible Neon client exposes its Data API JWT as
+ * data.session.access_token. Keep extraction on this same client so the
+ * session and its JWT follow one adapter contract.
  */
 export async function neonRpc<T = unknown>(
   name: string,
