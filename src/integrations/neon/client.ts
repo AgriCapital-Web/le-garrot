@@ -54,7 +54,7 @@ export async function neonRpc<T = unknown>(
       return { data: null, error: new Error("Aucun JWT Data API valide n’est disponible. Reconnectez-vous.") };
     }
 
-    const response = await fetch(dataApiUrl.replace(/\\/$/, "") + "/rpc/" + encodeURIComponent(name), {
+    const response = await fetch(dataApiUrl.replace(/\/$/, "") + "/rpc/" + encodeURIComponent(name), {
       method: "POST",
       headers: {
         Authorization: "Bearer " + token,
