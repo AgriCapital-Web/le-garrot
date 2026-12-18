@@ -3,15 +3,24 @@ import { Navigate, useLocation } from "react-router-dom";
 import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
 
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
-type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean; clearUser: () => void };
-const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false, clearUser: () => undefined });
+type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean; clearUser: () => void; syncSession: () => Promise<void> };
+const C = createContext<Ctx>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false, clearUser: () => undefined, syncSession: async () => undefined });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Omit<Ctx, "clearUser">>({ user: null, roles: [], permissions: [], pret: false, forcePasswordChange: false });
   const authRevision = useRef(0);
+  const hydrateRef = useRef<(user: User | null, revision: number) => Promise<void>>(async () => undefined);
   const clearUser = () => {
     authRevision.current += 1;
     setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
+  };
+  const syncSession = async () => {
+    const { data, error } = await neon.auth.getSession();
+    if (error) throw error;
+    const revision = ++authRevision.current;
+    const nextUser = (data.session?.user as User | undefined) ?? null;
+    setS((previous) => ({ ...previous, user: nextUser, pret: false }));
+    await hydrateRef.current(nextUser, revision);
   };
   useEffect(() => {
     let active = true;
@@ -45,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     };
+    hydrateRef.current = maj;
     const { data } = neon.auth.onAuthStateChange((_event, session) => {
       const nextUser = (session?.user as User | undefined) ?? null;
       const revision = ++authRevision.current;
@@ -58,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (active && initialRevision === authRevision.current) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
-  return <C.Provider value={{ ...s, clearUser }}>{children}</C.Provider>;
+  return <C.Provider value={{ ...s, clearUser, syncSession }}>{children}</C.Provider>;
 }
 
 export const useAuth = () => {
