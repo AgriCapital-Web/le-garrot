@@ -14,11 +14,15 @@ export const neonAuthUrl = typeof window !== "undefined"
 
 export const backendConfigured = Boolean(managedAuthUrl && dataApiUrl);
 
-export const neonManagedAuth = createAuthClient(neonAuthUrl ?? "https://invalid.neon.local/api/neon-auth");
+// Relative fallback: no placeholder hostname or public domain is embedded in the app.
+const authEndpoint = neonAuthUrl ?? "/api/neon-auth";
+const dataEndpoint = dataApiUrl ?? "/rest/v1";
+
+export const neonManagedAuth = createAuthClient(authEndpoint);
 
 export const neon = createClient<Database>({
-  auth: { url: neonAuthUrl ?? "https://invalid.neon.local/api/neon-auth", allowAnonymous: true },
-  dataApi: { url: dataApiUrl ?? "https://invalid.neon.local/rest/v1" },
+  auth: { url: authEndpoint, allowAnonymous: true },
+  dataApi: { url: dataEndpoint },
 });
 
 /**
