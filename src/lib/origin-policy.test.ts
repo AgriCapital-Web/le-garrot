@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-// @ts-ignore — the server policy is plain JavaScript and is tested through its runtime module.
+// @ts-expect-error — the server policy is plain JavaScript and is tested through its runtime module.
 import { isAllowedOrigin } from "../../server/origin-policy.js";
 
 describe("origin policy without fixed domain names", () => {
