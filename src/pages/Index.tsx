@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActualitesTeaser } from "@/components/site/ActualitesTeaser";
 import { QuestionnaireAvis } from "@/components/site/QuestionnaireAvis";
 import { ArrowRight, ArrowUpRight, HeartHandshake, ShieldCheck, Users, GraduationCap, Gift, PartyPopper, Sun, Clock3, FileCheck2, HandHeart } from "lucide-react";
@@ -44,7 +44,51 @@ const tempsForts = [
 
 export default function Index() {
   const [heroIndex, setHeroIndex] = useState(0);
-  useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const timer = window.setInterval(() => setHeroIndex((v) => (v + 1) % heroSlides.length), 3800); return () => window.clearInterval(timer); }, []);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setHeroIndex((v) => (v + 1) % heroSlides.length), 3800);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+
+    // Les navigateurs mobiles exigent un média explicitement muet pour l’autoplay.
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+
+    const startPlayback = () => {
+      if (document.visibilityState !== "visible") return;
+      const playback = video.play();
+      if (playback) void playback.catch(() => {
+        // Une nouvelle tentative est faite dès que le navigateur déclare le média lisible.
+      });
+    };
+    const resumeWhenVisible = () => {
+      if (document.visibilityState === "visible") startPlayback();
+    };
+
+    video.addEventListener("loadeddata", startPlayback);
+    video.addEventListener("canplay", startPlayback);
+    video.addEventListener("canplaythrough", startPlayback);
+    document.addEventListener("visibilitychange", resumeWhenVisible);
+    window.addEventListener("pageshow", startPlayback);
+    startPlayback();
+
+    return () => {
+      video.removeEventListener("loadeddata", startPlayback);
+      video.removeEventListener("canplay", startPlayback);
+      video.removeEventListener("canplaythrough", startPlayback);
+      document.removeEventListener("visibilitychange", resumeWhenVisible);
+      window.removeEventListener("pageshow", startPlayback);
+    };
+  }, []);
+
   return (
     <SiteLayout>
       <section className="garrot-hero relative isolate overflow-hidden text-white">
@@ -78,7 +122,19 @@ export default function Index() {
           </div>
           <div className="block w-full min-w-0">
             <div className="ml-auto w-full min-w-0 max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
-              <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="metadata" poster="/logo-le-garrot.png" aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT" className="block h-[220px] w-full max-w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]" onCanPlay={(event) => { void event.currentTarget.play().catch(() => undefined); }} />
+              <video
+                ref={heroVideoRef}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                poster="/logo-le-garrot.png"
+                aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT"
+                className="block h-[220px] w-full max-w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]"
+              >
+                <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
+              </video>
               <div className="flex min-w-0 items-center gap-3 px-2 py-4 sm:gap-4 sm:px-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
                 <div className="min-w-0"><p className="break-words font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
