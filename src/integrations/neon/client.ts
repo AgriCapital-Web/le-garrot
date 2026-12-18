@@ -4,8 +4,8 @@ import type { Database } from "./types";
 const managedAuthUrl = import.meta.env.VITE_NEON_AUTH_URL as string | undefined;
 const dataApiUrl = import.meta.env.VITE_NEON_DATA_API_URL as string | undefined;
 
-// Authentification servie par le proxy de même origine : aucun domaine public
-// fixe n'est nécessaire. Les cookies Neon Auth restent gérés par le SDK.
+// Neon Auth passe par le proxy de même origine pour conserver les cookies
+// de session sur le domaine public de LE GARROT.
 export const neonAuthUrl = typeof window !== "undefined"
   ? new URL("/api/neon-auth", window.location.origin).toString()
   : undefined;
@@ -14,17 +14,32 @@ export const backendConfigured = Boolean(managedAuthUrl && dataApiUrl);
 
 const authEndpoint = neonAuthUrl ?? "/api/neon-auth";
 
+// Le Data API attend un JWT signé par Neon Auth, pas le cookie Better Auth
+// ni l'identifiant opaque de session. On fournit explicitement le JWT émis
+// par l'endpoint /token de Neon Auth à chaque requête PostgREST.
+let fournirJetonDataApi: () => Promise<string | null> = async () => null;
+
 export const neon = createClient<Database>({
   auth: { url: authEndpoint, allowAnonymous: true },
-  dataApi: { url: dataApiUrl ?? "/rest/v1" },
+  dataApi: {
+    url: dataApiUrl ?? "/rest/v1",
+    getToken: async () => fournirJetonDataApi(),
+  },
 });
 
+fournirJetonDataApi = async () => {
+  const token = await neon.auth.getJWTToken();
+  if (!token) return null;
+  // Évite d'envoyer silencieusement une valeur de session non-JWT au Data API.
+  if (token.split(".").length !== 3) {
+    throw new Error("Neon Auth n’a pas fourni un JWT valide pour le Data API.");
+  }
+  return token;
+};
+
 /**
- * Toutes les requêtes RPC passent par le client Neon officiel.
- * Il choisit et renouvelle lui-même le JWT de session ou le jeton anonyme.
- * Ne pas reconstruire Authorization manuellement : le format interne de
- * session peut évoluer et un jeton de session Better Auth n'est pas
- * nécessairement le JWT Data API attendu par PostgREST.
+ * Toutes les RPC passent par le client Neon officiel. Le callback getToken
+ * ci-dessus garantit que le Data API reçoit le JWT Neon Auth approprié.
  */
 export async function neonRpc<T = unknown>(
   name: string,
