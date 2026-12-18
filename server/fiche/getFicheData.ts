@@ -95,7 +95,7 @@ export async function getFicheData(sql: Sql, adhesionId: string): Promise<FicheD
           { key: "piece_type", label: "Pièce d’identité", weight: 1.4 },
           { key: "piece_numero", label: "N° de pièce", weight: 1.6 },
         ],
-        rows: covered.map((p: any) => ({
+        rows: covered.map((p) => ({
           nom: [p.prenoms, p.nom].filter(Boolean).join(" "),
           piece_type: p.type_piece,
           piece_numero: p.numero_piece,
