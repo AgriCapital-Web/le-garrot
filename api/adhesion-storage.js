@@ -59,7 +59,7 @@ async function handleUpload(req, res, body) {
   const pathname = "le-garrot/adhesions/" + adhesionId + "/" + randomUUID() + "-" + safeName;
   const validUntil = Date.now() + 10 * 60 * 1000;
   const delegation = await issueSignedToken({ pathname, operations: ["put"], validUntil, allowedContentTypes: [contentType], maximumSizeInBytes: maxBytes });
-  const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", validUntil });
+  const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", access: "private", validUntil });
   const canonicalUrl = new URL(presignedUrl);
   if (canonicalUrl.protocol !== "https:" || !canonicalUrl.hostname.endsWith(".private.blob.vercel-storage.com")) {
     throw new Error("URL_STOCKAGE_INVALIDE");
