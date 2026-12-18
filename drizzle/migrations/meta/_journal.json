@@ -20,6 +20,7 @@
     {"idx":15,"version":"7","when":1797606631835,"tag":"0034_lock_member_business_writes","breakpoints":true},
     {"idx":16,"version":"7","when":1797606687597,"tag":"0035_restrict_rpc_and_trigger_execution","breakpoints":true},
     {"idx":17,"version":"7","when":1797606805142,"tag":"0036_lock_newsletter_insert","breakpoints":true},
-    {"idx":18,"version":"7","when":1797606829399,"tag":"0037_restrict_permission_probing","breakpoints":true}
+    {"idx":18,"version":"7","when":1797606829399,"tag":"0037_restrict_permission_probing","breakpoints":true},
+    {"idx":19,"version":"7","when":1797606888798,"tag":"0038_limit_communication_updates","breakpoints":true}
   ]
 }
