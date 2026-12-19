@@ -104,6 +104,12 @@ DROP POLICY IF EXISTS "Lire ses rôles" ON public.user_roles;
 CREATE POLICY "Lire ses rôles" ON public.user_roles FOR SELECT TO authenticated
 USING (user_id=auth.uid() OR public.has_permission(auth.uid(),'users.view'));
 
+ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.user_profiles TO authenticated;
+DROP POLICY IF EXISTS user_profiles_self_read ON public.user_profiles;
+CREATE POLICY user_profiles_self_read ON public.user_profiles FOR SELECT TO authenticated
+USING (user_id=auth.uid() OR public.has_permission(auth.uid(),'users.view'));
+
 -- Les fonctions métier sensibles contrôlent désormais le droit correspondant,
 -- même lorsqu'elles sont appelées directement hors de l'interface.
 DO $rbac$
