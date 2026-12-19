@@ -61,12 +61,15 @@ export default async function handler(req, res) {
         "window_started_at=CASE WHEN limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE limits.window_started_at END, " +
         "updated_at=now() RETURNING attempt_count" +
       "), matched_member AS (" +
-        "SELECT id,numero,user_id FROM public.adhesions WHERE upper(numero)=$4 AND archive_at IS NULL " +
-        "AND statut <> 'archivee' AND (" +
-          "regexp_replace(coalesce(telephone,''),'[^0-9]','','g')=$5 OR " +
-          "regexp_replace(coalesce(whatsapp,''),'[^0-9]','','g')=$5 OR " +
-          "regexp_replace(coalesce(telephone_secondaire,''),'[^0-9]','','g')=$5" +
-        ") LIMIT 1" +
+        "SELECT a.id,a.numero,a.user_id FROM public.adhesions a WHERE upper(a.numero)=$4 AND a.archive_at IS NULL " +
+        "AND a.statut <> 'archivee' AND (" +
+          "regexp_replace(coalesce(a.telephone,''),'[^0-9]','','g')=$5 OR " +
+          "regexp_replace(coalesce(a.whatsapp,''),'[^0-9]','','g')=$5 OR " +
+          "regexp_replace(coalesce(a.telephone_secondaire,''),'[^0-9]','','g')=$5" +
+        ") AND (a.user_id IS NULL OR NOT EXISTS (" +
+          "SELECT 1 FROM public.user_roles ur WHERE ur.user_id=a.user_id " +
+          "AND ur.role::text IN ('admin','bureau','super_admin')" +
+        ")) LIMIT 1" +
       ") " +
       "SELECT matched_member.id,matched_member.numero,matched_member.user_id, " +
       "(ip_limit.attempt_count<=25 AND pair_limit.attempt_count<=5 AND reference_limit.attempt_count<=12) AS allowed " +
