@@ -99,6 +99,30 @@ async function handleMemberPhoto(req, res, body) {
   res.setHeader("Content-Length", String(bytes.length)); res.setHeader("Cache-Control", "private, no-store, max-age=0"); res.setHeader("X-Content-Type-Options","nosniff");
   return res.status(200).send(bytes);
 }
+
+async function handleDeathPhoto(req, res, body) {
+  const dossierId = String(body.dossierId || ""), authorization = String(req.headers.authorization || "");
+  if (!/^[0-9a-f-]{36}$/i.test(dossierId) || !authorization) return res.status(400).json({ error: "Annonce introuvable." });
+  const dataUrl = process.env.NEON_DATA_API_URL;
+  if (!dataUrl) return res.status(503).json({ error: "Service de vérification indisponible." });
+  const checked = await fetch(dataUrl.replace(/\\/$/, "") + "/rpc/photo_deces_publique", {
+    method: "POST",
+    headers: { Authorization: authorization, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ _dossier_id: dossierId }),
+  });
+  if (!checked.ok) return res.status(404).json({ error: "Photo de l’annonce indisponible." });
+  const key = String(await checked.json().catch(() => "") || "");
+  if (!key.startsWith("private:")) return res.status(404).json({ error: "Photo de l’annonce indisponible." });
+  const { token } = storeConfig(), url = privateUrl(key);
+  const downloaded = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+  if (!downloaded.ok) return res.status(404).json({ error: "Photo de l’annonce indisponible." });
+  const bytes = Buffer.from(await downloaded.arrayBuffer());
+  res.setHeader("Content-Type", downloaded.headers.get("content-type") || "image/jpeg");
+  res.setHeader("Content-Length", String(bytes.length));
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  return res.status(200).send(bytes);
+}
 export default async function handler(req, res) {
   res.setHeader("Cache-Control","no-store, max-age=0");
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
@@ -109,6 +133,7 @@ export default async function handler(req, res) {
     if (action === "upload") return await handleUpload(req,res,body);
     if (action === "download") return await handleDownload(req,res,body);
     if (action === "member-photo") return await handleMemberPhoto(req,res,body);
+    if (action === "death-photo") return await handleDeathPhoto(req,res,body);
     return res.status(404).json({ error: "Opération de stockage inconnue." });
   } catch (error) {
     if (error instanceof Error && error.message === "FILE_TOO_LARGE") return res.status(413).json({ error: "Le fichier dépasse la limite de 10 Mo." });
