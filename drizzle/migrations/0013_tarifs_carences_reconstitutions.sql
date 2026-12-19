@@ -274,7 +274,7 @@ CREATE TRIGGER creer_reconstitutions_apres_deces AFTER UPDATE OF etape ON public
 
 DROP POLICY IF EXISTS "voir reconstitutions" ON public.reconstitutions;
 
-CREATE POLICY "voir reconstitutions" ON public.reconstitutions FOR SELECT USING (est_bureau() OR EXISTS (SELECT 1 FROM public.adhesions a WHERE a.id=reconstitutions.adhesion_id AND a.user_id=auth.uid()) OR (reconstitutions.adhesion_id IS NULL AND EXISTS (SELECT 1 FROM public.adhesions a JOIN public.dossiers d ON d.id=reconstitutions.dossier_id WHERE a.user_id=auth.uid() AND a.statut='active' AND reconstitutions.created_at>a.created_at AND d.adhesion_id<>a.id));
+CREATE POLICY "voir reconstitutions" ON public.reconstitutions FOR SELECT USING (est_bureau() OR EXISTS (SELECT 1 FROM public.adhesions a WHERE a.id=reconstitutions.adhesion_id AND a.user_id=auth.uid()) OR (reconstitutions.adhesion_id IS NULL AND EXISTS (SELECT 1 FROM public.adhesions a JOIN public.dossiers d ON d.id=reconstitutions.dossier_id WHERE a.user_id=auth.uid() AND a.statut='active' AND reconstitutions.created_at>a.created_at AND d.adhesion_id<>a.id)));
 
 CREATE UNIQUE INDEX IF NOT EXISTS notifications_cle_automatique_uidx ON public.notifications((metadata->>'cle_automatique')) WHERE metadata ? 'cle_automatique';
 
