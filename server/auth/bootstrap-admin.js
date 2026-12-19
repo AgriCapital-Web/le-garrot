@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   }
 
   const email = String(process.env.GARROT_ADMIN_BOOTSTRAP_EMAIL || "").trim().toLowerCase();
-  const password = String(process.env.GARROT_ADMIN_BOOTSTRAP_PASSWORD || "");
+  const password = String(process.env.GARROT_BOOTSTRAP_ADMIN_PASSWORD || "");
   const authBase = String(process.env.VITE_NEON_AUTH_URL || "").replace(/\/+$/, "");
   const databaseUrl = String(process.env.DATABASE_URL || "");
   const username = "garrotadmin";
