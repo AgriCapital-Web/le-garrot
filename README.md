@@ -69,13 +69,13 @@ LE GARROT 2.0 réunit la vitrine publique de la mutuelle, les démarches d’adh
 - Base de données : PostgreSQL sur Neon.
 - Authentification : Neon Auth et mécanismes d’accès applicatifs.
 - API de données : Neon Data API.
-- Stockage privé : Neon Object Storage.
-- Fonctions serveur : Neon Function `garrotapi`.
+- Stockage privé des documents et médias : Vercel Blob, avec contrôle d’accès côté API serveur.
+- Fonctions serveur : API routes Vercel (`api/`), connectées à Neon PostgreSQL et Neon Data API.
 - Hébergement : Vercel.
 - Paiement : Kkiapay.
 - Notifications : Senndo (SMS et WhatsApp).
 
-Le projet utilise Neon pour ses données et son authentification. Il ne dépend pas d’un projet ni d’une base Supabase ; certaines dépendances transitives peuvent conserver un préfixe historique sans connexion à un service Supabase.
+Le projet utilise la branche Neon `production` pour PostgreSQL, Neon Auth et Neon Data API. `DATABASE_URL` et `GARROT_MEMBER_AUTH_SECRET` sont des variables serveur Vercel ; les URL Neon publiques sont utilisées par le client. Les documents privés sont stockés dans Vercel Blob. Le projet ne dépend pas d’un projet ni d’une base Supabase ; certaines dépendances transitives peuvent conserver un préfixe historique sans connexion à un service Supabase.
 
 ## Organisation du dépôt
 
