@@ -20,9 +20,15 @@ async function readJson(req) {
   const buffer = await readBody(req);
   try { return JSON.parse(buffer.toString("utf8") || "{}"); } catch { throw new Error("JSON_INVALIDE"); }
 }
+function isVercelBlobUrl(url) {
+  // Vercel may issue either the zone apex or a store-specific subdomain.
+  // Validate the URL returned by the trusted SDK without assuming a store prefix.
+  return url.protocol === "https:" &&
+    (url.hostname === "blob.vercel-storage.com" || url.hostname.endsWith(".blob.vercel-storage.com"));
+}
 function privateUrl(value, adhesionId) {
   const url = new URL(String(value || "").replace(/^private:/, ""));
-  if (url.protocol !== "https:" || !(url.hostname.endsWith(".blob.vercel-storage.com"))) throw new Error("DOCUMENT_PRIVE_INVALIDE");
+  if (!isVercelBlobUrl(url)) throw new Error("DOCUMENT_PRIVE_INVALIDE");
   if (adhesionId && !url.pathname.startsWith("/le-garrot/adhesions/" + adhesionId + "/")) throw new Error("DOCUMENT_HORS_DOSSIER");
   return url;
 }
@@ -61,7 +67,9 @@ async function handleUpload(req, res, body) {
   const delegation = await issueSignedToken({ pathname, operations: ["put"], validUntil, allowedContentTypes: [contentType], maximumSizeInBytes: maxBytes });
   const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", access: "private", validUntil });
   const canonicalUrl = new URL(presignedUrl);
-  if (canonicalUrl.protocol !== "https:" || !(canonicalUrl.hostname.endsWith(".blob.vercel-storage.com"))) {
+  if (!isVercelBlobUrl(canonicalUrl)) {
+    // Log only the host and protocol; never log signed URLs or their query tokens.
+    console.error("[LE GARROT] Blob SDK returned an unsupported upload URL host:", canonicalUrl.hostname, canonicalUrl.protocol);
     throw new Error("URL_STOCKAGE_INVALIDE");
   }
   // Store the stable object URL, not the presigned upload URL with its query
