@@ -1,5 +1,5 @@
 import { neon } from "@/integrations/neon/client";
-async function envoyerDocument(adhesionId: string, file: File, token?: string) {
+// Uploads are streamed through the same-origin API; the browser never dereferences a presigned URL.\nasync function envoyerDocument(adhesionId: string, file: File, token?: string) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Le fichier doit peser entre 1 octet et 10 Mo.");
   const extension = file.name.toLowerCase().split(".").pop();
   const contentType = file.type === "image/jpg" ? "image/jpeg" : file.type || ({
