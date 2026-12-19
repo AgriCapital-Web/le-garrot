@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, Plus, RefreshCw, Save, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ const MODULES: Record<string,string> = {
 
 export default function GestionRoles() {
   const { roles: authRoles, user } = useAuth();
+  const navigate = useNavigate();
   const isSuperAdmin = authRoles.includes("super_admin");
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
@@ -119,13 +120,13 @@ export default function GestionRoles() {
   };
 
   const deleteAccount = async (account: Account) => {
-    if (!window.confirm("Supprimer définitivement le compte d’équipe de " + (account.username || account.email) + " ? Cette action révoque immédiatement ses accès.")) return;
+    if (!window.confirm("Révoquer les accès du compte de " + (account.username || account.email) + " ? Son identité Neon Auth sera conservée pour préserver l’historique, mais ses rôles seront retirés.")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("supprimer_compte_bureau", { _user_id: account.user_id });
       if (e) throw e;
       await load();
-      setNotice("Compte du Bureau Exécutif supprimé et accès révoqués.");
+      setNotice("Accès du compte révoqués. L’identité d’authentification est conservée pour préserver l’historique.");
     } catch (e) { setError(e instanceof Error ? e.message : "Suppression impossible."); }
     finally { setBusy(false); }
   };
@@ -136,18 +137,19 @@ export default function GestionRoles() {
     try {
       const result = await creerCompteBureau(newUsername.trim(), newEmail.trim(), newRole);
       await load(); setNewUsername(""); setNewEmail(""); setNewRole("");
-      setNotice("Compte créé immédiatement. Identifiant : " + newUsername.trim() + " · Mot de passe initial : Legarrot. L’utilisateur devra le modifier à sa première connexion.");
+      setNotice("Compte créé. Identifiant : " + newUsername.trim() + " · Mot de passe temporaire : " + (result.temporaryPassword || "à transmettre séparément") + ". " + (result.emailSent ? "Un e-mail d’accès a été envoyé." : "Transmettez le mot de passe par un canal sûr.") + " L’utilisateur devra le remplacer à sa première connexion.");
     } catch (e) { setError(e instanceof Error ? e.message : "Création du compte impossible."); }
     finally { setBusy(false); }
   };
 
   const reactivate = async (account: Account) => {
-    if (!window.confirm("Réactiver le mot de passe temporaire de " + (account.username || account.email) + " ? Le mot de passe actuel sera révoqué et le compte devra être réactivé dans les 10 minutes.")) return;
+    if (!window.confirm("Envoyer un code de réinitialisation à l’adresse associée au compte de " + (account.username || account.email) + " ?")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const result = await reactiverMotDePasseBureau(account.user_id);
       await load();
-      setNotice(result.emailSent ? "Mot de passe temporaire réactivé. Le nouvel accès a été envoyé par e-mail." : "Mot de passe réactivé, mais l’e-mail n’a pas été envoyé. Lien individuel à transmettre : " + (result.activationUrl || "configuration d’envoi à terminer") + " · Mot de passe temporaire : Legarrot.");
+      if (!result.email) throw new Error("Adresse e-mail du compte introuvable.");
+      navigate("/reset?email=" + encodeURIComponent(result.email) + "&source=bureau", { replace: true });
     } catch (e) { setError(e instanceof Error ? e.message : "Réactivation impossible."); }
     finally { setBusy(false); }
   };
@@ -200,7 +202,7 @@ export default function GestionRoles() {
           <select value={assignRole} onChange={e=>setAssignRole(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="">Choisir un rôle</option>{roles.filter(r=>r.role_key!=="super_admin").map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
           <Button onClick={()=>void assign()} disabled={busy||!assignUser||!assignRole}><Check className="mr-2 h-4 w-4"/>Attribuer</Button>
         </div>
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Rôles</th><th className="py-2 text-right">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.user_id} className="border-b last:border-0"><td className="py-3 pr-3"><b>{a.username||"Sans nom d’utilisateur"}</b><span className="block text-xs text-slate-500">{a.email}</span><span className={"mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold "+(a.is_active?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-700")}>{a.is_active?"Actif":"Activation requise"}</span>{!a.is_active&&a.temporary_password_expires_at&&<span className="mt-1 block text-[10px] text-slate-400">Échéance : {new Date(a.temporary_password_expires_at).toLocaleString("fr-FR")}</span>}</td><td className="py-3 pr-3"><div className="flex flex-wrap gap-1">{roles.filter(r=>a.roles.includes(r.role_key)).map(r=><span key={r.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{r.name}</span>)}{a.roles.length===0&&<span className="text-xs text-slate-400">Aucun rôle métier</span>}</div></td><td className="py-3 text-right"><div className="flex justify-end gap-1">{roles.filter(r=>a.roles.includes(r.role_key)&&r.role_key!=="super_admin").map(r=><Button key={r.id} size="sm" variant="ghost" className="h-8 text-xs text-red-600" onClick={()=>void remove(a.user_id,r.id)} disabled={busy}>Retirer {r.name}</Button>)}{a.user_id !== user?.id && a.roles.length>0 && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={()=>void reactivate(a)} disabled={busy}><RefreshCw className="mr-1 h-3.5 w-3.5"/>Réactiver le mot de passe par défaut</Button>}{a.user_id !== user?.id && !a.roles.includes("super_admin") && <Button size="sm" variant="ghost" className="h-8 text-xs text-red-700" onClick={()=>void deleteAccount(a)} disabled={busy}><Trash2 className="mr-1 h-3.5 w-3.5"/>Supprimer le compte</Button>}</div></td></tr>)}</tbody></table></div>
+        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Rôles</th><th className="py-2 text-right">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.user_id} className="border-b last:border-0"><td className="py-3 pr-3"><b>{a.username||"Sans nom d’utilisateur"}</b><span className="block text-xs text-slate-500">{a.email}</span><span className={"mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold "+(a.is_active?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-700")}>{a.is_active?"Actif":"Activation requise"}</span>{!a.is_active&&a.temporary_password_expires_at&&<span className="mt-1 block text-[10px] text-slate-400">Échéance : {new Date(a.temporary_password_expires_at).toLocaleString("fr-FR")}</span>}</td><td className="py-3 pr-3"><div className="flex flex-wrap gap-1">{roles.filter(r=>a.roles.includes(r.role_key)).map(r=><span key={r.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{r.name}</span>)}{a.roles.length===0&&<span className="text-xs text-slate-400">Aucun rôle métier</span>}</div></td><td className="py-3 text-right"><div className="flex justify-end gap-1">{roles.filter(r=>a.roles.includes(r.role_key)&&r.role_key!=="super_admin").map(r=><Button key={r.id} size="sm" variant="ghost" className="h-8 text-xs text-red-600" onClick={()=>void remove(a.user_id,r.id)} disabled={busy}>Retirer {r.name}</Button>)}{a.user_id !== user?.id && a.roles.length>0 && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={()=>void reactivate(a)} disabled={busy}><RefreshCw className="mr-1 h-3.5 w-3.5"/>Réinitialiser le mot de passe</Button>}{a.user_id !== user?.id && !a.roles.includes("super_admin") && <Button size="sm" variant="ghost" className="h-8 text-xs text-red-700" onClick={()=>void deleteAccount(a)} disabled={busy}><Trash2 className="mr-1 h-3.5 w-3.5"/>Révoquer l’accès</Button>}</div></td></tr>)}</tbody></table></div>
       </section></div>}
     </div>
   </BureauAppLayout>;

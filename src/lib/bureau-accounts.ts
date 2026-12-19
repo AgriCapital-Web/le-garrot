@@ -1,6 +1,7 @@
 import { neon } from "@/integrations/neon/client";
+import { resetAuth } from "@/integrations/neon/reset-auth";
 
-type AccessResult = { ok?: boolean; username?: string; email?: string; temporaryPassword?: string; emailSent?: boolean; activationUrl?: string };
+type AccessResult = { ok?: boolean; username?: string; email?: string; temporaryPassword?: string; emailSent?: boolean };
 
 async function accessToken() {
   const { data } = await neon.auth.getSession();
@@ -26,6 +27,10 @@ export function creerCompteBureau(username: string, email: string, roleId: strin
   return post("/api/auth/create-bureau-user", { username, email, role_id: roleId });
 }
 
-export function reactiverMotDePasseBureau(userId: string) {
-  return post("/api/auth/reactivate-bureau-user", { user_id: userId });
+export async function reactiverMotDePasseBureau(userId: string) {
+  const result = await post("/api/auth/reactivate-bureau-user", { user_id: userId });
+  if (!result.email || !resetAuth) throw new Error("Service de réinitialisation Neon Auth indisponible.");
+  const { error } = await resetAuth.forgetPassword.emailOtp({ email: result.email });
+  if (error) throw error;
+  return { ...result, emailSent: true };
 }

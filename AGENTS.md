@@ -10,9 +10,10 @@
 ## Règles métier
 - Source des calculs : `src/lib/mutuelle.ts`, avec tests associés.
 - Le tuteur est compté dans l’effectif total tarifé et possède une fiche membre.
-- Adhésion : 10 000 FCFA pour 1 personne ; 15 000 FCFA pour 2 personnes ; à partir de 3 personnes, ajouter 5 000 FCFA par personne au-delà de 2.
-- Carences : 4 000 FCFA par personne sur huit mois (8 000 FCFA pour 2 personnes ; 12 000 FCFA pour 3, etc.).
-- Mensualités : 500 FCFA par personne et par mois.
+- Adhésion : 11 000 FCFA pour 2 personnes (tuteur compris), 16 000 FCFA pour 3, 21 000 FCFA pour 4 et 26 000 FCFA pour 5 ; ajouter 5 000 FCFA par personne supplémentaire. La règle est `6 000 + 5 000 × (effectif total − 1)`.
+- Carences : 2 000 FCFA par personne et par échéance de 30 jours, pendant huit échéances (16 000 FCFA par personne au total).
+- Mensualités : 2 000 FCFA par personne et par mois.
+- Formules calculées sur l’effectif total : 1–2 personnes `individuelle`, 3 `duo`, 4 `famille`, 5 et plus `famillePlus`.
 - Une personne ne peut être inscrite qu’une seule fois.
 - Décès pendant les carences : remplacement sans nouvelle adhésion ; le cycle du remplaçant repart à zéro.
 - Assistance décès à jour : 750 000 FCFA de 9 mois à 5 ans ; 850 000 FCFA de 6 à 9 ans ; 1 000 000 FCFA à partir de 10 ans.
@@ -39,7 +40,7 @@
 - Le bureau traite les adhésions, pièces, dossiers décès, prêts, reconstitutions et relances.
 - L’administrateur dispose des droits du bureau et gère les comptes, rôles et paramètres.
 - Les contrôles réels doivent être imposés côté serveur et par les politiques RLS ; masquer un bouton ne constitue pas une protection.
-- Les pièces d’identité et justificatifs doivent être conservés dans un stockage privé.
+- Les pièces d’identité et justificatifs doivent être conservés dans un stockage privé, avec accès serveur contrôlé.
 
 ## Notifications
 - Centre de notifications in-app et notifications push avec consentement.
@@ -58,14 +59,16 @@
 - Toutes les données métier proviennent de Neon.
 - Toute route protégée exige une session Neon Auth valide ; aucun contournement n’est autorisé lorsque le backend est indisponible.
 - Les formulaires doivent confirmer l’enregistrement uniquement après réponse positive du backend.
-- Les documents personnels sont conservés dans les buckets privés Neon Object Storage.
+- Les documents personnels sont conservés dans Vercel Blob privé ; les URL et métadonnées métier sont enregistrées dans Neon.
 - Aucun secret ou endpoint privé ne doit être intégré au dépôt. Les variables nécessaires sont documentées dans `.env.example`.
 
 ## Architecture de production
 - Authentification et données : Neon Auth + Neon Data API via le SDK officiel `@neon/neon-js`. Les appels navigateur vers Neon Auth passent obligatoirement par `/api/neon-auth`, relais same-origin qui valide l’origine HTTPS courante et refuse les requêtes cross-site ; ne jamais réintroduire un appel navigateur direct à l’URL Neon Auth ni une liste de domaines publics codée en dur.
-- Fonctions serveur : Neon Functions ; stockage : Neon Object Storage privé.
+- Fonctions serveur : Vercel Functions ; médias et pièces privées : Vercel Blob, avec contrôle d’accès côté serveur. Neon reste la source de vérité des données et métadonnées.
+- Neon Data API : le rôle natif `anonymous` hérite du rôle de compatibilité `anon` pour les politiques historiques ; ne pas accorder de droits publics aux tables sensibles.
+- Neon Auth : toute création, modification de mot de passe ou réinitialisation passe par l’API/SDK officiel. Ne jamais écrire directement dans `neon_auth.user` ou `neon_auth.account`.
 - Paiements : Kkiapay, validation côté serveur obligatoire.
-- Le répertoire `IKOFFI_Dev/archive/` contient des migrations historiques non exécutables ; la source de migration courante est `drizzle/migrations/`.
+- `drizzle/migrations/` contient la séquence de schéma principale ; `_journal.json` doit référencer chaque migration sans saut. `database/migrations/` contient les migrations complémentaires RBAC/Auth (0007–0018), à appliquer dans leur ordre de dépendance avant les migrations Drizzle qui les utilisent. `IKOFFI_Dev/archive/` reste historique et non exécutable.
 
 ## Méthode de travail
 - Branche de référence : `main`.

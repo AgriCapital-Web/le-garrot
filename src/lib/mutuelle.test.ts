@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite, tarifsPourEffectif, carenceMensuelle, CARENCE_PAR_PERSONNE } from "./mutuelle";
+import { FORMULES, montantAssistance, issueDeces, situationCarences, date2eAdhesion, plafondPret, cleIdentite, tarifsPourEffectif, formulePourEffectif, carenceMensuelle, CARENCE_PAR_PERSONNE } from "./mutuelle";
 
 const dateApres = (date: Date, jours: number) => new Date(date.getTime() + jours * 86400000);
 
@@ -12,6 +12,14 @@ describe("règles de la mutuelle", () => {
     expect(tarifsPourEffectif(3)).toMatchObject({ montant: 16000, carences: 48000, mensuel: 6000 });
     expect(tarifsPourEffectif(4)).toMatchObject({ montant: 21000, carences: 64000, mensuel: 8000 });
     expect(tarifsPourEffectif(5).montant).toBe(26000);
+  });
+  it("formule selon l’effectif total, avec famillePlus à partir de cinq personnes", () => {
+    expect(formulePourEffectif(2)).toBe("individuelle");
+    expect(formulePourEffectif(3)).toBe("duo");
+    expect(formulePourEffectif(4)).toBe("famille");
+    expect(formulePourEffectif(5)).toBe("famillePlus");
+    expect(formulePourEffectif(6)).toBe("famillePlus");
+    expect(tarifsPourEffectif(5)).toMatchObject({ montant: 26000, carences: 80000, mensuel: 10000 });
   });
   it("carence : 2 000 FCFA par personne et par échéance, pendant huit échéances", () => {
     expect(CARENCE_PAR_PERSONNE).toBe(2000);

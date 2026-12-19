@@ -1,3 +1,5 @@
+ALTER TABLE public.adhesions ADD COLUMN IF NOT EXISTS auth_reference text;
+
 -- Synchronisation stricte de l'identifiant public et technique.
 -- Le compteur transactionnel ne consomme un numéro que si la transaction aboutit.
 CREATE TABLE IF NOT EXISTS public.adhesion_numero_counter (
@@ -41,38 +43,6 @@ WHERE id=(SELECT user_id FROM public.adhesions
           WHERE numero='GAR-00001' AND archive_at IS NULL LIMIT 1);
 
 -- Les comptes membres ne doivent pas apparaître dans le registre des comptes du Bureau.
-CREATE OR REPLACE FUNCTION public.lister_comptes_bureau()
-RETURNS TABLE(user_id uuid,email text,username text,roles text[],force_password_change boolean)
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = public, neon_auth, pg_temp
-AS $$
-  SELECT u.id,u.email,COALESCE(p.username,''),
-    COALESCE(array_agg(DISTINCT role_values.role_key) FILTER (WHERE role_values.role_key IS NOT NULL),ARRAY[]::text[]),
-    COALESCE(bool_or(ur.force_password_change),false)
-  FROM neon_auth."user" u
-  LEFT JOIN public.user_profiles p ON p.user_id=u.id
-  LEFT JOIN public.user_roles ur ON ur.user_id=u.id
-  LEFT JOIN LATERAL (
-    SELECT r.role_key FROM public.user_role_assignments ura
-    JOIN public.app_roles r ON r.id=ura.role_id AND r.active=true
-    WHERE ura.user_id=u.id
-    UNION
-    SELECT 'super_admin'::text FROM public.user_roles ur2
-    WHERE ur2.user_id=u.id AND ur2.role::text='super_admin'
-    UNION
-    SELECT ur3.role::text FROM public.user_roles ur3
-    WHERE ur3.user_id=u.id AND ur3.role::text IN ('admin','bureau')
-  ) role_values ON true
-  WHERE auth.uid() IS NOT NULL
-    AND public.has_permission(auth.uid(),'users.view')
-    AND (
-      EXISTS (SELECT 1 FROM public.user_role_assignments ura WHERE ura.user_id=u.id)
-      OR EXISTS (SELECT 1 FROM public.user_roles urx WHERE urx.user_id=u.id AND urx.role::text IN ('admin','bureau','super_admin'))
-    )
-  GROUP BY u.id,u.email,p.username
-  ORDER BY lower(COALESCE(p.username,u.email))
-$$;
-
 CREATE OR REPLACE FUNCTION public.supprimer_compte_bureau(_user_id uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, neon_auth, pg_temp

@@ -595,3 +595,34 @@ Branche : `main`
 - Interface : le formulaire de connexion membre affiche désormais « Pas encore membre ? Adhérer ».
 - Vérifications à exécuter après publication : compilation TypeScript, tests automatisés, build Vercel, réponse des pages de connexion, rejet contrôlé d’identifiants invalides et test réel des deux parcours avec les titulaires de comptes.
 - Limite de recette : aucun mot de passe réel ni numéro de téléphone personnel d’un membre ne doit être transmis dans la conversation ou utilisé sans autorisation.
+
+
+---
+
+## Journal d’exécution — 19 décembre 2026 — reprise sur LE GARROT
+
+### Cibles retenues
+- Dépôt : `AgriCapital-Web/le-garrot`, branche `main`.
+- Vercel : projet `le-garrot`, équipe AgriCapital Admin.
+- Neon de production : projet `LE GARROT Production 2026`, branche `production`.
+- L’ancienne base `Le Garrot DB` est conservée en l’état comme référence de récupération ; aucune suppression ni copie de ses données n’a été faite.
+
+### Défauts constatés et corrections
+- Le journal Drizzle omettait les migrations `0002` à `0020`, bien que leurs fichiers SQL existent. Le journal est complété afin que la chaîne ne saute plus les dépendances.
+- Le socle Drizzle dépend aussi des migrations complémentaires `database/migrations/0007` à `0018` pour le registre RBAC, les permissions, les références d’authentification et l’activation des comptes. Leur ordre d’application est désormais documenté.
+- Le rôle Neon Data API natif `anonymous` doit hériter du rôle de compatibilité `anon` utilisé par les politiques SQL historiques.
+- La formule SQL de création d’adhésion ne distinguait pas `famillePlus` à partir de cinq personnes et la contrainte de la table ne l’autorisait pas. La migration `0039` aligne la contrainte, le RPC et les données sur `src/lib/mutuelle.ts`.
+- Les migrations historiques créaient ou modifiaient directement les tables internes `neon_auth.user` et `neon_auth.account`. La migration `0040` retire ces écritures directes : création et réinitialisation de mot de passe passent par les flux officiels Neon Auth ; seules les tables métier `user_profiles`, `user_roles` et `user_role_assignments` sont gérées par les RPC applicatifs.
+- La révocation d’un compte Bureau conserve désormais son identité Neon Auth et son historique, mais retire les rôles et désactive le profil.
+
+### Base de production
+- Les migrations Drizzle `0000` à `0038` et les migrations complémentaires RBAC/Auth `0007` à `0018` ont été appliquées sur la branche `production` du nouveau projet Neon.
+- La migration corrective `0039` a été appliquée : contrainte `famillePlus`, RPC `creer_adhesion_publique` corrigé et recalage des formules existantes.
+- La migration `0040` a été appliquée : RPC de création de compte Bureau par identifiant Neon Auth déjà créé, réinitialisation par OTP, activation sans écriture interne Neon Auth et révocation non destructive.
+- Les tables métier de la nouvelle base sont initialisées sans reprise des données de l’ancienne base, conformément à l’autorisation de repartir sur une base neuve.
+
+### Vérifications restantes avant clôture
+- Mettre à jour les variables de production Vercel vers le nouvel endpoint Neon.
+- Déployer le commit final sur `main`, contrôler le build et les routes serveur.
+- Initialiser le compte `garrotadmin` par l’API officielle Neon Auth avec mot de passe temporaire, puis vérifier le parcours de changement obligatoire au premier accès.
+- Tester les politiques RLS et les RPC avec les rôles `anonymous`, `authenticated` et `super_admin`, puis tester les parcours d’adhésion et de gestion Bureau de bout en bout.

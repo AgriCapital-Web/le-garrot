@@ -1,3 +1,5 @@
+DO $role$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anonymous') THEN GRANT anon TO anonymous; END IF; END $role$;
+
 DO $role$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF; END $role$;
 
 create type public.app_role as enum ('admin','bureau','adherent','super_admin');
