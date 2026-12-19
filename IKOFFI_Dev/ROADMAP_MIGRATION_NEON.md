@@ -627,3 +627,23 @@ Branche : `main`
 - Initialiser le compte `garrotadmin` par l’API officielle Neon Auth avec mot de passe temporaire, puis vérifier le parcours de changement obligatoire au premier accès.
 - Tester les politiques RLS et les RPC avec les rôles `anonymous`, `authenticated` et `super_admin`, puis tester les parcours d’adhésion et de gestion Bureau de bout en bout.
 - Le parcours membre numéro + téléphone reste provisoire : le contrôle est suivi d’une connexion Neon Auth officielle, mais aucun OTP indépendant n’est encore délivré au membre. Un fournisseur SMS/WhatsApp ou un e-mail vérifié doit être configuré avant de qualifier ce parcours d’authentification forte.
+
+
+## Journal de vérification — 19 décembre 2026, 16:35 UTC
+
+### Contrôles confirmés
+- Branche contrôlée : `main`, commit de référence `f2846a0e34c48d99cf0d19f5ebfba72ede773eb4`.
+- GitHub Actions, tâche `quality` : succès confirmé sur ce commit ; étapes Lint, Tests et Production build terminées avec succès.
+- Neon de production : projet `LE GARROT Production 2026`, branche `production`, base `neondb`. Les 41 migrations Drizzle et les 12 migrations complémentaires RBAC/Auth sont enregistrées.
+- Les 34 tables du schéma `public` ont RLS activé ; 53 politiques RLS sont présentes. Le rôle de compatibilité `anon` existe et le rôle Neon `anonymous` en hérite.
+- La contrainte et le RPC d’adhésion acceptent désormais `famillePlus` à partir de cinq personnes. La migration 0040 conserve les identités Neon Auth et retire les écritures directes dans les tables internes d’authentification.
+- Neon Auth de production : authentification e-mail/mot de passe activée ; `allow_localhost=false` après durcissement.
+- Variables Vercel de production vérifiées sans révéler leurs valeurs : `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL` et `NEON_DATA_API_URL` pointent vers le nouvel endpoint de production ; `DATABASE_URL` porte le commentaire de configuration correspondant à `LE GARROT Production 2026`. Les deux secrets de bootstrap et l’adresse du compte initial sont configurés.
+- L’ancienne base `Le Garrot DB` reste conservée comme référence ; aucune reprise de données n’a été faite dans la nouvelle base. La base neuve contient actuellement zéro adhésion, zéro utilisateur Neon Auth et zéro compte Super Administrateur.
+
+### Livraison — blocage externe
+- Le dernier déploiement Vercel READY observé utilise encore le commit `193f75a246b7a71590d40830e14aa5931f997e78`.
+- Le commit `f2846a0e34c48d99cf0d19f5ebfba72ede773eb4` n’a pas de déploiement Vercel associé. Le contrôle Vercel du commit signale une limite de fréquence et indique de réessayer après 24 heures.
+- Le compte initial `garrotadmin` n’a donc pas encore été créé : l’API de bootstrap et ses variables sont prêtes, mais l’initialisation attend le déploiement autorisé. Ne pas considérer le compte comme actif avant vérification dans Neon Auth.
+- La vérification HTTP de la vitrine n’a pas pu être menée par l’outil de consultation Vercel ; l’alias de production `legarrot.ci` est bien attaché au dernier déploiement READY, mais la recette navigateur finale reste à faire après publication du commit courant.
+
