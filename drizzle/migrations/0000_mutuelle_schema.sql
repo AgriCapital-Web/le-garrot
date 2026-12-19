@@ -1,4 +1,4 @@
-DO $ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF; END $;
+DO $role$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF; END $role$;
 
 create type public.app_role as enum ('admin','bureau','adherent','super_admin');
 create table public.user_roles (id uuid primary key default gen_random_uuid(), user_id uuid references neon_auth."user"(id) on delete cascade not null, role public.app_role not null, force_password_change boolean not null default false, unique (user_id, role));
