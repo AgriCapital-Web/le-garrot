@@ -1,21 +1,4 @@
 import { neon } from "@/integrations/neon/client";
-const functionUrl = import.meta.env.VITE_NEON_FUNCTION_URL as string | undefined;
-
-async function signedRequest(payload: Record<string, unknown>) {
-  if (!functionUrl) throw new Error("Service de stockage indisponible.");
-  const { data } = await neon.auth.getSession();
-  const session = data.session as (typeof data.session & { token?: string }) | null;
-  const token = session?.access_token ?? session?.token;
-  if (!token) throw new Error("Connexion requise.");
-  const response = await fetch(functionUrl + "/storage/presign", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify(payload),
-  });
-  const result = await response.json() as { url?: string; key?: string; method?: string; headers?: Record<string, string>; error?: string };
-  if (!response.ok || !result.url) throw new Error(result.error ?? "Impossible de préparer le document.");
-  return result;
-}
 export async function televerserDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", file: File) {
   void bucket;
   if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Le fichier doit peser entre 1 octet et 10 Mo.");
@@ -53,33 +36,40 @@ async function requeteDocumentPrive(action: "download" | "member-photo", payload
   return response;
 }
 export async function ouvrirDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", key: string) {
-  if (key.startsWith("private:")) {
-    const response = await requeteDocumentPrive("download", { adhesionId, key });
-    const url = URL.createObjectURL(await response.blob());
-    const opened = window.open(url, "_blank", "noopener,noreferrer");
-    if (!opened) {
-      const link = document.createElement("a");
-      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.click();
-    }
-    return;
+  void bucket;
+  if (!key.startsWith("private:")) throw new Error("Ce document utilise une ancienne référence de stockage qui n’est plus disponible.");
+  const response = await requeteDocumentPrive("download", { adhesionId, key });
+  const url = URL.createObjectURL(await response.blob());
+  const opened = window.open(url, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    const link = document.createElement("a");
+    link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.click();
   }
-  const signed = await signedRequest({ adhesionId, bucket, operation: "download", key });
-  window.open(signed.url, "_blank", "noopener,noreferrer");
 }
 
 export async function chargerPhotoDecesPublique(dossierId: string): Promise<string> {
-  if (!functionUrl) throw new Error("Service photo indisponible.");
-  const { data } = await neon.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Connexion requise.");
-  const response = await fetch(functionUrl + "/storage/presign-death-photo", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ dossierId }),
-  });
-  const result = await response.json() as { url?: string; error?: string };
-  if (!response.ok || !result.url) throw new Error(result.error || "Photo de l’annonce indisponible.");
-  return result.url;
+  let session = (await neon.auth.getSession()).data.session;
+  let sessionAnonyme = false;
+  if (!session) {
+    const result = await neon.auth.signInAnonymously();
+    if (result.error || !result.data.session) throw new Error("Vérification indisponible.");
+    session = result.data.session;
+    sessionAnonyme = true;
+  }
+  try {
+    const response = await fetch("/api/adhesion-storage?action=death-photo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ dossierId }),
+    });
+    if (!response.ok) {
+      const result = await response.clone().json().catch(() => ({})) as { error?: string };
+      throw new Error(result.error || "Photo de l’annonce indisponible.");
+    }
+    return URL.createObjectURL(await response.blob());
+  } finally {
+    if (sessionAnonyme) await neon.auth.signOut();
+  }
 }
 
 async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: string) {
@@ -121,11 +111,9 @@ export async function televerserDocumentPublic(adhesionId: string, file: File) {
 }
 
 export async function telechargerDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", key: string): Promise<Blob> {
-  if (key.startsWith("private:")) return (await requeteDocumentPrive("download", { adhesionId, key })).blob();
-  const signed = await signedRequest({ adhesionId, bucket, operation: "download", key });
-  const response = await fetch(signed.url!);
-  if (!response.ok) throw new Error("Impossible de récupérer la photo de l’adhérent.");
-  return response.blob();
+  void bucket;
+  if (!key.startsWith("private:")) throw new Error("Ce document utilise une ancienne référence de stockage qui n’est plus disponible.");
+  return (await requeteDocumentPrive("download", { adhesionId, key })).blob();
 }
 
 export async function chargerFicheMembrePublique(membreId: string): Promise<{ membre: { id: string; nom: string; numero: string; telephone: string; adresse: string }; photo: string }> {
@@ -141,10 +129,6 @@ export async function chargerFicheMembrePublique(membreId: string): Promise<{ me
       const privateResponse = await fetch("/api/adhesion-storage?action=member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
       if (privateResponse.ok && privateResponse.headers.get("content-type")?.startsWith("image/")) {
         photo = URL.createObjectURL(await privateResponse.blob());
-      } else if (functionUrl) {
-        const response = await fetch(functionUrl + "/storage/presign-member-photo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ memberId: membreId }) });
-        const result = await response.json() as { url?: string; error?: string };
-        if (response.ok && result.url) photo = result.url;
       }
     } catch { /* L’identification reste disponible si le service photo est momentanément indisponible. */ }
     return { membre, photo };
