@@ -1,24 +1,31 @@
 import { neon } from "@/integrations/neon/client";
-export async function televerserDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", file: File) {
-  void bucket;
+async function envoyerDocument(adhesionId: string, file: File, token?: string) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Le fichier doit peser entre 1 octet et 10 Mo.");
   const extension = file.name.toLowerCase().split(".").pop();
   const contentType = file.type === "image/jpg" ? "image/jpeg" : file.type || ({
     jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf",
   } as Record<string, string>)[extension ?? ""];
   if (!contentType || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(contentType)) throw new Error("Format de fichier non accepté.");
+  const params = new URLSearchParams({ action: "upload-file", adhesionId, fileName: file.name });
+  if (!token) params.set("publicUpload", "true");
+  const headers: Record<string, string> = { "Content-Type": contentType };
+  if (token) headers.Authorization = "Bearer " + token;
+  const response = await fetchAvecReessais("/api/adhesion-storage?" + params.toString(), {
+    method: "POST", headers, body: file,
+  }, file.name);
+  const result = await response.json().catch(() => null) as { key?: string; contentType?: string; error?: string } | null;
+  if (!response.ok || !result?.key?.startsWith("private:")) {
+    throw new Error(result?.error || "Le stockage n’a pas confirmé l’enregistrement de « " + file.name + " ».");
+  }
+  return { key: result.key, contentType: result.contentType || contentType };
+}
+export async function televerserDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", file: File) {
+  void bucket;
   const { data: sessionData } = await neon.auth.getSession();
   const token = sessionData.session?.access_token;
   if (!token) throw new Error("Connexion requise pour téléverser ce document.");
-  const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
-    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size }),
-  }, file.name);
-  const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
-  if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le téléversement.");
-  const upload = await fetchAvecReessais(result.url, { method: "PUT", headers: { "Content-Type": contentType }, body: file }, file.name);
-  if (!upload.ok) throw new Error("Le stockage privé a refusé le fichier (HTTP " + upload.status + ").");
-  return result.key;
+  const uploaded = await envoyerDocument(adhesionId, file, token);
+  return uploaded.key;
 }
 async function requeteDocumentPrive(action: "download" | "member-photo", payload: Record<string, unknown>) {
   const { data } = await neon.auth.getSession();
@@ -89,25 +96,8 @@ async function fetchAvecReessais(url: string, init: RequestInit, nomPiece: strin
 }
 
 export async function televerserDocumentPublic(adhesionId: string, file: File) {
-  if (!file.size) throw new Error("Le fichier « " + file.name + " » est vide.");
-  if (file.size > 10 * 1024 * 1024) throw new Error("La pièce « " + file.name + " » dépasse la limite de 10 Mo.");
-  const extension = file.name.toLowerCase().split(".").pop();
-  const contentType = file.type === "image/jpg" ? "image/jpeg" : file.type || ({
-    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf",
-  } as Record<string, string>)[extension ?? ""];
-  if (!contentType || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(contentType)) {
-    throw new Error("Format non accepté pour « " + file.name + " ». Utilisez JPG, PNG, WebP ou PDF.");
-  }
-  const response = await fetchAvecReessais("/api/adhesion-storage?action=upload", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ adhesionId, fileName: file.name, contentType, size: file.size, publicUpload: true }),
-  }, file.name);
-  const result = await response.json() as { url?: string; key?: string; contentType?: string; error?: string };
-  if (!response.ok || !result.url || !result.key) throw new Error(result.error || "Impossible de préparer le transfert sécurisé de « " + file.name + " ».");
-  const upload = await fetchAvecReessais(result.url, { method: "PUT", headers: { "Content-Type": contentType }, body: file }, file.name);
-  if (!upload.ok) throw new Error("Le stockage privé a refusé « " + file.name + " » (HTTP " + upload.status + ").");
-  return { key: result.key, contentType: result.contentType || contentType };
+  const uploaded = await envoyerDocument(adhesionId, file);
+  return uploaded;
 }
 
 export async function telechargerDocument(adhesionId: string, bucket: "pieces-deces" | "pieces-adhesion", key: string): Promise<Blob> {
