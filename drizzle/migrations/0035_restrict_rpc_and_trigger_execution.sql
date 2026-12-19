@@ -6,9 +6,6 @@ GRANT EXECUTE ON FUNCTION public.annuler_pret_bureau(uuid,text) TO authenticated
 REVOKE ALL ON FUNCTION public.creer_compte_bureau_direct(text,text,text,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.creer_compte_bureau_direct(text,text,text,uuid) TO authenticated;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION public.initialiser_role_adherent() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.initialiser_role_adherent() TO authenticated;
---> statement-breakpoint
 REVOKE ALL ON FUNCTION public.lister_comptes_bureau() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lister_comptes_bureau() TO authenticated;
 --> statement-breakpoint
