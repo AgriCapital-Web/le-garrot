@@ -105,7 +105,7 @@ async function handleDeathPhoto(req, res, body) {
   if (!/^[0-9a-f-]{36}$/i.test(dossierId) || !authorization) return res.status(400).json({ error: "Annonce introuvable." });
   const dataUrl = process.env.NEON_DATA_API_URL;
   if (!dataUrl) return res.status(503).json({ error: "Service de vérification indisponible." });
-  const checked = await fetch(dataUrl.replace(/\\/$/, "") + "/rpc/photo_deces_publique", {
+  const checked = await fetch(dataUrl.replace(/\/$/, "") + "/rpc/photo_deces_publique", {
     method: "POST",
     headers: { Authorization: authorization, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ _dossier_id: dossierId }),
