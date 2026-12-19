@@ -1,4 +1,4 @@
-import { issueSignedToken, presignUrl } from "@vercel/blob";
+import { issueSignedToken, presignUrl, parseStoreIdFromDelegationToken } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 import { isAllowedOrigin } from "../server/origin-policy.js";
 export const config = { api: { bodyParser: false }, maxDuration: 30 };
@@ -66,16 +66,18 @@ async function handleUpload(req, res, body) {
   const validUntil = Date.now() + 10 * 60 * 1000;
   const delegation = await issueSignedToken({ pathname, operations: ["put"], validUntil, allowedContentTypes: [contentType], maximumSizeInBytes: maxBytes });
   const { presignedUrl } = await presignUrl(delegation, { pathname, operation: "put", access: "private", validUntil });
-  const canonicalUrl = new URL(presignedUrl);
-  if (!isVercelBlobUrl(canonicalUrl)) {
-    // Log only the host and protocol; never log signed URLs or their query tokens.
-    console.error("[LE GARROT] Blob SDK returned an unsupported upload URL host:", canonicalUrl.hostname, canonicalUrl.protocol);
+  const uploadUrl = new URL(presignedUrl);
+  // For PUT, Vercel Blob intentionally returns a control-plane URL on vercel.com.
+  // The durable private object URL is instead derived from the signed delegation's
+  // store ID; never persist the temporary upload endpoint as the document URL.
+  if (uploadUrl.protocol !== "https:" || uploadUrl.hostname !== "vercel.com" ||
+      !uploadUrl.pathname.startsWith("/api/blob/")) {
+    console.error("[LE GARROT] Blob SDK returned an unexpected upload endpoint:", uploadUrl.hostname, uploadUrl.pathname);
     throw new Error("URL_STOCKAGE_INVALIDE");
   }
-  // Store the stable object URL, not the presigned upload URL with its query
-  // parameters removed: the presigned URL may carry the pathname in its query.
-  // The database and privateUrl() both expect /le-garrot/adhesions/<uuid>/...
-  const documentKey = "private:" + canonicalUrl.origin + "/" + pathname;
+  const storeId = parseStoreIdFromDelegationToken(delegation.delegationToken);
+  if (!/^[a-zA-Z0-9-]+$/.test(storeId)) throw new Error("IDENTIFIANT_STOCKAGE_INVALIDE");
+  const documentKey = "private:https://" + storeId + ".private.blob.vercel-storage.com/" + pathname;
   return res.status(200).json({ url: presignedUrl, key: documentKey, contentType });
 }
 async function handleDownload(req, res, body) {
