@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { createHash, createHmac, randomBytes, scryptSync } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { applyOriginHeaders } from "../origin-policy.js";
 
 let database;
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
     }
     if (!match.id) return res.status(401).json({ ok: false, error: "Identifiant membre ou numéro de téléphone incorrect." });
 
-    const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET || process.env.DATABASE_URL;
+    const authSecret = process.env.GARROT_MEMBER_AUTH_SECRET;
     if (!authSecret) throw new Error("MEMBER_AUTH_SECRET_MISSING");
     const authReference = String(match.numero || numero).trim().toUpperCase();
     const email = "m-" + hash("garrot-member-email:" + authReference).slice(0, 28) + "@members.legarrot.ci";
@@ -91,27 +91,6 @@ export default async function handler(req, res) {
       .update("garrot-member-account:" + authReference)
       .digest("base64url") + "G9!";
 
-    if (match.user_id) {
-      const salt = randomBytes(16).toString("hex");
-      const passwordHash = scryptSync(password, salt, 64, {
-        N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2,
-      }).toString("hex");
-      await sql.begin(async (tx) => {
-        await tx.unsafe(
-          'UPDATE neon_auth."user" SET email=$2,"emailVerified"=true,"updatedAt"=now() WHERE id=$1',
-          [match.user_id, email],
-        );
-        await tx.unsafe(
-          'UPDATE neon_auth.account SET password=$2,"updatedAt"=now() WHERE "userId"=$1 AND "providerId"=\'credential\'',
-          [match.user_id, salt + ":" + passwordHash],
-        );
-      });
-    } else {
-      await sql.unsafe(
-        'UPDATE neon_auth."user" SET "emailVerified"=true,"updatedAt"=now() WHERE lower(email)=lower($1)',
-        [email],
-      );
-    }
     return res.status(200).json({ ok: true, email, password });
   } catch (error) {
     console.error("Member access verification failed", error instanceof Error ? error.message : "unknown");

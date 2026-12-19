@@ -626,3 +626,4 @@ Branche : `main`
 - Déployer le commit final sur `main`, contrôler le build et les routes serveur.
 - Initialiser le compte `garrotadmin` par l’API officielle Neon Auth avec mot de passe temporaire, puis vérifier le parcours de changement obligatoire au premier accès.
 - Tester les politiques RLS et les RPC avec les rôles `anonymous`, `authenticated` et `super_admin`, puis tester les parcours d’adhésion et de gestion Bureau de bout en bout.
+- Le parcours membre numéro + téléphone reste provisoire : le contrôle est suivi d’une connexion Neon Auth officielle, mais aucun OTP indépendant n’est encore délivré au membre. Un fournisseur SMS/WhatsApp ou un e-mail vérifié doit être configuré avant de qualifier ce parcours d’authentification forte.

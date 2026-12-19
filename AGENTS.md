@@ -66,7 +66,8 @@
 - Authentification et données : Neon Auth + Neon Data API via le SDK officiel `@neon/neon-js`. Les appels navigateur vers Neon Auth passent obligatoirement par `/api/neon-auth`, relais same-origin qui valide l’origine HTTPS courante et refuse les requêtes cross-site ; ne jamais réintroduire un appel navigateur direct à l’URL Neon Auth ni une liste de domaines publics codée en dur.
 - Fonctions serveur : Vercel Functions ; médias et pièces privées : Vercel Blob, avec contrôle d’accès côté serveur. Neon reste la source de vérité des données et métadonnées.
 - Neon Data API : le rôle natif `anonymous` hérite du rôle de compatibilité `anon` pour les politiques historiques ; ne pas accorder de droits publics aux tables sensibles.
-- Neon Auth : toute création, modification de mot de passe ou réinitialisation passe par l’API/SDK officiel. Ne jamais écrire directement dans `neon_auth.user` ou `neon_auth.account`.
+- Neon Auth : toute création, connexion, modification de mot de passe ou réinitialisation passe par l’API/SDK officiel. Ne jamais écrire directement dans `neon_auth.user` ou `neon_auth.account`.
+- Accès membre par numéro d’adhésion + téléphone : contrôle d’identité provisoire uniquement, sans OTP indépendant. Ne pas le présenter comme une authentification forte ni le déclarer entièrement sécurisé tant qu’un canal OTP vérifié (SMS/WhatsApp ou e-mail vérifié) n’est pas configuré et testé.
 - Paiements : Kkiapay, validation côté serveur obligatoire.
 - `drizzle/migrations/` contient la séquence de schéma principale ; `_journal.json` doit référencer chaque migration sans saut. `database/migrations/` contient les migrations complémentaires RBAC/Auth (0007–0018), à appliquer dans leur ordre de dépendance avant les migrations Drizzle qui les utilisent. `IKOFFI_Dev/archive/` reste historique et non exécutable.
 
