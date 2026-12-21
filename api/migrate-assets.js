@@ -1,4 +1,4 @@
-export const config={maxDuration:300};
+export const config={maxDuration:60};
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, max-age=0");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="GET")return res.status(405).json({error:"Méthode non autorisée."});
