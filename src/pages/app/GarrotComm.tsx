@@ -227,16 +227,16 @@ export default function GarrotComm() {
       audio.loop=true;audio.currentTime=0;
       void audio.play().then(()=>setRingtoneEnabled(true)).catch(()=>{
         setRingtoneEnabled(false);
-        toast.info("Pour entendre la sonnerie, activez-la avec le bouton « Activer la sonnerie ».");
+        toast.info("La lecture audio automatique est limitée par ce navigateur ; la sonnerie de secours reste active.");
       });
     }else{stopAudio();}
     const pulse=()=>{
-      if(!incomingMeeting){garrotTone(620,0.34);window.setTimeout(()=>garrotTone(820,0.34),390);}
+      if(!incomingMeeting || !ringtoneEnabled){garrotTone(620,0.34);window.setTimeout(()=>garrotTone(820,0.34),390);}
       garrotVibrate([280,130,280]);
     };
     pulse();ringInterval.current=window.setInterval(pulse,1900);
     return()=>{if(ringInterval.current)window.clearInterval(ringInterval.current);ringInterval.current=undefined;stopAudio();garrotVibrate(0);};
-  },[incomingMeeting,waitingForAnswer]);
+  },[incomingMeeting,waitingForAnswer,ringtoneEnabled]);
 
   const activerSonnerie=async()=>{
     const audio=ringtoneRef.current;
@@ -254,7 +254,9 @@ export default function GarrotComm() {
       toast.success("Sonnerie d’appel activée sur cet appareil.");
     }catch{
       setRingtoneEnabled(false);
-      toast.error("Le navigateur bloque la lecture audio. Vérifiez les réglages de son de l’appareil.");
+      garrotTone(660,0.24);
+      window.setTimeout(()=>garrotTone(880,0.24),260);
+      toast.info("Sonnerie de secours activée. La lecture audio directe reste soumise à l’autorisation du navigateur.");
     }
   };
   const activerNotifications=async()=>{
@@ -276,9 +278,13 @@ export default function GarrotComm() {
       if(!keyData.publicKey)throw new Error("La clé de notification est manquante.");
       const subscription=await registration.pushManager.getSubscription()
         ?? await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(keyData.publicKey)});
-      const {data,error}=await supabase.auth.getSession();
-      const accessToken=data.session?.access_token;
-      if(error||!accessToken)throw new Error("Votre session a expiré. Reconnectez-vous.");
+      let {data,error}=await supabase.auth.getSession();
+      let accessToken=data.session?.access_token;
+      if(error||!accessToken){
+        const refreshed=await supabase.auth.refreshSession();
+        if(refreshed.error||!refreshed.data.session?.access_token)throw new Error("La session ne peut pas être renouvelée sur cet appareil. Fermez puis rouvrez votre session.");
+        accessToken=refreshed.data.session.access_token;
+      }
       const saved=await fetch("/api/push?operation=subscribe",{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
@@ -564,15 +570,15 @@ export default function GarrotComm() {
   return <BureauAppLayout>
     <audio ref={ringtoneRef} src="/garrot-ringtone.mp3" preload="auto" loop className="hidden" aria-hidden="true" />
     {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>{if(incomingMeeting){const m=incomingMeeting;setIncomingMeeting(null);void rejoindre(m);}}} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
-    <div className="min-h-[calc(100dvh-68px)] bg-[#f4f6fa]">
-      <div className="border-b border-slate-200 bg-white px-4 py-5 sm:px-7">
+    <div className="flex h-[calc(100dvh-68px)] flex-col overflow-hidden bg-[#f4f6fa]">
+      <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15"><MessageCircle className="h-6 w-6"/></div><div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p><h1 className="text-2xl font-extrabold tracking-tight text-[#10275a]">Garrot_Comm</h1><p className="text-xs text-slate-500">Espace privé de communication · Bureau Exécutif</p></div></div>
           <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button type="button" variant="outline" onClick={()=>void activerSonnerie()} aria-pressed={ringtoneEnabled} className="border-orange-200 text-orange-700"><Volume2 className="mr-2 h-4 w-4"/>{ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"}</Button><Button variant="outline" onClick={()=>void activerNotifications()} className="border-orange-200 text-orange-700">{notificationsEnabled?<BellRing className="mr-2 h-4 w-4"/>:<Bell className="mr-2 h-4 w-4"/>}{notificationsEnabled?"Alertes activées":"Activer les alertes"}</Button><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white hover:bg-[#183a78]"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
         </div>
       </div>
-      <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_350px]">
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto grid min-h-0 w-full max-w-[1500px] flex-1 gap-3 overflow-hidden p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_350px]">
+        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
             <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
               {(["chat","meetings","files"] as const).map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={"rounded-lg px-3 py-2 text-xs font-bold transition "+(tab===t?"bg-white text-[#10275a] shadow-sm":"text-slate-500 hover:text-slate-800")}>{t==="chat"?"Discussion":t==="meetings"?"Réunions":"Documents"}</button>)}
@@ -582,8 +588,8 @@ export default function GarrotComm() {
 
           {tab==="chat"&&<>
             <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[#10275a] to-[#1b3e79] px-4 py-4 text-white"><div className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><Users className="h-5 w-5"/></div><div className="min-w-0 flex-1"><h2 className="font-bold">Groupe · Bureau Exécutif</h2></div><span className="rounded-full bg-white/10 px-3 py-1 text-[11px]">{profiles.length} comptes</span></div>
-            <div ref={scrollRef} className="h-[min(58dvh,680px)] min-h-[360px] space-y-4 overflow-y-auto bg-[#f8f9fc] p-4 sm:p-5">
-              {visibleMessages.length===0&&<div className="grid min-h-[300px] place-items-center text-center"><div><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><MessageCircle className="h-7 w-7"/></div><h3 className="mt-4 font-bold text-[#10275a]">La conversation commence ici</h3><p className="mt-1 text-sm text-slate-500">Partagez une information avec le Bureau Exécutif.</p></div></div>}
+            <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#f8f9fc] p-4 sm:p-5">
+              {visibleMessages.length===0&&<div className="grid min-h-full place-items-center text-center"><div><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><MessageCircle className="h-7 w-7"/></div><h3 className="mt-4 font-bold text-[#10275a]">La conversation commence ici</h3><p className="mt-1 text-sm text-slate-500">Partagez une information avec le Bureau Exécutif.</p></div></div>}
               {visibleMessages.map(m=>{
                 const own=m.author_id===userId;const messageFiles=files.filter(f=>f.message_id===m.id);const messageReactions=reactions.filter(r=>r.message_id===m.id);
                 const replied=messages.find(x=>x.id===m.reply_to);
