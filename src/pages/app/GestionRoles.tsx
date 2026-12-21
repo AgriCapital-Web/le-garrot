@@ -160,7 +160,7 @@ export default function GestionRoles() {
     <div className="border-b bg-white px-5 py-6 sm:px-8">
       <Link to="/be" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#10275a]"><ArrowLeft className="h-4 w-4"/> Retour au tableau de bord</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-xs font-bold uppercase tracking-[.16em] text-orange-600">Administration des accès</p><h1 className="mt-1 text-2xl font-extrabold text-[#10275a]">Comptes et accès</h1><p className="mt-1 text-sm text-slate-500">Comptes du Bureau Exécutif, attribution des rôles et permissions.</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-[.16em] text-orange-600">Administration des accès</p><h1 className="mt-1 text-2xl font-extrabold text-[#10275a]">Comptes et accès</h1></div>
         <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-2 text-xs font-semibold text-[#10275a]"><ShieldCheck className="h-4 w-4"/> Super administrateur</span>
       </div>
     </div>
@@ -174,7 +174,7 @@ export default function GestionRoles() {
           <div className="mt-4 space-y-2">{roles.map(role=><button key={role.id} type="button" onClick={()=>chooseRole(role.id)} className={"w-full rounded-xl border p-3 text-left transition "+(selected===role.id?"border-[#10275a] bg-blue-50":"border-slate-200 hover:border-slate-300 hover:bg-slate-50")}><span className="flex items-center justify-between gap-2"><b className="text-sm text-slate-800">{role.name}</b>{role.system_role&&<span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-500">Prédéfini</span>}</span><span className="mt-1 block text-xs text-slate-500">{role.permissions.length} permission(s)</span></button>)}</div>
         </section>
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2"><div><h2 className="font-bold text-[#10275a]">{selected?"Configurer le rôle":"Créer un rôle"}</h2><p className="mt-1 text-xs text-slate-500">Sélectionnez uniquement les actions nécessaires à cette fonction.</p></div></div>
+          <div className="flex items-center justify-between gap-2"><div><h2 className="font-bold text-[#10275a]">{selected?"Configurer le rôle":"Créer un rôle"}</h2></div></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label className="mb-1 block text-xs font-semibold text-slate-600">Nom du rôle</label><Input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex. Responsable accueil" disabled={!!selectedRole?.system_role}/></div>
             <div><label className="mb-1 block text-xs font-semibold text-slate-600">Identifiant technique</label><Input value={key} onChange={e=>setKey(e.target.value)} placeholder="responsable_accueil" disabled={!!selectedRole?.system_role}/></div>
@@ -185,7 +185,7 @@ export default function GestionRoles() {
         </section>
       </div>}
       {tab === "comptes" && <div className="space-y-4"><section className="rounded-2xl border bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Créer un compte du Bureau Exécutif</h2><p className="mt-1 text-xs text-slate-500">Le compte est créé directement, avec son rôle déjà attribué.</p></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#10275a]">Mot de passe temporaire : Legarrot</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Créer un compte du Bureau Exécutif</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#10275a]">Mot de passe temporaire : Legarrot</span></div>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1.2fr_1.2fr_1fr_auto]">
           <Input value={newUsername} onChange={e=>setNewUsername(e.target.value)} placeholder="Nom d’utilisateur" autoComplete="off"/>
           <Input type="email" autoComplete="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)} placeholder="Adresse e-mail"/>
@@ -193,7 +193,7 @@ export default function GestionRoles() {
           <span className="flex items-center text-xs text-slate-500">Accès immédiat</span>
           <Button onClick={()=>void createAccount()} disabled={busy||newUsername.trim().length<3||!newEmail.includes("@")||!newRole} className="bg-[#10275a] hover:bg-[#193b7e]">{busy?"Création…":"Créer le compte"}</Button>
         </div>
-        <p className="mt-3 text-xs leading-5 text-slate-500">Mot de passe initial : Legarrot. L’utilisateur le remplace à sa première connexion.</p>
+        
       </section>
       <section className="rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><Users className="h-5 w-5 text-[#10275a]"/><div><h2 className="font-bold text-[#10275a]">Attribution des rôles</h2><p className="text-xs text-slate-500">Attribuez un rôle métier à chaque compte. Une nouvelle attribution remplace le rôle précédent.</p></div></div>
