@@ -71,8 +71,8 @@ export default function ReinitialiserMotDePasse() {
       const { error } = await resetAuth.changePassword({ currentPassword: ancienMdp, newPassword: mdp, revokeOtherSessions: true });
       if (error) throw error;
       if (!recoveryReady && forcePasswordChange) {
-        const { error: activationError } = await supabase.rpc("activer_compte_bureau_profil");
-        if (activationError) throw activationError;
+        const { error: roleError } = await supabase.from("user_roles").update({ force_password_change: false }).eq("user_id", user.id);
+        if (roleError) throw roleError;
       }
       const { error: signOutError } = await resetAuth.signOut();
       if (signOutError) throw signOutError;
