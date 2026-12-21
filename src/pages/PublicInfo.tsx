@@ -6,20 +6,25 @@ import { CARENCE_MOIS, FORMULES, formatFCFA } from "@/lib/mutuelle";
 
 type Page = "about" | "how" | "faq";
 const faq = [
-  ["Qui peut rejoindre la mutuelle ?", "Toute personne intéressée peut déposer un dossier auprès de la mutuelle pour examen."],
-  ["Quelle est la différence entre les formules ?", "La formule de base couvre le tuteur et une personne. Chaque personne couverte supplémentaire ajoute 5 000 FCFA au droit d’adhésion."],
-  ["Quel est le montant de la carence ?", "La carence est de 2 000 FCFA par personne, tuteur compris, à chaque échéance de 30 jours pendant huit échéances."],
-  ["Combien de temps dure la carence ?", `La période de carence prévue par la mutuelle est de ${CARENCE_MOIS} mois, avec une échéance tous les 30 jours à partir de l’inscription.`],
-  ["Comment est calculée une reconstitution ?", "Chaque décès validé déclenche une reconstitution de 2 000 FCFA par personne couverte gérée par le tuteur, tuteur compris. Le montant est calculé automatiquement selon l’effectif de l’adhésion."],
-  ["Un membre à jour de sa carence peut-il être assisté s’il doit des reconstitutions ?", "Non. La carence complète ne suffit pas. Le membre doit également avoir réglé toutes les reconstitutions dues à la suite des décès validés. Tant qu’un seul appel reste impayé, son droit à l’assistance est suspendu. Il redevient éligible après régularisation intégrale."],
-  ["Les droits versés sont-ils remboursables ?", "Non. Les droits d’adhésion et de carence ne sont pas remboursables."],
-  ["Quel montant d’assistance est prévu ?", "Aucune assistance n’est ouverte avant neuf mois. À partir de neuf mois et avant six ans d’ancienneté, le montant brut est de 750 000 FCFA ; de six à moins de dix ans, 850 000 FCFA ; à partir de dix ans, 1 000 000 FCFA. Le montant net tient compte de la retenue prévue pour le remplacement. Le membre doit être à jour de ses obligations."],
-  ["Comment suivre mon dossier ?", "Après création de votre accès, l’Espace Membre permet de consulter les informations liées à votre adhésion."],
-  ["Comment vérifier une carte de membre ?", "Scannez le QR code de la fiche ou ouvrez le lien public de vérification. Les informations affichées sont limitées à l’identification du membre."],
-  ["Comment fonctionne le prêt scolaire ?", "Après la période de carence de huit mois, le plafond de prêt commence à 50 000 FCFA, augmente de 50 000 FCFA par année d’ancienneté et peut atteindre 500 000 FCFA, selon les règles et la validation de la mutuelle."],
-  ["Que se passe-t-il en cas de décès pendant la carence ?", "Le membre est remplacé sans nouvelle adhésion. Les carences du remplaçant repartent selon les règles de la mutuelle."],
-  ["Comment joindre la mutuelle ?", "Utilisez la page Contact pour appeler la permanence ou écrire sur WhatsApp."],
-];
+  ["Qui peut rejoindre la mutuelle ?", "Toute personne intéressée peut déposer une demande d’adhésion. Le dossier est ensuite examiné par la mutuelle avant validation."],
+  ["Comment choisir ma formule et combien coûte l’adhésion ?", "Le tarif de base est de 11 000 FCFA pour le tuteur et une personne couverte. Chaque personne couverte supplémentaire ajoute 5 000 FCFA au droit d’adhésion. Le montant est ajusté selon l’effectif déclaré dans le formulaire."],
+  ["Combien coûtent les carences ?", "La carence est de 2 000 FCFA par personne et par échéance de 30 jours, tuteur compris. Le montant de chaque échéance dépend donc du nombre total de personnes inscrites. Pour la formule de base (2 personnes), cela représente 4 000 FCFA par échéance."],
+  ["Combien de temps dure la période de carence ?", `Elle comprend ${CARENCE_MOIS} échéances espacées de 30 jours. Les huit échéances doivent être réglées et la durée correspondante doit être écoulée pour que la carence soit considérée comme terminée.`],
+  ["Comment se déroule une demande d’adhésion en ligne ?", "Le demandeur renseigne les informations du tuteur, des personnes couvertes et de l’ayant droit, puis transmet les pièces d’identité, la photo et les éléments de signature demandés. Le dossier est soumis au contrôle de la mutuelle. Une même pièce d’identité ne peut pas être utilisée pour plusieurs personnes du même dossier."],
+  ["Puis-je reprendre une demande d’adhésion plus tard ?", "Le formulaire enregistre un brouillon sur le navigateur utilisé. Vous pouvez reprendre la saisie sur le même appareil et le même navigateur tant que les données locales n’ont pas été effacées."],
+  ["Comment est calculée une reconstitution ?", "Chaque décès validé déclenche un appel de reconstitution de 2 000 FCFA par personne couverte rattachée au tuteur, tuteur compris. Le montant dépend de l’effectif de l’adhésion et les appels sont consultables dans l’Espace Membre."],
+  ["Puis-je bénéficier de l’assistance si une reconstitution reste impayée ?", "Non. Avoir terminé les carences ne suffit pas : le membre doit également être à jour de toutes ses reconstitutions. Un appel impayé suspend le droit à l’assistance jusqu’à la régularisation intégrale."],
+  ["Quels sont les montants de l’assistance en cas de décès ?", "Aucune assistance financière n’est prévue avant neuf mois d’ancienneté. À partir de neuf mois et avant six ans, le montant brut est de 750 000 FCFA ; de six à moins de dix ans, il est de 850 000 FCFA ; à partir de dix ans, il est de 1 000 000 FCFA. Le montant versé est diminué des droits prévus pour le remplacement. Le membre doit être à jour de toutes ses obligations."],
+  ["Que se passe-t-il en cas de décès pendant la période de carence ?", "Le membre est remplacé sans nouvelle adhésion. Le remplaçant reprend un nouveau cycle de carence de huit échéances selon les règles de la mutuelle."],
+  ["Les droits versés sont-ils remboursables ?", "Non. Les droits d’adhésion, les échéances de carence et les appels de reconstitution ne sont pas remboursables."],
+  ["Que puis-je faire dans mon Espace Membre ?", "Selon l’état de votre dossier et les droits associés à votre compte, vous pouvez consulter votre adhésion, suivre les paiements et les carences, consulter les appels de reconstitution et les notifications, déclarer un décès, effectuer une demande de prêt et accéder aux documents de votre adhésion."],
+  ["Comment obtenir ma fiche d’adhésion ?", "Après validation de votre dossier et connexion à l’Espace Membre, vous pouvez accéder à votre fiche d’adhésion. La génération du document peut nécessiter l’enregistrement de votre signature."],
+  ["Comment vérifier une carte ou une fiche de membre ?", "Scannez le QR code du document ou ouvrez son lien public de vérification. La page de vérification affiche les informations prévues pour confirmer l’identification du membre."],
+  ["Comment fonctionne le prêt ?", "La mutuelle prévoit un dispositif de prêt à partir de 50 000 FCFA. L’accès, le montant accordé, le plafond applicable et les modalités de remboursement dépendent de l’ancienneté, de l’examen de la demande et des règles confirmées par la mutuelle. Une demande depuis l’Espace Membre ne vaut pas accord automatique."],
+  ["À quel moment puis-je faire une deuxième adhésion individuelle ?", "Pour une adhésion individuelle, la deuxième adhésion intervient sept jours après la première, conformément au délai prévu par la mutuelle."],
+  ["Comment suivre les annonces et les notifications ?", "Les informations et notifications liées à votre dossier sont consultables dans l’Espace Membre. Certaines alertes peuvent également être reçues sur votre appareil si les notifications y sont autorisées."],
+  ["Comment joindre la mutuelle ?", "Consultez la page Contact pour appeler l’un des numéros de permanence ou préparer un message à envoyer sur WhatsApp."],
+];;
 
 export default function PublicInfo({ page }: { page: Page }) {
   if (page === "about") return <SiteLayout>
