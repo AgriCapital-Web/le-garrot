@@ -68,7 +68,7 @@ export default async function handler(req, res) {
   let articleImage = "";
   const articleMatch = pathname.match(/^\/actualites\/([^/]+)\/?$/);
   if (articleMatch && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
-    const base = String(process.env.SUPABASE_URL).replace(/\\/+$/, "");
+    const base = String(process.env.SUPABASE_URL).replace(/\/+$/+$/, "");
     const key = process.env.SUPABASE_ANON_KEY;
     try {
       const query = new URLSearchParams({
