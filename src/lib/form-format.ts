@@ -7,3 +7,8 @@ export function majuscules(value: string): string {
 export function premiereLettreMajuscule(value: string): string {
   return value.replace(/^(\s*)(\p{L})/u, (_match, espaces: string, lettre: string) => espaces + lettre.toLocaleUpperCase("fr-FR"));
 }
+
+/** Normalise les identifiants techniques et adresses e-mail en minuscules. */
+export function minuscules(value: string): string {
+  return value.toLocaleLowerCase("en-US");
+}
