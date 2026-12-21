@@ -1,4 +1,4 @@
-import { neon, neonRpc } from "@/integrations/neon/client";
+import { supabase, supabaseRpc } from "@/integrations/supabase/client";
 
 type MemberCredentials = { ok?: boolean; email?: string; password?: string; error?: string };
 const messageAuth = (error: unknown, fallback: string) => {
@@ -37,31 +37,31 @@ export async function ouvrirAccesMembre(numero: string, telephone: string): Prom
   const phone = telephone.trim();
   const credentials = await verifierIdentite(reference, phone);
 
-  const current = await neon.auth.getSession();
+  const current = await supabase.auth.getSession();
   let session = current.data.session;
   const currentEmail = session?.user?.email?.toLowerCase();
   if (currentEmail && currentEmail !== credentials.email.toLowerCase()) {
-    const signedOut = await neon.auth.signOut();
+    const signedOut = await supabase.auth.signOut();
     if (signedOut.error) throw new Error(messageAuth(signedOut.error, "Impossible de fermer la session précédente."));
     session = null;
   }
 
   if (!session) {
-    let signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
+    let signIn = await supabase.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
     if (signIn.error) {
-      const signUp = await neon.auth.signUp({
+      const signUp = await supabase.auth.signUp({
         email: credentials.email,
         password: credentials.password,
         options: { data: { name: "Membre LE GARROT", account_type: "adherent" } },
       });
       if (signUp.error) {
-        signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
+        signIn = await supabase.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
         if (signIn.error) throw new Error(messageAuth(signIn.error, "Connexion impossible. Vérifiez vos informations."));
         session = signIn.data.session;
       } else {
         session = signUp.data.session;
         if (!session) {
-          signIn = await neon.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
+          signIn = await supabase.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
           if (signIn.error) throw new Error(messageAuth(signIn.error, "Le compte membre existe mais sa session n'a pas pu être ouverte."));
           session = signIn.data.session;
         }
@@ -75,6 +75,6 @@ export async function ouvrirAccesMembre(numero: string, telephone: string): Prom
     throw new Error("Votre identité a été reconnue, mais la session sécurisée n’a pas été établie. Réessayez.");
   }
 
-  const { error } = await neonRpc<string>("lier_compte_adhesion", { _numero: reference, _telephone: phone });
+  const { error } = await supabaseRpc<string>("lier_compte_adhesion", { _numero: reference, _telephone: phone });
   if (error) throw new Error(messageAuth(error, "Votre espace n’a pas pu être associé. Contactez le bureau."));
 }
