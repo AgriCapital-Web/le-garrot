@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Phone, MessageCircle, Clock3 } from "lucide-react";
+import { Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
