@@ -19,14 +19,14 @@ small{display:block;color:#667085;margin-top:8px;line-height:1.45}
 <body>
 <main>
 <h1>Créer le super administrateur</h1>
-<p>Initialisation unique du compte principal de LE GARROT. Un lien de validation sera envoyé à l’adresse de l’administrateur. Après validation, le compte sera activé avec le mot de passe choisi. Vous pourrez ensuite vous connecter avec votre identifiant administrateur.</p>
+
 <label>Nom d’utilisateur</label><input value="garrotadmin" readonly>
 <label>Adresse administrateur</label><input value="innocentkoffi1@gmail.com" readonly>
 <label for="password">Choisir le mot de passe</label>
 <input id="password" type="password" autocomplete="new-password" minlength="10" required placeholder="10 caractères minimum">
-<small>Ce mot de passe sera utilisé après validation de l’adresse e-mail.</small>
+
 <button id="submit">Envoyer le lien et créer le compte</button>
-<div id="status" class="notice" role="status">Prêt pour l’initialisation.</div>
+<div id="status" class="notice" role="status" hidden></div>
 </main>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -34,7 +34,7 @@ const EMAIL="innocentkoffi1@gmail.com";
 const APP_ORIGIN = window.location.origin;
 const LOGIN_URL = new URL("/be/login?initialisation=success", APP_ORIGIN).toString();
 const button=document.getElementById("submit"),status=document.getElementById("status"),password=document.getElementById("password");
-function message(value,success=false){status.textContent=value;status.classList.toggle("success",success);}
+function message(value,success=false){status.hidden=false;status.textContent=value;status.classList.toggle("success",success);}
 let supabase;
 try {
  const configResponse = await fetch(new URL("/api/bootstrap-config", APP_ORIGIN), { headers: { Accept: "application/json" }, cache: "no-store" });
