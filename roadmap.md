@@ -42,5 +42,5 @@
 - [x] Aucune adresse de production n'est une constante de l'application.
 - [x] Les URL de retour sont construites depuis window.location.origin ou l'origine de la requête validée.
 - [x] Les API appliquent une politique same-origin dynamique, indépendante du nom d'hôte.
-- [ ] Vérifier les URL de redirection autorisées du fournisseur d'authentification pour permettre les origines de déploiement prévues, sans utiliser d'URL de production figée.
-- [ ] Après chaque rattachement ou changement d'alias dans Vercel, contrôler le parcours d'authentification et les liens e-mail sans modifier le code.
+- [ ] Dans Supabase Auth, autoriser le callback multi-hôte limité au chemin `https://**/bootstrap-admin.html` ; ne pas utiliser de joker global sur tous les chemins.
+- [ ] Vérifier que le modèle d’e-mail utilise `{{ .ConfirmationURL }}` ou `{{ .RedirectTo }}` et que le callback conserve l’origine de l’hôte courant après chaque changement d’alias.

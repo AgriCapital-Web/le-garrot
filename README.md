@@ -122,3 +122,5 @@ LE GARROT ne possède aucune adresse web canonique inscrite dans le code ou la d
 - Le rattachement, le retrait ou le remplacement d’un domaine se fait exclusivement dans les paramètres de l’hébergeur et ne nécessite aucune modification du dépôt.
 - Les liens d’authentification doivent toujours recevoir explicitement l’URL de retour calculée depuis l’origine courante ; l’URL de site configurée chez le fournisseur d’authentification ne sert que de valeur de repli et ne doit pas être utilisée comme adresse de production.
 - Ne jamais autoriser une URL de retour fournie par un paramètre utilisateur ; seule l’origine courante de l’application est une source valable.
+- Configuration Supabase Auth requise pour le bootstrap : autoriser uniquement le chemin de callback avec le motif HTTPS multi-hôte `https://**/bootstrap-admin.html`. Ce motif laisse changer l’hôte sans ouvrir tous les chemins de redirection.
+- Le Site URL du fournisseur reste un fallback et ne doit pas servir de callback explicite. Les e-mails doivent utiliser le lien de confirmation Supabase (`{{ .ConfirmationURL }}`) ou la valeur dynamique `{{ .RedirectTo }}`, jamais une URL de site figée.
