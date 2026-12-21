@@ -22,14 +22,14 @@ export const SiteFooter = () => (
       <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-[.14em] text-orange-300">Nous joindre</p>
         <div className="mt-4 flex flex-col gap-3">
-          {CONTACTS.map(c=><a key={c} href={`tel:${c.replace(/\s/g,"")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 hover:text-white"><Phone className="h-4 w-4 text-orange-300"/>{c}</a>)}
+          {CONTACTS.map(c=><a key={c} href={`tel:${c.replace(/\\s/g,"")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 hover:text-white"><Phone className="h-4 w-4 text-orange-300"/>{c}</a>)}
           <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 hover:text-white"><MessageCircle className="h-4 w-4 text-orange-300"/>Écrire sur WhatsApp <ArrowUpRight className="h-3.5 w-3.5"/></a>
         </div>
       </div>
     </div>
     <div className="border-t border-white/10"><div className="container flex flex-col gap-2 py-4 text-center text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between sm:text-left">
       <span>© {new Date().getFullYear()} LE GARROT. Tous droits réservés.</span>
-      <span className="font-semibold"><span className="text-white">par InovDigit_</span><span className="text-amber-400">Studio</span></span>
+      <a href="https://ikoffi.agricapital.ci" target="_blank" rel="noopener noreferrer" aria-label="Visiter le site InovDigit Studio (nouvel onglet)" className="inline-flex items-center justify-center gap-0.5 font-semibold transition-colors hover:text-white hover:underline sm:justify-end"><span className="text-white">par InovDigit_</span><span className="text-amber-400">Studio</span><ArrowUpRight className="ml-1 h-3 w-3" aria-hidden="true"/></a>
     </div></div>
   </footer>
 );
