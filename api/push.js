@@ -9,10 +9,15 @@ async function subscribe(req,res,user,client){
   const {error}=await client.from("push_subscriptions").delete().eq("user_id",user.id).eq("endpoint",endpoint);
   if(error)throw error;return res.status(200).json({success:true});
  }
- if(!await hasGarrotCommAccess(client))return res.status(403).json({error:"Accès Garrot_Comm non autorisé."});
+ const adhesionId=isUuid(body.adhesionId)?body.adhesionId:null;
+ if(adhesionId){
+  const {data:adhesion,error:adhesionError}=await client.from("adhesions").select("id").eq("id",adhesionId).eq("user_id",user.id).maybeSingle();
+  if(adhesionError)throw adhesionError;
+  if(!adhesion)return res.status(403).json({error:"Ce dossier n’est pas associé à votre compte."});
+ }
  const p256dh=subscription.keys?.p256dh;const auth=subscription.keys?.auth;
  if(typeof p256dh!=="string"||typeof auth!=="string")return res.status(400).json({error:"Clés de chiffrement de l’appareil manquantes."});
- const {error}=await client.from("push_subscriptions").upsert({user_id:user.id,endpoint,p256dh,auth,user_agent:String(req.headers["user-agent"]||"").slice(0,500),statut:"actif",updated_at:new Date().toISOString()},{onConflict:"user_id,endpoint"});
+ const {error}=await client.from("push_subscriptions").upsert({user_id:user.id,adhesion_id:adhesionId,endpoint,p256dh,auth,user_agent:String(req.headers["user-agent"]||"").slice(0,500),statut:"actif",updated_at:new Date().toISOString()},{onConflict:"user_id,endpoint"});
  if(error)throw error;return res.status(200).json({success:true});
 }
 async function sendNotification(req,res,user,client){
