@@ -55,7 +55,7 @@ if ("serviceWorker" in navigator) {
         if (document.visibilityState === "visible") verifierMiseAJour();
       });
       window.addEventListener("online", verifierMiseAJour);
-      const verificationPeriodique = window.setInterval(verifierMiseAJour, 15 * 60 * 1000);
+      const verificationPeriodique = window.setInterval(verifierMiseAJour, 60 * 1000);
       window.addEventListener("pagehide", () => window.clearInterval(verificationPeriodique), { once: true });
     }).catch((error) => console.warn("[LE GARROT] Service worker indisponible", error));
   }, { once: true });
