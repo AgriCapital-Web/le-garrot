@@ -33,7 +33,7 @@ type AdhesionRow = {
 type CoveredRow = { nom?: NullableText; prenoms?: NullableText; type_piece?: NullableText; numero_piece?: NullableText };
 export type Sql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Record<string, unknown>[]>;
 
-export async function getFicheData(sql: Sql, adhesionId: string): Promise<FicheData> {
+export async function getFicheData(sql: Sql, adhesionId: string, authorization?: string): Promise<FicheData> {
   const [adhesionRow] = await sql`select * from public.adhesions where id = ${adhesionId} and archive_at is null`;
   if (!adhesionRow) throw new Error("Adhésion introuvable.");
   const a = adhesionRow as unknown as AdhesionRow;
@@ -74,7 +74,7 @@ export async function getFicheData(sql: Sql, adhesionId: string): Promise<FicheD
       {
         kind: "fields",
         title: "Adhérent principal / Tuteur",
-        side: { type: "photo", image: await loadImage(a.photo_b64 ?? photoDocument?.object_key) },
+        side: { type: "photo", image: await loadImage(a.photo_b64 ?? (photoDocument?.object_key ? 'private:' + String(photoDocument.object_key) : null), authorization) },
         fields: [
           { label: "Nom", value: a.nom },
           { label: "Prénoms", value: a.prenoms },
@@ -136,7 +136,7 @@ export async function getFicheData(sql: Sql, adhesionId: string): Promise<FicheD
       },
     ],
     signature: {
-      image: await loadImage(a.signature_b64 ?? signatureDocument?.object_key),
+      image: await loadImage(a.signature_b64 ?? (signatureDocument?.object_key ? 'private:' + String(signatureDocument.object_key) : null), authorization),
       place: a.commune || a.departement || a.pays_residence,
       signedAt: a.signed_at ?? a.created_at,
     },
