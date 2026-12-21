@@ -5,12 +5,12 @@ import { CalendarDays, MessageSquareText, UserRoundCheck, UserRoundX, Search, Re
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 
 type Avis = { id: string; type_visiteur: "membre" | "non_membre" | "ancien_membre" | "ne_sait_pas"; reponses: Record<string, string | string[]>; version_questionnaire: string; page_source: string; contact_nom: string | null; contact_prenoms: string | null; contact_telephone: string | null; contact_email: string | null; contact_departement: string | null; consentement_prospection: boolean; created_at: string };
 type AvisQueryResult = { data: Avis[] | null; error: { message: string } | null };
 type AvisQuery = { select: (columns: string) => AvisQuery; order: (column: string, options: { ascending: boolean }) => AvisQuery; limit: (count: number) => Promise<AvisQueryResult> };
-const db = neon as unknown as { from: (table: string) => AvisQuery };
+const db = supabase as unknown as { from: (table: string) => AvisQuery };
 const libelles: Record<string,string> = { connaissance:"Connaissance de LE GARROT", statut:"Relation avec la mutuelle", information:"Canal d’information", numerique:"Usage de LE GARROT 2.0", attentes:"Attentes prioritaires", attentes_membre:"Améliorations de l’espace membre", decouverte:"Découverte de la mutuelle", informations:"Informations attendues", interet:"Services d’intérêt", suggestion:"Suggestion libre" };
 const typeLabel: Record<Avis["type_visiteur"],string> = { membre:"Membre", non_membre:"Non-membre", ancien_membre:"Ancien membre", ne_sait_pas:"Non précisé" };
 const dateFr = (value: string) => new Date(value).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
