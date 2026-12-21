@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import { DEPARTEMENTS_CI } from "@/data/departements-ci";
 
 type Reponses = Record<string, string | string[]>;
 type Question = { key: string; title: string; options: string[]; multiple?: boolean };
 type Contact = { nom: string; prenoms: string; telephone: string; email: string; departement: string; consentement: boolean };
-const db = neon as unknown as { rpc: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<{ data: T | null; error: { message?: string } | null }> };
+const db = supabase as unknown as { rpc: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<{ data: T | null; error: { message?: string } | null }> };
 const DEVICE_KEY = "garrot-avis-device-id-v1";
 const COMPLETE_KEY = "garrot-avis-complete-v2";
 function identifiantAppareil() {
