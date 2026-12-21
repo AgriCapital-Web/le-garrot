@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Initialisation du super administrateur — LE GARROT</title>
+<style>
+:root{color-scheme:light;font-family:Inter,Arial,sans-serif;background:#f4f6f8;color:#14213d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+main{width:min(100%,520px);background:#fff;border:1px solid #e1e6ec;border-radius:18px;padding:32px;box-shadow:0 12px 40px #14213d12}
+h1{font-size:23px;margin:0 0 8px}p{line-height:1.55;color:#5a6677}label{display:block;font-size:13px;font-weight:700;margin:18px 0 7px}
+input{width:100%;padding:13px 14px;border:1px solid #cbd4df;border-radius:10px;font-size:16px;background:#fff;color:#14213d}
+button{width:100%;border:0;border-radius:10px;padding:14px;margin-top:22px;background:#123d70;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.notice{padding:12px 14px;border-radius:10px;background:#f1f5f9;color:#344054;margin-top:16px;white-space:pre-wrap}.warning{font-size:12px;color:#8b4c00;background:#fff7e8;border:1px solid #f4dfb7;padding:12px;border-radius:10px;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Initialisation du super administrateur</h1>
+<p>Cette opération crée le compte principal de LE GARROT dans Supabase. Le compte sera obligé de changer son mot de passe lors de sa première connexion au Bureau.</p>
+<label>Nom d’utilisateur</label><input value="garrotadmin" readonly>
+<label>Adresse de compte</label><input value="innocentkoffi1@gmail.com" readonly>
+<label for="password">Mot de passe temporaire</label><input id="password" type="password" autocomplete="new-password" minlength="10" required placeholder="Saisir le mot de passe temporaire">
+<label for="confirm">Confirmation de l’opération</label><input id="confirm" autocomplete="off" required placeholder="Écrire exactement : CREER GARROTADMIN">
+<button id="submit">Créer et activer le super administrateur</button>
+<div id="status" class="notice" role="status">Prêt pour l’initialisation.</div>
+<div class="warning">Page d’initialisation à usage unique. Ne partagez pas cette adresse. Après la création, la base refusera toute nouvelle initialisation du super administrateur.</div>
+</main>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const supabase=createClient("https://kydlpwodbskftqtfjdld.supabase.co","sb_publishable_23BQ7MNztuGEcEyj0Cp2ew_ieHgCzHy",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"garrot-admin-bootstrap"}});
+const button=document.getElementById("submit"),status=document.getElementById("status"),password=document.getElementById("password"),confirm=document.getElementById("confirm");
+function message(value){status.textContent=value;}
+async function finish(){
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||user?.email?.toLowerCase()!=="innocentkoffi1@gmail.com")throw new Error("Connectez-vous avec le compte de l’adresse innocentkoffi1@gmail.com.");
+ const {data,error}=await supabase.rpc("bootstrap_super_admin");
+ if(error)throw new Error(error.message||"Impossible de créer le super administrateur.");
+ await supabase.auth.signOut();
+ message("Compte garrotadmin créé. Connectez-vous sur le site avec le nom d’utilisateur garrotadmin et le mot de passe temporaire, puis changez-le immédiatement.");
+ button.disabled=true;button.textContent="Initialisation terminée";
+}
+async function run(){
+ button.disabled=true;button.textContent="Initialisation…";
+ try{
+  if(confirm.value.trim()!=="CREER GARROTADMIN")throw new Error("Confirmez l’opération en écrivant CREER GARROTADMIN.");
+  if(password.value.length<10)throw new Error("Le mot de passe temporaire doit contenir au moins 10 caractères.");
+  const {data,error}=await supabase.auth.signUp({email:"innocentkoffi1@gmail.com",password:password.value,options:{data:{username:"garrotadmin",account_type:"super_admin"},emailRedirectTo:window.location.href}});
+  if(error&&!/already registered|already been registered/i.test(error.message))throw error;
+  if(data?.session){await finish();return;}
+  const {data:login,error:loginError}=await supabase.auth.signInWithPassword({email:"innocentkoffi1@gmail.com",password:password.value});
+  if(!loginError&&login?.session){await finish();return;}
+  message("Une confirmation d’adresse peut être nécessaire. Consultez la boîte de réception de innocentkoffi1@gmail.com, ouvrez le lien Supabase, puis revenez sur cette page. La finalisation se fera après confirmation.");
+  button.textContent="En attente de confirmation";
+ }catch(error){message(error instanceof Error?error.message:"Initialisation impossible.");button.disabled=false;button.textContent="Réessayer";}
+}
+button.addEventListener("click",run);
+(async()=>{try{const {data:{session}}=await supabase.auth.getSession();if(session){const {data:{user}}=await supabase.auth.getUser();if(user?.email?.toLowerCase()==="innocentkoffi1@gmail.com"){message("Session confirmée. Finalisation de la création du super administrateur…");await finish();}}}catch(error){message(error instanceof Error?error.message:"Session à vérifier.");}})();
+</script>
+</body>
+</html>
