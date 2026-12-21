@@ -8,7 +8,7 @@ const handlers={"member-login":memberLogin,"resolve-identifier":resolveIdentifie
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, max-age=0");
  if(!applyOriginHeaders(req,res))return res.status(403).json({error:"Origine non autorisée pour ce service."});
- const value=req.query?.path;const action=Array.isArray(value)?String(value[0]||""):String(value||"");
+ const value=req.query?.path ?? req.query?.action;const action=Array.isArray(value)?String(value[value.length-1]||""):String(value||"");
  const route=handlers[action];if(!route)return res.status(404).json({error:"Route d’authentification introuvable."});
  if(req.method==="OPTIONS")return res.status(204).end();
  return route(req,res);
