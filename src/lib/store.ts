@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { neon, backendConfigured } from "@/integrations/neon/client";
+import { supabase, backendConfigured } from "@/integrations/supabase/client";
 import { FORMULES, CARENCE_MOIS, CARENCE_PAR_PERSONNE, cleIdentite, situationCarences, ageAns, issueDeces, tarifsPourEffectif, type Formule } from "./mutuelle";
 import { televerserDocument, ouvrirDocument } from "./storage";
 
@@ -36,21 +36,21 @@ const ok = <T,>(r: { data: T | null; error: { message: string } | null }, label:
 };
 async function charger(userId: string, estBureau: boolean): Promise<Data> {
   if (!backendConfigured) throw new ErreurMetier("Service de données indisponible.");
-  const base = neon.from("adhesions").select("*").order("created_at", { ascending: false });
+  const base = supabase.from("adhesions").select("*").order("created_at", { ascending: false });
   const ar = estBureau ? await base : await base.eq("user_id", userId);
   const a = ok(ar, "Lecture des adhésions");
   const ids = a.map((x) => String(x.id));
   const empty = { data: [], error: null };
   const [m, p, d, pr, rc, rl] = await Promise.all([
-    ids.length ? neon.from("membres").select("*").in("adhesion_id", ids).order("created_at") : Promise.resolve(empty),
-    ids.length ? neon.from("paiements").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
-    ids.length ? neon.from("dossiers").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
-    ids.length ? neon.from("prets").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? supabase.from("membres").select("*").in("adhesion_id", ids).order("created_at") : Promise.resolve(empty),
+    ids.length ? supabase.from("paiements").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? supabase.from("dossiers").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    ids.length ? supabase.from("prets").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
     // Les politiques RLS limitent déjà les lignes aux reconstitutions visibles
     // par le membre connecté ou par le Bureau. Éviter le filtre OR composé
     // qui peut être rejeté par le parseur PostgREST selon le nombre d'adhésions.
-    neon.from("reconstitutions").select("*").order("created_at", { ascending: false }),
-    estBureau && ids.length ? neon.from("relances").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
+    supabase.from("reconstitutions").select("*").order("created_at", { ascending: false }),
+    estBureau && ids.length ? supabase.from("relances").select("*").in("adhesion_id", ids).order("created_at", { ascending: false }) : Promise.resolve(empty),
   ]);
   const membres = ok(m, "Lecture des membres").map((x) => ({ id: x.id, adhesionId: x.adhesion_id, nom: x.nom, prenoms: x.prenoms, dateNaissance: x.date_naissance ?? null, lien: x.lien, typePiece: x.type_piece ?? undefined, numeroPiece: x.numero_piece ?? undefined, statut: x.statut as Membre["statut"], retireAt: x.retire_at ?? undefined, motifRetrait: x.motif_retrait ?? undefined, carenceDebut: x.carence_debut, inscritLe: x.inscrit_le, carencesPayees: Number(x.carences_payees), remplaceId: x.remplace_id ?? undefined }));
   return {
@@ -100,7 +100,7 @@ export async function creerAdhesion(a: { nom: string; prenoms: string; telephone
   const cles = a.membres.map((m) => cleIdentite(m.nom, m.prenoms, m.dateNaissance));
   if (new Set(cles).size !== cles.length) throw new ErreurMetier("La même personne ne peut pas être inscrite deux fois.");
   const { membres, ...t } = a;
-  const { data, error } = await neon.rpc("creer_adhesion", { _tuteur: t, _membres: membres.map((m, i) => ({ ...m, cleIdentite: cles[i] })) });
+  const { data, error } = await supabase.rpc("creer_adhesion", { _tuteur: t, _membres: membres.map((m, i) => ({ ...m, cleIdentite: cles[i] })) });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Une des personnes est déjà inscrite à la mutuelle." : error.message);
   if (!data) throw new ErreurMetier("Adhésion non enregistrée.");
   return data;
@@ -184,10 +184,10 @@ export async function declarerDeces(d: Data, p: { adhesionId: string; membreId: 
     pieces.push(key);
     if (!photoKey && f.type.startsWith("image/")) photoKey = key;
   }
-  ok(await neon.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, photo_key: photoKey, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }), "Enregistrement du dossier");
+  ok(await supabase.from("dossiers").insert({ adhesion_id: p.adhesionId, membre_id: p.membreId, date_deces: p.dateDeces, declarant: p.declarant, telephone_declarant: p.telephoneDeclarant, commentaire: p.commentaire, pieces, photo_key: photoKey, historique: [{ date: new Date().toISOString(), etape: "soumis", note: "Dossier déposé" }] }), "Enregistrement du dossier");
 }
 export async function ouvrirFicheAdhesion(adhesionId: string) {
-  const { data, error } = await neon.from("adhesion_documents").select("object_key").eq("adhesion_id", adhesionId).eq("document_type", "fiche_adhesion_pdf").maybeSingle();
+  const { data, error } = await supabase.from("adhesion_documents").select("object_key").eq("adhesion_id", adhesionId).eq("document_type", "fiche_adhesion_pdf").maybeSingle();
   if (error) throw new ErreurMetier(error.message);
   if (!data?.object_key) throw new ErreurMetier("La fiche officielle n’a pas encore été validée par le Bureau.");
   await ouvrirDocument(adhesionId, "pieces-adhesion", data.object_key);
@@ -197,21 +197,21 @@ export async function ouvrirPiece(chemin: string, adhesionId?: string) {
   await ouvrirDocument(adhesionId, "pieces-deces", chemin);
 }
 export async function avancerDossier(x: Dossier, etape: EtapeDossier, note = "") {
-  ok(await neon.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id), "Mise à jour du dossier");
+  ok(await supabase.from("dossiers").update({ etape, historique: [...x.historique, { date: new Date().toISOString(), etape, note }] }).eq("id", x.id), "Mise à jour du dossier");
 }
 /** Remplacement du défunt : pas de nouvelle adhésion, carences à zéro. */
 export async function archiverAdhesion(adhesionId: string, raison: string) {
-  const { error } = await neon.rpc("archiver_adhesion", { _adhesion_id: adhesionId, _raison: raison });
+  const { error } = await supabase.rpc("archiver_adhesion", { _adhesion_id: adhesionId, _raison: raison });
   if (error) throw new ErreurMetier(error.message);
 }
 export async function retirerMembre(membreId: string, raison: string) {
-  const { error } = await neon.rpc("retirer_membre", { _membre_id: membreId, _raison: raison });
+  const { error } = await supabase.rpc("retirer_membre", { _membre_id: membreId, _raison: raison });
   if (error) throw new ErreurMetier(error.message);
 }
 export async function remplacerMembre(adhesionId: string, ancienId: string, n: NouveauMembre) {
-  const { error } = await neon.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
+  const { error } = await supabase.rpc("remplacer_membre", { _adhesion_id: adhesionId, _ancien_id: ancienId, _membre: { ...n, cleIdentite: cleIdentite(n.nom, n.prenoms, n.dateNaissance) } });
   if (error) throw new ErreurMetier(error.code === "23505" ? "Cette personne est déjà inscrite à la mutuelle." : error.message);
 }
-export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await neon.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif }), "Création de la demande de prêt"); };
-export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await neon.from("prets").update({ statut }).eq("id", id), "Mise à jour du prêt"); };
-export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await neon.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif }), "Enregistrement de la relance"); };
+export const demanderPret = async (p: { adhesionId: string; montant: number; mois: number; motif: string }) => { ok(await supabase.from("prets").insert({ adhesion_id: p.adhesionId, montant: p.montant, mois: p.mois, motif: p.motif }), "Création de la demande de prêt"); };
+export const majPret = async (id: string, statut: Pret["statut"]) => { ok(await supabase.from("prets").update({ statut }).eq("id", id), "Mise à jour du prêt"); };
+export const noterRelance = async (r: { adhesionId: string; canal: string; motif: string }) => { ok(await supabase.from("relances").insert({ adhesion_id: r.adhesionId, canal: r.canal, motif: r.motif }), "Enregistrement de la relance"); };
