@@ -28,7 +28,9 @@ export async function televerserDocument(adhesionId:string,_bucket:"pieces-deces
  return uploadDocument(adhesionId,file);
 }
 export async function televerserDocumentPublic(adhesionId:string,file:File){
- return uploadDocument(adhesionId,file);
+ const type=validateFile(file);
+ const key=await uploadDocument(adhesionId,file);
+ return {key,contentType:type};
 }
 async function downloadPrivate(key:string,adhesionId?:string){
  if(adhesionId)validateKey(adhesionId,key);
