@@ -1,4 +1,3 @@
-import postgres from "postgres";
 import { createHash } from "node:crypto";
 
 const ORIGINS = new Set(["https://legarrot.ci", "https://www.legarrot.ci", "https://legarrot.agricapital.ci"]);
@@ -13,16 +12,8 @@ const CARENCE_MOIS = 8;
 const CARENCE_PAR_PERSONNE = 2000;
 const MAX_MESSAGE = 1800;
 const rateWindows = new Map();
-let database;
-
 const normalize = (value) => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/[^a-z0-9+\s-]/g, " ").replace(/\s+/g, " ").trim();
 const money = (value) => new Intl.NumberFormat("fr-FR").format(value).replace(/\u202f|\u00a0/g, " ") + " FCFA";
-const getDatabase = () => {
-  if (!process.env.DATABASE_URL) return null;
-  if (!database) database = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 20, connect_timeout: 4, prepare: false });
-  return database;
-};
-
 function limited(key, maximum = 24) {
   const now = Date.now();
   const old = rateWindows.get(key);
