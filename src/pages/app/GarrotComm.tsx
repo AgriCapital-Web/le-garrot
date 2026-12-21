@@ -285,11 +285,18 @@ export default function GarrotComm() {
         if(refreshed.error||!refreshed.data.session?.access_token)throw new Error("La session ne peut pas être renouvelée sur cet appareil. Fermez puis rouvrez votre session.");
         accessToken=refreshed.data.session.access_token;
       }
-      const saved=await fetch("/api/push?operation=subscribe",{
+      const envoyerAbonnement=(token:string)=>fetch("/api/push?operation=subscribe",{
         method:"POST",
-        headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
         body:JSON.stringify({subscription}),
       });
+      let saved=await envoyerAbonnement(accessToken);
+      if(saved.status===401){
+        const refreshed=await supabase.auth.refreshSession();
+        const refreshedToken=refreshed.data.session?.access_token;
+        if(refreshed.error||!refreshedToken)throw new Error("La session ne peut pas être renouvelée. Reconnectez-vous.");
+        saved=await envoyerAbonnement(refreshedToken);
+      }
       if(!saved.ok){
         const detail=await saved.json().catch(()=>({}));
         throw new Error(detail.error||"L’appareil n’a pas pu être enregistré.");
