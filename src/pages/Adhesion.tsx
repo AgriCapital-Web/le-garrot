@@ -224,6 +224,8 @@ export default function Adhesion() {
   const [brouillonCharge, setBrouillonCharge] = useState(false);
   const [brouillonEtat, setBrouillonEtat] = useState<"chargement" | "enregistrement" | "enregistre" | "erreur">("chargement");
   const [progression, setProgression] = useState({ phase: "", fait: 0, total: 0 });
+  const photoTuteurUrl = useMemo(() => tuteur.photo ? URL.createObjectURL(tuteur.photo) : "", [tuteur.photo]);
+  useEffect(() => () => { if (photoTuteurUrl) URL.revokeObjectURL(photoTuteurUrl); }, [photoTuteurUrl]);
   useEffect(() => {
     // Précharger le moteur OCR dès l’ouverture du formulaire pour que la
     // première lecture commence sans attendre l’initialisation des modèles.
@@ -476,7 +478,7 @@ export default function Adhesion() {
         } catch (authError) {
           console.error("Ouverture automatique de l’espace membre impossible après adhésion :", authError);
           setPrepare(true);
-          setMessage("Votre adhésion est enregistrée, mais l’ouverture automatique de votre espace n’a pas abouti. Réessayez avec votre référence et le téléphone enregistré.");
+          setMessage("Félicitations ! Votre adhésion à la Mutuelle d’Assistance LE GARROT a été enregistrée avec succès. Votre dossier est créé. Vous pouvez accéder à votre tableau de bord membre pour consulter votre espace et suivre les prochaines étapes.");
           return;
         }
       }
@@ -601,16 +603,22 @@ export default function Adhesion() {
               </div>
             </Bloc>}
 
-            {etape === 5 && <Bloc titre="Récap" >
-              <div className="space-y-3 text-sm">
-                <p><b>Tuteur :</b> {tuteur.nom} {tuteur.prenoms}</p>
-                <p><b>Adresse :</b> {tuteur.adresse}</p>
-                <p><b>WhatsApp :</b> {tuteur.whatsapp}</p>
-                <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece || "Numéro manquant"}</p>
-                <div className="border-t pt-3"><b>Sous-tuteurs :</b>{personnes.length ? personnes.map((personne, index) => <div key={personne.id} className="mt-1"><p>{personne.nomComplet || `Sous-tuteur ${index + 1}`}</p><p className="text-xs text-muted-foreground">Pièce : {personne.identite.typePiece} — {personne.identite.numeroPiece || "Numéro manquant"}</p></div>) : <p>À compléter</p>}</div>
-                <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.filiation} · {ayantDroit.adresse}</p><p>{ayantDroit.whatsapp} · {ayantDroit.secondaire || "—"}</p></div>
-                <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div>
-                <div className="border-t pt-3 space-y-2"><p className="font-semibold">Droit d’adhésion</p><p>Vous + {personnes.length} sous-tuteur{personnes.length > 1 ? "s" : ""} = <strong>{formatFCFA(adhesion)}</strong></p><p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p></div>
+            {etape === 5 && <Bloc titre="Récapitulatif de votre adhésion" >
+              <div className="grid grid-cols-[minmax(0,1fr)_112px] items-start gap-4 sm:grid-cols-[minmax(0,1fr)_176px] sm:gap-6">
+                <div className="min-w-0 space-y-3 text-sm">
+                  <p><b>Tuteur :</b> {tuteur.nom} {tuteur.prenoms}</p>
+                  <p><b>Adresse :</b> {tuteur.adresse}</p>
+                  <p><b>WhatsApp :</b> {tuteur.whatsapp}</p>
+                  <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece || "Numéro manquant"}</p>
+                  <div className="border-t pt-3"><b>Sous-tuteurs :</b>{personnes.length ? personnes.map((personne, index) => <div key={personne.id} className="mt-1"><p>{personne.nomComplet || `Sous-tuteur ${index + 1}`}</p><p className="text-xs text-muted-foreground">Pièce : {personne.identite.typePiece} — {personne.identite.numeroPiece || "Numéro manquant"}</p></div>) : <p>À compléter</p>}</div>
+                  <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.filiation} · {ayantDroit.adresse}</p><p>{ayantDroit.whatsapp} · {ayantDroit.secondaire || "—"}</p></div>
+                  <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div>
+                  <div className="border-t pt-3 space-y-2"><p className="font-semibold">Droit d’adhésion</p><p>Vous + {personnes.length} sous-tuteur{personnes.length > 1 ? "s" : ""} = <strong>{formatFCFA(adhesion)}</strong></p><p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p></div>
+                </div>
+                <div className="sticky top-24 justify-self-end w-full max-w-[112px] overflow-hidden rounded-xl border border-border bg-muted shadow-sm sm:max-w-[176px]">
+                  {photoTuteurUrl ? <img src={photoTuteurUrl} alt={`Photo de ${tuteur.prenoms} ${tuteur.nom}`} className="aspect-[4/5] w-full object-cover object-[center_18%]" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-muted-foreground">Photo non disponible</div>}
+                  <p className="truncate px-2 py-2 text-center text-[10px] font-semibold text-foreground sm:text-xs">{tuteur.prenoms} {tuteur.nom}</p>
+                </div>
               </div>
             </Bloc>}
 
@@ -622,17 +630,26 @@ export default function Adhesion() {
             </div>}
             {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <b>Demande enregistrée.</b>
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">En attente de paiement</span>
+              <div className="grid grid-cols-[minmax(0,1fr)_104px] items-start gap-4 sm:grid-cols-[minmax(0,1fr)_156px] sm:gap-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="text-base">Adhésion enregistrée avec succès</b>
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">En attente de paiement</span>
+                  </div>
+                  <p className="mt-2 leading-relaxed">Félicitations ! Votre adhésion à la Mutuelle d’Assistance LE GARROT est bien enregistrée. Votre dossier est créé dans le registre de la mutuelle. Vous pouvez accéder à votre tableau de bord membre pour consulter votre espace et suivre les prochaines étapes.</p>
+                  <p className="mt-3">Référence : <strong className="font-bold">{reference}</strong></p>
+                  {resumePaiement && <div className="mt-4 grid gap-2 rounded-lg bg-white/80 p-3">
+                    <p className="text-base">Droit d’adhésion : <strong>Vous + {resumePaiement.sousTuteurs} sous-tuteur{resumePaiement.sousTuteurs > 1 ? "s" : ""} = {formatFCFA(resumePaiement.adhesion)}</strong></p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
+                  </div>}
+                  <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
+                  {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon tableau de bord</Button>}
+                </div>
+                <div className="sticky top-24 justify-self-end w-full max-w-[104px] overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm sm:max-w-[156px]">
+                  {photoTuteurUrl ? <img src={photoTuteurUrl} alt={`Photo de ${tuteur.prenoms} ${tuteur.nom}`} className="aspect-[4/5] w-full object-cover object-[center_18%]" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-muted-foreground">Photo non disponible</div>}
+                  <p className="truncate px-2 py-2 text-center text-[10px] font-semibold sm:text-xs">{tuteur.prenoms} {tuteur.nom}</p>
+                </div>
               </div>
-              <p className="mt-2">Référence : <strong>{reference}</strong>. Votre dossier est enregistré dans le registre de la mutuelle.</p>
-              {resumePaiement && <div className="mt-4 grid gap-2 rounded-lg bg-white/80 p-3 sm:grid-cols-2">
-                <p className="text-base">Droit d’adhésion : <strong>Vous + {resumePaiement.sousTuteurs} sous-tuteur{resumePaiement.sousTuteurs > 1 ? "s" : ""} = {formatFCFA(resumePaiement.adhesion)}</strong></p>
-                <p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
-              </div>}
-              <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
-              {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon espace membre</Button>}
             </div>}
             {!prepare && <div className="flex flex-wrap justify-between gap-3">
               <Button type="button" variant="outline" disabled={etape === 1} onClick={() => { setMessage(""); setEtape((n) => n - 1); }}>Précédent</Button>
