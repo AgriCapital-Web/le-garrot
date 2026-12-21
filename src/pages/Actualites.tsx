@@ -84,17 +84,29 @@ function Newsletter() {
   </section>;
 }
 
-function ArticleMediaSequence({ cover, alt, media = [] }: { cover: string | null; alt: string; media?: { type: "image" | "video"; src: string; alt?: string }[] }) {
+function ArticleMediaSequence({ cover, alt, media = [], introPresentation = false }: { cover: string | null; alt: string; media?: { type: "image" | "video"; src: string; alt?: string }[]; introPresentation?: boolean }) {
   const slides = useMemo(() => [
     ...(cover ? [{ type: cover.startsWith("data:video/") ? "video" as const : "image" as const, src: cover, alt }] : []),
     ...media.filter(item => item?.src && (item.type === "image" || item.type === "video")),
   ], [cover, alt, media]);
   const [index, setIndex] = useState(0);
+  const [presentationDone, setPresentationDone] = useState(!introPresentation);
   useEffect(() => {
-    if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!introPresentation || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPresentationDone(true); return; }
+    let position = 1;
+    setIndex(position);
+    setPresentationDone(false);
+    const timer = window.setInterval(() => {
+      if (position < slides.length - 1) { position += 1; setIndex(position); }
+      else { window.clearInterval(timer); setIndex(0); setPresentationDone(true); }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [introPresentation, slides]);
+  useEffect(() => {
+    if (!presentationDone || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setTimeout(() => setIndex(current => (current + 1) % slides.length), 5000);
     return () => window.clearTimeout(timer);
-  }, [index, slides.length]);
+  }, [index, slides.length, presentationDone]);
   if (!slides.length) return <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_70%_25%,#31558d,transparent_40%),linear-gradient(130deg,#071735,#10275a)]" />;
   const current = slides[index % slides.length];
   return <div key={current.src} className="absolute inset-0 -z-20 overflow-hidden bg-[#071735]">
@@ -155,6 +167,7 @@ export default function Actualites() {
                 ...(article.contenu ?? []).filter((bloc) => bloc.type === "image" && bloc.src).map((bloc) => ({ type: "image" as const, src: bloc.src!, alt: bloc.alt })),
                 ...(article.contenu ?? []).filter((bloc) => bloc.type === "video" && bloc.src).map((bloc) => ({ type: "video" as const, src: bloc.src!, alt: bloc.alt })),
               ]}
+              introPresentation
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071735]/75 to-transparent px-5 pb-4 pt-12">
               <p className="text-xs font-semibold text-white/85">Défilement automatique · une image toutes les 5 secondes</p>
@@ -162,7 +175,7 @@ export default function Actualites() {
           </div>
         </div>
       </section>}
-      <article lang="fr" className="container max-w-4xl py-8 sm:py-12">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <span className="font-extrabold text-[#10275a]">InovDigit_</span><span className="font-extrabold text-[#d97706]">Studio</span></p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
+      <article lang="fr" className="container max-w-4xl py-8 sm:py-12">{!article.image_couverture && <div className="mb-10 rounded-2xl bg-[#f3f6fb] p-8 text-[#10275a]"><Newspaper className="h-9 w-9 text-orange-500"/></div>}{(article.contenu ?? []).map((b,i)=><BlocArticle key={i} bloc={b} index={i}/>)}<div className="mt-16 border-t border-slate-200 pt-7"><p className="text-sm font-semibold text-slate-500">Publié par {article.auteur || "LE GARROT"}</p><p className="mt-5 text-sm leading-7 text-slate-600">La vitrine et les services numériques sont accessibles depuis le <Link to="/" className="font-semibold text-[#10275a] underline underline-offset-4">site officiel legarrot.ci</Link>. Les membres se connectent à leur espace avec leurs accès personnels. L’équipe du Bureau Exécutif retrouve son espace sécurisé à partir de la <Link to="/be/login" className="font-semibold text-[#10275a] underline underline-offset-4">page de connexion dédiée</Link>.</p><p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-slate-400">Une réalisation numérique signée <a href="https://ikoffi.agricapital.ci" target="_blank" rel="noopener noreferrer" aria-label="Découvrir InovDigit Studio sur ikoffi.agricapital.ci" className="font-extrabold text-[#10275a] underline decoration-orange-500 underline-offset-4 transition hover:text-orange-600">InovDigit_Studio</a></p><Link to="/actualites" className="mt-5 inline-flex items-center gap-2 font-bold text-orange-600">Toutes les actualités <ArrowRight className="h-4 w-4"/></Link></div></article>
       <Newsletter/>
     </> : <>
       <section className="relative isolate min-h-[min(82vh,850px)] overflow-hidden bg-[#071735] text-white sm:min-h-[min(88vh,900px)]">
