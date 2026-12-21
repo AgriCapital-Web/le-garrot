@@ -93,7 +93,7 @@ export default async function handler(req, res) {
     }
   }
   const isPrivate = PRIVATE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
-  const image = articleImage.startsWith("data:image/") ? origin + "/api/article-image?slug=" + encodeURIComponent(articleMatch?.[1] || "") : /^https?:\/\//i.test(articleImage) ? articleImage : origin + "/og-image-share-v4.jpg";
+  const image = articleImage ? origin + "/api/article-image?slug=" + encodeURIComponent(articleMatch?.[1] || "") : origin + "/og-image-share-v4.jpg";
   const canonical = origin + pathname;
   const shareKey = typeof req.query?.share === "string" ? req.query.share : "";
   const shareUrl = shareKey ? canonical + "?share=" + encodeURIComponent(shareKey) : canonical;
