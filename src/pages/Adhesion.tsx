@@ -514,18 +514,27 @@ export default function Adhesion() {
                   <div className="space-y-1"><Label htmlFor="tuteur-nom">Nom *</Label><Input id="tuteur-nom" required value={tuteur.nom} onChange={(e) => modifierTuteur({ nom: majuscules(e.target.value) })} /></div>
                   <div className="space-y-1"><Label htmlFor="tuteur-prenoms">Prénoms *</Label><Input id="tuteur-prenoms" required value={tuteur.prenoms} onChange={(e) => modifierTuteur({ prenoms: majuscules(e.target.value) })} /></div>
                   <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-adresse">Adresse complète *</Label><Input id="tuteur-adresse" required value={tuteur.adresse} onChange={(e) => modifierTuteur({ adresse: premiereLettreMajuscule(e.target.value) })} placeholder="Adresse complète" /></div>
-                  <div className="space-y-1"><Label htmlFor="tuteur-email">E-mail (facultatif)</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value })} /></div>
                   <div className="space-y-1 sm:col-span-2"><Label>Lieu de résidence *</Label><div className="flex gap-2">
                     <Button type="button" size="sm" variant={tuteur.residenceType === "ci" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "ci", paysResidence: "Côte d’Ivoire" })}>Côte d’Ivoire</Button>
                     <Button type="button" size="sm" variant={tuteur.residenceType === "diaspora" ? "default" : "outline"} onClick={() => modifierTuteur({ residenceType: "diaspora", departement: "", paysResidence: "" })}>Diaspora</Button>
                   </div></div>
                   {tuteur.residenceType === "ci" ? <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-departement">Département *</Label><select id="tuteur-departement" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.departement} onChange={(e) => modifierTuteur({ departement: e.target.value })}><option value="">Sélectionner un département</option>{DEPARTEMENTS_CI.map((d) => <option key={d} value={d}>{d}</option>)}</select></div> : <div className="space-y-1 sm:col-span-2"><Label htmlFor="tuteur-pays">Pays de résidence *</Label><select id="tuteur-pays" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={tuteur.paysResidence} onChange={(e) => modifierTuteur({ paysResidence: e.target.value })}><option value="">Sélectionner un pays</option>{PAYS_INDICATIFS.filter((p) => p.code !== "CI").map((p) => <option key={p.code} value={p.nom}>{p.nom}</option>)}</select></div>}
-                  <Telephone label="Téléphone WhatsApp *" required value={tuteur.whatsapp} onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
-                  <div className="sm:col-span-2"><Telephone label="Téléphone secondaire (facultatif)" value={tuteur.secondaire} onChange={(secondaire) => modifierTuteur({ secondaire })} /></div>
                 </div>
               </Bloc>
-              <Bloc titre="Photo et pièce d'identité du tuteur" >
-                <ChampFichier label="Photo récente du tuteur" file={tuteur.photo} accept="image/*" required onChange={(photo) => modifierTuteur({ photo })} />
+              <Bloc titre="Coordonnées et photo du tuteur">
+                <div className="grid grid-cols-[minmax(112px,0.78fr)_minmax(0,1.55fr)] items-stretch gap-3 sm:grid-cols-[minmax(160px,0.82fr)_minmax(0,1.6fr)]">
+                  <label aria-label="Ajouter la photo du tuteur" className="relative flex min-h-[180px] cursor-pointer items-center justify-center overflow-hidden rounded-[26px] border-l-[5px] border-b-[5px] border-l-orange-500 border-b-orange-500 border-t-[5px] border-r-[5px] border-t-blue-600 border-r-blue-600 bg-slate-50">
+                    <input type="file" accept="image/jpeg,image/png,image/webp" required={!tuteur.photo} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" onChange={(e) => { const file = e.target.files?.[0] ?? null; if (file && file.size > 10 * 1024 * 1024) { setMessage("La photo ne doit pas dépasser 10 Mo."); e.currentTarget.value = ""; return; } modifierTuteur({ photo: file }); }} />
+                    {photoTuteurUrl ? <img src={photoTuteurUrl} alt="Aperçu de la photo du tuteur" className="absolute inset-0 h-full w-full object-cover" /> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>}
+                  </label>
+                  <div className="grid min-w-0 content-between gap-3">
+                    <Telephone label="Téléphone principal *" required value={tuteur.whatsapp} onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
+                    <Telephone label="Téléphone secondaire" value={tuteur.secondaire} onChange={(secondaire) => modifierTuteur({ secondaire })} />
+                    <div className="space-y-1"><Label htmlFor="tuteur-email">Adresse e-mail</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value })} /></div>
+                  </div>
+                </div>
+              </Bloc>
+              <Bloc titre="Pièce d'identité du tuteur">
                 <PieceIdentite prefix="tuteur" value={tuteur.identite} onChange={modifierIdentiteTuteur} />
               </Bloc>
             </>}
