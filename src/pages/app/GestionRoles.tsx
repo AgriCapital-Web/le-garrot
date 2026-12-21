@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { useAuth } from "@/lib/auth";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import { creerCompteBureau, reactiverMotDePasseBureau } from "@/lib/bureau-accounts";
 
 type Permission = { permission_key: string; module: string; label: string; description: string };
@@ -57,9 +57,9 @@ export default function GestionRoles() {
 
   const load = async () => {
     const [pr, rr, ar] = await Promise.all([
-      (neon as unknown as RoleManagementApi).from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
-      (neon as unknown as RoleManagementApi).rpc<Role[]>("lister_roles_autorises", {}),
-      (neon as unknown as RoleManagementApi).rpc<Account[]>("lister_comptes_bureau", {})
+      (supabase as unknown as RoleManagementApi).from("app_permissions").select("permission_key,module,label,description").order("module").order("label"),
+      (supabase as unknown as RoleManagementApi).rpc<Role[]>("lister_roles_autorises", {}),
+      (supabase as unknown as RoleManagementApi).rpc<Account[]>("lister_comptes_bureau", {})
     ]);
     if (pr.error) throw pr.error;
     if (rr.error) throw rr.error;
@@ -86,7 +86,7 @@ export default function GestionRoles() {
     setBusy(true); setError(""); setNotice("");
     try {
       const normalized = key.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
-      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("enregistrer_role", {
+      const { error: e } = await (supabase as unknown as RoleManagementApi).rpc<null>("enregistrer_role", {
         _role_key: normalized, _name: name.trim(), _description: description.trim(), _permissions: selectedPermissions
       });
       if (e) throw e;
@@ -101,7 +101,7 @@ export default function GestionRoles() {
     if (!assignUser || !assignRole) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("attribuer_role_personnalise", { _user_id: assignUser, _role_id: assignRole });
+      const { error: e } = await (supabase as unknown as RoleManagementApi).rpc<null>("attribuer_role_personnalise", { _user_id: assignUser, _role_id: assignRole });
       if (e) throw e;
       await load();
       setNotice("Rôle attribué au compte.");
@@ -112,7 +112,7 @@ export default function GestionRoles() {
   const remove = async (userId: string, roleId: string) => {
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("retirer_role_personnalise", { _user_id: userId, _role_id: roleId });
+      const { error: e } = await (supabase as unknown as RoleManagementApi).rpc<null>("retirer_role_personnalise", { _user_id: userId, _role_id: roleId });
       if (e) throw e;
       await load(); setNotice("Rôle retiré.");
     } catch (e) { setError(e instanceof Error ? e.message : "Retrait impossible."); }
@@ -120,10 +120,10 @@ export default function GestionRoles() {
   };
 
   const deleteAccount = async (account: Account) => {
-    if (!window.confirm("Révoquer les accès du compte de " + (account.username || account.email) + " ? Son identité Neon Auth sera conservée pour préserver l’historique, mais ses rôles seront retirés.")) return;
+    if (!window.confirm("Révoquer les accès du compte de " + (account.username || account.email) + " ? Son identité Supabase Auth sera conservée pour préserver l’historique, mais ses rôles seront retirés.")) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: e } = await (neon as unknown as RoleManagementApi).rpc<null>("supprimer_compte_bureau", { _user_id: account.user_id });
+      const { error: e } = await (supabase as unknown as RoleManagementApi).rpc<null>("supprimer_compte_bureau", { _user_id: account.user_id });
       if (e) throw e;
       await load();
       setNotice("Accès du compte révoqués. L’identité d’authentification est conservée pour préserver l’historique.");
