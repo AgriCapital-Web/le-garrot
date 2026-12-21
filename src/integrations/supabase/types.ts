@@ -189,6 +189,7 @@ export type Database = {
           id: string
           membre_id: string
           pieces: string[]
+          photo_key: string | null
           telephone_declarant: string
         }
         ComputedFields: never
@@ -203,6 +204,7 @@ export type Database = {
           id?: string
           membre_id: string
           pieces?: string[]
+          photo_key?: string | null
           telephone_declarant?: string
         }
         Update: {
@@ -216,6 +218,7 @@ export type Database = {
           id?: string
           membre_id?: string
           pieces?: string[]
+          photo_key?: string | null
           telephone_declarant?: string
         }
         Relationships: [
@@ -637,6 +640,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      photo_deces_publique: {
+        Args: { _dossier_id: string }
+        Returns: string
+      }
+
       attribuer_role: {
         Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
