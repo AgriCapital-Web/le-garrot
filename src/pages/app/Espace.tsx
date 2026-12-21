@@ -10,7 +10,7 @@ import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
 import { chargerFicheMembrePublique, telechargerDocument, televerserDocument } from "@/lib/storage";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import { SignaturePad } from "@/components/adhesion/SignaturePad";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
@@ -49,7 +49,7 @@ export default function Espace() {
   useEffect(() => {
     if (!adhesionId) { setSignatureEnregistree(null); return; }
     let actif = true;
-    void neon.from("adhesion_documents").select("id")
+    void supabase.from("adhesion_documents").select("id")
       .eq("adhesion_id", adhesionId).eq("document_type", "signature_demandeur").maybeSingle()
       .then(
         ({ data, error }) => { if (actif) setSignatureEnregistree(!error && Boolean(data)); },
@@ -70,7 +70,7 @@ export default function Espace() {
     if (!adhesionId) { setNotifications([]); setDecesValides([]); return; }
     let actif = true;
     const chargerNotifications = async (alerter = false) => {
-      const { data, error } = await neon.from("notifications").select("id,titre,message,type,created_at,lu").eq("adhesion_id", adhesionId).order("created_at", { ascending: false }).limit(20);
+      const { data, error } = await supabase.from("notifications").select("id,titre,message,type,created_at,lu").eq("adhesion_id", adhesionId).order("created_at", { ascending: false }).limit(20);
       if (!actif || error || !data) return;
       const liste = data as Array<{ id: string; titre: string; message: string; type: string; created_at: string; lu: boolean }>;
       const plusRecent = liste[0]?.id ?? null;
@@ -87,7 +87,7 @@ export default function Espace() {
     void chargerNotifications(false);
     const timerNotifications = window.setInterval(() => { void chargerNotifications(true); }, 30000);
     void (async () => {
-      const { data, error } = await neon.rpc("lister_deces_annonces_publics_v2");
+      const { data, error } = await supabase.rpc("lister_deces_annonces_publics_v2");
       if (!actif || error || !data) return;
       const annonces = data as Array<{ id: string; membre_id: string; nom: string; prenoms: string; date_deces: string; date_validation: string; nombre_reconstitutions: number }>;
       setDecesValides(annonces);
@@ -114,7 +114,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
     setPdfEnCours(true);
     setMsg("");
     try {
-      const { data: documents, error: documentsError } = await neon.from("adhesion_documents")
+      const { data: documents, error: documentsError } = await supabase.from("adhesion_documents")
         .select("document_type,object_key")
         .eq("adhesion_id", a.id);
       if (documentsError) throw new ErreurMetier(documentsError.message);
@@ -124,7 +124,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         const signatureBlob = await (await fetch(signatureMembre)).blob();
         const signatureFile = new File([signatureBlob], "signature-demandeur.png", { type: "image/png" });
         const objectKey = await televerserDocument(a.id, "pieces-adhesion", signatureFile);
-        const { error: signatureError } = await neon.rpc("enregistrer_signature_membre", {
+        const { error: signatureError } = await supabase.rpc("enregistrer_signature_membre", {
           _adhesion_id: a.id,
           _object_key: objectKey,
           _file_name: signatureFile.name,
@@ -190,7 +190,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
       if (!tuteur) throw new Error("Fiche du tuteur introuvable.");
       let photoKey: string | null = null;
       if (profilPhoto) photoKey = await televerserDocument(a.id, "pieces-adhesion", profilPhoto);
-      const { error } = await neon.rpc("modifier_profil_membre", {
+      const { error } = await supabase.rpc("modifier_profil_membre", {
         _telephone: profilTelephone.trim(), _whatsapp: profilWhatsapp.trim(),
         _telephone_secondaire: profilSecondaire.trim(), _email: profilEmail.trim(),
         _photo_key: photoKey, _photo_file_name: profilPhoto?.name ?? null,
