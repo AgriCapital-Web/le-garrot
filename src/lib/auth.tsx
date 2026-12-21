@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
+import { supabase, supabaseRpc, backendConfigured } from "@/integrations/supabase/client";
 
 type User = { id: string; email?: string; name?: string; user_metadata?: Record<string, unknown> };
 type Ctx = { user: User | null; roles: string[]; permissions: string[]; pret: boolean; forcePasswordChange: boolean; clearUser: () => void; syncSession: () => Promise<void> };
@@ -15,7 +15,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false });
   };
   const syncSession = async () => {
-    const { data, error } = await neon.auth.getSession();
+    const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     const revision = ++authRevision.current;
     const nextUser = (data.session?.user as User | undefined) ?? null;
@@ -31,8 +31,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const maj = async (user: User | null, revision: number) => {
       try {
         const [roleResult, permissionResult] = user ? await Promise.allSettled([
-          neon.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
-          neonRpc<string[]>("mes_permissions", {}),
+          supabase.from("user_roles").select("role,force_password_change").eq("user_id", user.id),
+          supabaseRpc<string[]>("mes_permissions", {}),
         ]) : [];
         if (!active || revision !== authRevision.current) return;
         const roleData = roleResult && roleResult.status === "fulfilled" && !roleResult.value.error
@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     hydrateRef.current = maj;
-    const { data } = neon.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUser = (session?.user as User | undefined) ?? null;
       const revision = ++authRevision.current;
       // Publish identity immediately while protected routes wait for role hydration.
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queueMicrotask(() => void maj(nextUser, revision));
     });
     const initialRevision = authRevision.current;
-    void neon.auth.getSession()
+    void supabase.auth.getSession()
       .then(({ data }) => { if (initialRevision === authRevision.current) void maj((data.session?.user as User | undefined) ?? null, initialRevision); })
       .catch(() => { if (active && initialRevision === authRevision.current) setS({ user: null, roles: [], permissions: [], pret: true, forcePasswordChange: false }); });
     return () => { active = false; data.subscription.unsubscribe(); };
