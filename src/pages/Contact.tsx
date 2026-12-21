@@ -24,7 +24,7 @@ export default function Contact() {
           </div>
         </div>
         <form className="h-fit space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" onSubmit={(e) => { e.preventDefault(); window.open(lien, "_blank", "noopener,noreferrer"); }}>
-          <div><p className="text-xs font-extrabold uppercase tracking-[.18em] text-orange-600">Votre message</p><h2 className="mt-2 text-2xl font-extrabold text-[#10275a]">Comment pouvons-nous vous aider ?</h2><p className="mt-2 text-sm leading-6 text-slate-600">Renseignez ces quelques informations. Votre message sera préparé dans WhatsApp.</p></div>
+          <div><p className="text-xs font-extrabold uppercase tracking-[.18em] text-orange-600">Votre message</p><h2 className="mt-2 text-2xl font-extrabold text-[#10275a]">Comment pouvons-nous vous aider ?</h2></div>
           <div className="space-y-2"><label htmlFor="contact-nom" className="text-sm font-bold">Votre nom</label><Input id="contact-nom" required maxLength={100} placeholder="Nom et prénoms" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></div>
           <div className="space-y-2"><label htmlFor="contact-message" className="text-sm font-bold">Votre message</label><Textarea id="contact-message" required maxLength={1000} rows={5} placeholder="Écrivez votre message…" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></div>
           <Button type="submit" className="h-11 w-full bg-orange-500 font-bold text-white hover:bg-orange-600"><MessageCircle className="mr-2 h-4 w-4" />Continuer sur WhatsApp</Button>
