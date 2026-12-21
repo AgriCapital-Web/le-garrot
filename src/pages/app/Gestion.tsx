@@ -35,6 +35,17 @@ export default function Gestion() {
   const [operations, setOperations] = useState<OperationAdmin[]>([]);
   const [ficheRegistreMembre, setFicheRegistreMembre] = useState("");
   const d = q.data;
+  const [accesMembres, setAccesMembres] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    const ids = [...new Set((d?.adhesions ?? []).map((a) => a.userId).filter((id): id is string => Boolean(id)))];
+    if (!ids.length) { setAccesMembres({}); return; }
+    let actif = true;
+    void supabase.from("user_profiles").select("user_id,is_active").in("user_id", ids).then(({ data, error }) => {
+      if (!actif || error || !data) return;
+      setAccesMembres(Object.fromEntries(data.map((profile) => [profile.user_id, profile.is_active])));
+    });
+    return () => { actif = false; };
+  }, [d?.adhesions]);
   useEffect(() => {
     if (!estBureau) return;
     let actif = true;
@@ -118,7 +129,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
             {[
               { label: "Adhésions actives", value: d.adhesions.filter(a => a.statut === "active").length, href: "/be/adhesions" },
               { label: "Demandes à valider", value: d.adhesions.filter(a => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length, href: "/be/adhesions" },
-              { label: "Tuteurs actifs", value: d.adhesions.reduce((n,a) => n + (a.statut === "active" ? a.membres.filter(m => m.lien === "Tuteur" && m.statut === "actif").length : 0), 0), href: "/be/adherents" },
+              { label: "Tuteurs actifs", value: d.adhesions.reduce((n,a) => n + (a.statut === "active" && a.validationStatut === "valide" ? a.membres.filter(m => m.lien === "Tuteur" && m.statut === "actif").length : 0), 0), href: "/be/adherents" },
               { label: "Retards", value: formatFCFA(retards.reduce((n,x) => n + x.s.retardCarences + x.s.retardRecons, 0)), href: "/be/relances" },
               { label: "Dossiers décès", value: d.dossiers.filter(x => x.etape === "soumis" || x.etape === "verification").length, href: "/be/deces" },
               { label: "Prêts à examiner", value: d.prets.filter(p => p.statut === "demande").length, href: "/be/prets" },
@@ -126,6 +137,14 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
               { label: "Notifications non lues", value: notifications.filter(n => !n.lu).length, href: "/be/notifications" },
             ].map((item) => <a key={item.label} href={item.href} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-orange-300 hover:shadow-sm"><p className="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">{item.label}</p><p className="mt-1 truncate text-lg font-extrabold tabular-nums text-[#10275a] sm:text-xl">{item.value}</p></a>)}
             <div className="col-span-full flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><b className="shrink-0 text-[#10275a]">Journal des opérations</b><span className="truncate text-slate-500">{operations.length} opération(s) récente(s){operations[0] ? " · " + operations[0].action + " — " + operations[0].motif : ""}</span></div>
+          </div>
+          <div className="grid min-h-0 gap-3 xl:grid-cols-3">
+            <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div className="relative grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#16a34a 0 ${d.adhesions.length ? d.adhesions.filter(a => a.validationStatut === "valide").length / d.adhesions.length * 100 : 0}%, #f59e0b ${d.adhesions.length ? d.adhesions.filter(a => a.validationStatut === "valide").length / d.adhesions.length * 100 : 0}% ${d.adhesions.length ? (d.adhesions.filter(a => a.validationStatut === "valide").length + d.adhesions.filter(a => a.validationStatut === "en_attente").length) / d.adhesions.length * 100 : 0}%, #e2e8f0 0 100%)` }}><div className="grid h-[54px] w-[54px] place-items-center rounded-full bg-white text-sm font-extrabold text-[#10275a]">{d.adhesions.length ? Math.round(d.adhesions.filter(a => a.validationStatut === "valide").length / d.adhesions.length * 100) : 0}%</div></div>
+              <div className="min-w-0"><h3 className="text-xs font-extrabold text-[#10275a]">Validation des dossiers</h3><p className="mt-1 text-[11px] text-slate-500">Répartition des adhésions</p><p className="mt-2 text-[11px]"><b className="text-emerald-700">{d.adhesions.filter(a => a.validationStatut === "valide").length}</b> validées · <b className="text-amber-700">{d.adhesions.filter(a => a.validationStatut === "en_attente").length}</b> en attente</p></div>
+            </article>
+            <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"><h3 className="text-xs font-extrabold text-[#10275a]">📊 Activité des adhésions</h3><div className="mt-3 space-y-2">{[{label:"Actives",value:d.adhesions.filter(a=>a.statut==="active"&&a.validationStatut==="valide").length,color:"bg-emerald-500"},{label:"En attente",value:d.adhesions.filter(a=>a.validationStatut==="en_attente").length,color:"bg-amber-500"},{label:"Archivées",value:d.adhesions.filter(a=>a.statut==="archivee").length,color:"bg-slate-400"}].map(item=><div key={item.label} className="grid grid-cols-[70px_minmax(0,1fr)_24px] items-center gap-2 text-[10px]"><span className="text-slate-500">{item.label}</span><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className={"h-full rounded-full "+item.color} style={{width:(d.adhesions.length?Math.max(item.value/d.adhesions.length*100,item.value?3:0):0)+"%"}}/></div><b className="text-right text-[#10275a]">{item.value}</b></div>)}</div></article>
+            <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"><h3 className="text-xs font-extrabold text-[#10275a]">💳 Encaissements</h3><p className="mt-1 text-lg font-black tabular-nums text-[#10275a]">{formatFCFA(d.paiements.reduce((n,p)=>n+p.montant,0))}</p><p className="text-[10px] text-slate-500">{d.paiements.length} opération(s) enregistrée(s)</p><div className="mt-3 flex h-9 items-end gap-1">{d.paiements.slice(-12).map((p,i,all)=><div key={p.id} title={formatFCFA(p.montant)} className="min-w-0 flex-1 rounded-t bg-[#2b5b9a]" style={{height:Math.max(12,all.length? p.montant/Math.max(...all.map(x=>x.montant))*100:0)+"%"}}/>)}{d.paiements.length===0&&<div className="h-2 w-full rounded-full bg-slate-100"/>}</div></article>
           </div>
         </section>
       )}
@@ -138,10 +157,12 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
           </div>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[620px] text-left text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Tuteur</th><th className="px-3 py-3">Référence</th><th className="px-3 py-3">Téléphone</th><th className="px-3 py-3">Statut</th><th className="px-3 py-3 text-right">Fiche</th></tr></thead>
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Tuteur</th><th className="px-3 py-3">Référence</th><th className="px-3 py-3">Téléphone</th><th className="px-3 py-3">Validation du dossier</th><th className="px-3 py-3">Accès espace membre</th><th className="px-3 py-3 text-right">Fiche</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{lignesRegistreMembres.map(({a,m})=><tr key={m.id} className="hover:bg-slate-50">
                 <td className="px-3 py-3"><b className="text-[#10275a]">{m.prenoms} {m.nom}</b><span className="block text-[10px] text-slate-400">Tuteur · {m.id.slice(0,8).toUpperCase()}</span></td>
-                <td className="px-3 py-3 font-medium">{a.numero}</td><td className="px-3 py-3">{a.telephone}</td><td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px]">{m.statut}</span></td>
+                <td className="px-3 py-3 font-medium">{a.numero}</td><td className="px-3 py-3">{a.telephone}</td>
+                <td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(a.validationStatut==="valide"?"bg-emerald-50 text-emerald-700":a.validationStatut==="refuse"?"bg-red-50 text-red-700":"bg-amber-50 text-amber-700")}>{a.validationStatut==="valide"?"Validé":a.validationStatut==="refuse"?"Refusé":"En attente"}</span></td>
+                <td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(a.userId&&accesMembres[a.userId]?"bg-emerald-50 text-emerald-700":"bg-slate-100 text-slate-600")}>{!a.userId?"Non créé":accesMembres[a.userId]?"Actif":accesMembres[a.userId]===false?"Suspendu":"À vérifier"}</span></td>
                 <td className="px-3 py-3 text-right"><Button type="button" size="sm" variant="outline" onClick={() => setFicheRegistreMembre(m.id)}>Ouvrir</Button></td>
               </tr>)}</tbody>
             </table>
@@ -165,7 +186,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
       <div className={activeModule === "adhesions" ? "container pb-4" : "hidden"}>{can("adhesions.view") && showModule("adhesions") && (
         <section id="adhesions" className={carte}>
         <h2 className="text-lg font-bold">Demandes d’adhésion à traiter</h2>
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Registre des adhésions à traiter</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length} en attente</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length} en attente</span></div>
         {d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune demande en attente.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b bg-slate-50 text-xs text-slate-500"><th className="px-3 py-3">Référence</th><th className="px-3 py-3">Tuteur</th><th className="px-3 py-3">Contact</th><th className="px-3 py-3">Formule</th><th className="px-3 py-3">Date</th><th className="px-3 py-3 text-right">Décision</th></tr></thead><tbody>{d.adhesions.filter((a) => a.validationStatut === "en_attente" && a.statut === "attente_paiement").map((a) => <tr key={a.id} className="border-b last:border-0"><td className="px-3 py-3 font-semibold">{a.numero}</td><td className="px-3 py-3">{a.prenoms} {a.nom}</td><td className="px-3 py-3">{a.telephone}</td><td className="px-3 py-3">{a.formule}</td><td className="px-3 py-3 whitespace-nowrap">{new Date(a.createdAt).toLocaleDateString("fr-FR")}</td><td className="px-3 py-3"><div className="flex justify-end gap-2"><Button size="sm" onClick={() => act(() => traiterAdhesion(a, "valide"))} disabled={!can("adhesions.validate")}>Valider</Button><Button size="sm" variant="outline" onClick={() => act(() => traiterAdhesion(a, "refuse"))} disabled={!can("adhesions.validate")}>Refuser</Button><Button size="sm" variant="ghost" disabled={!can("adhesions.update")} onClick={() => { const raison = window.prompt("Motif de l’archivage (obligatoire) :"); if (!raison?.trim()) return; void act(() => archiverAdhesion(a.id, raison.trim())); }}>Archiver</Button></div></td></tr>)}</tbody></table></div>}
       </section>
       )}</div>
