@@ -65,7 +65,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           if (!resetAuth) throw new Error("Service de récupération indisponible.");
           const { error } = await resetAuth.forgetPassword.emailOtp({ email: adresseCompte });
           if (error) throw error;
-          navigate("/reset?username=" + encodeURIComponent(value) + "&source=bureau");
+          navigate("/reset?recovery=1&username=" + encodeURIComponent(value) + "&source=bureau");
         } else {
           const { error } = await supabase.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
