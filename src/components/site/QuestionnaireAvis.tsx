@@ -10,6 +10,7 @@ type Contact = { nom: string; prenoms: string; telephone: string; email: string;
 const db = supabase as unknown as { rpc: <T = unknown>(fn: string, args: Record<string, unknown>) => Promise<{ data: T | null; error: { message?: string } | null }> };
 const DEVICE_KEY = "garrot-avis-device-id-v1";
 const COMPLETE_KEY = "garrot-avis-complete-v2";
+const NE_PLUS_AFFICHER_KEY = "garrot-avis-ne-plus-afficher-v1";
 function identifiantAppareil() {
   let id = localStorage.getItem(DEVICE_KEY);
   if (!id) { id = crypto.randomUUID(); localStorage.setItem(DEVICE_KEY, id); }
@@ -66,7 +67,7 @@ export function QuestionnaireAvis() {
     let timer: number | undefined;
     const verifier = async () => {
       try {
-        if (localStorage.getItem(COMPLETE_KEY) || sessionStorage.getItem("garrot-avis-dismissed-v2")) return;
+        if (localStorage.getItem(COMPLETE_KEY) || localStorage.getItem(NE_PLUS_AFFICHER_KEY) || sessionStorage.getItem("garrot-avis-dismissed-v2")) return;
         const appareil = identifiantAppareil();
         const { data, error } = await db.rpc<boolean>("verifier_avis_appareil", { _appareil_id: appareil });
         if (!actif || error || data === true) return;
@@ -82,6 +83,14 @@ export function QuestionnaireAvis() {
   const fermer = () => {
     setOuvert(false);
     try { sessionStorage.setItem("garrot-avis-dismissed-v2", "1"); } catch { /* sans blocage */ }
+  };
+  const nePlusAfficher = () => {
+    try {
+      localStorage.setItem(NE_PLUS_AFFICHER_KEY, "1");
+      setOuvert(false);
+    } catch {
+      setErreur("Impossible d’enregistrer votre préférence sur cet appareil. Vérifiez les paramètres de stockage du navigateur.");
+    }
   };
   const courante = questions[Math.min(etape, questions.length - 1)];
   const selection = courante ? reponses[courante.key] : undefined;
@@ -210,7 +219,10 @@ export function QuestionnaireAvis() {
             {estSuggestion ? <Button onClick={() => void envoyer()} disabled={envoi} className="h-12 bg-orange-500 px-6 font-bold text-white hover:bg-orange-600">{envoi ? "Envoi…" : "Envoyer mon avis"} <ArrowRight className="ml-2 h-4 w-4" /></Button> : <Button onClick={() => setEtape(v => v + 1)} disabled={!autorise} className="h-12 bg-[#10275a] px-6 font-bold hover:bg-[#193b7e]">Continuer <ArrowRight className="ml-2 h-4 w-4" /></Button>}
           </div>
         </div>}
-        <p className="mt-5 text-center text-[11px] leading-5 text-slate-400">Vos coordonnées sont accessibles uniquement au Bureau Exécutif autorisé.</p>
+        <div className="mt-5 flex flex-col items-center gap-2 border-t border-slate-100 pt-4">
+          <p className="text-center text-[11px] leading-5 text-slate-400">Vos coordonnées sont accessibles uniquement au Bureau Exécutif autorisé.</p>
+          {!termine && <button type="button" onClick={nePlusAfficher} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4 transition hover:bg-slate-50 hover:text-[#10275a]">Ne plus afficher</button>}
+        </div>
       </div>
     </div>
   </div>;
