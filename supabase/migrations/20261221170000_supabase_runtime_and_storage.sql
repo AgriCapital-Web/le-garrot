@@ -2,6 +2,29 @@
 -- The core relational schema was created by the adapted historical migrations.
 -- This file records the Supabase-specific auth, storage, payment and scheduled-task deltas.
 
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values
+ ('actualites','actualites',true,104857600,array['image/jpeg','image/png','image/webp','image/avif','image/gif','video/mp4','video/webm']),
+ ('documents-prives','documents-prives',false,10485760,array['application/pdf','image/jpeg','image/png','image/webp'])
+on conflict(id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists "Actualites publiques en lecture" on storage.objects;
+create policy "Actualites publiques en lecture" on storage.objects for select to anon,authenticated using(bucket_id='actualites');
+drop policy if exists "Bureau publie les medias actualites" on storage.objects;
+create policy "Bureau publie les medias actualites" on storage.objects for insert to authenticated with check(bucket_id='actualites' and public.has_permission(auth.uid(),'communication.manage'));
+drop policy if exists "Bureau modifie les medias actualites" on storage.objects;
+create policy "Bureau modifie les medias actualites" on storage.objects for update to authenticated using(bucket_id='actualites' and public.has_permission(auth.uid(),'communication.manage')) with check(bucket_id='actualites' and public.has_permission(auth.uid(),'communication.manage'));
+drop policy if exists "Bureau supprime les medias actualites" on storage.objects;
+create policy "Bureau supprime les medias actualites" on storage.objects for delete to authenticated using(bucket_id='actualites' and public.has_permission(auth.uid(),'communication.manage'));
+drop policy if exists "Acces prive aux pieces autorisees" on storage.objects;
+create policy "Acces prive aux pieces autorisees" on storage.objects for select to authenticated using(bucket_id='documents-prives' and (public.est_bureau() or exists(select 1 from public.adhesions a where a.id::text=split_part(name,'/',1) and a.user_id=auth.uid() and a.archive_at is null)));
+drop policy if exists "Depot prive des pieces autorisees" on storage.objects;
+create policy "Depot prive des pieces autorisees" on storage.objects for insert to authenticated with check(bucket_id='documents-prives' and (public.est_bureau() or exists(select 1 from public.adhesions a where a.id::text=split_part(name,'/',1) and a.user_id=auth.uid() and a.archive_at is null)));
+drop policy if exists "Bureau gere les pieces privees" on storage.objects;
+create policy "Bureau gere les pieces privees" on storage.objects for update to authenticated using(bucket_id='documents-prives' and public.est_bureau()) with check(bucket_id='documents-prives' and public.est_bureau());
+drop policy if exists "Bureau supprime les pieces privees" on storage.objects;
+create policy "Bureau supprime les pieces privees" on storage.objects for delete to authenticated using(bucket_id='documents-prives' and public.est_bureau());
+
 create or replace function public.resoudre_email_bureau(_username text)
 returns text language sql stable security definer
 set search_path=public,auth,pg_temp as $$
