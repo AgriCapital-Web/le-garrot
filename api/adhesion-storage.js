@@ -1,143 +1,37 @@
-import { put } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 import { isAllowedOrigin } from "../server/origin-policy.js";
-export const config = { api: { bodyParser: false }, maxDuration: 30 };
-const attempts = new Map();
-const maxBytes = 10 * 1024 * 1024;
-function storeConfig() {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!token || !token.startsWith("vercel_blob_rw_")) throw new Error("STOCKAGE_PRIVE_NON_CONFIGURE");
-  const storeId = token.split("_").slice(3, -1).join("_").replace(/^store_/, "");
-  if (!storeId) throw new Error("IDENTIFIANT_STOCKAGE_INVALIDE");
-  return { token, storeId };
+export const config={api:{bodyParser:false},maxDuration:30};
+const maxBytes=4.2*1024*1024;const bucket="documents-prives";
+function configStorage(){const base=String(process.env.SUPABASE_URL||"").replace(/\/+$/,"");const key=process.env.SUPABASE_ANON_KEY;if(!base||!key)throw new Error("SUPABASE_STORAGE_UNAVAILABLE");return{base,key};}
+async function readBody(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBytes)throw new Error("FILE_TOO_LARGE");chunks.push(chunk);}return Buffer.concat(chunks);}
+async function readJson(req){const b=await readBody(req);try{return JSON.parse(b.toString("utf8")||"{}");}catch{throw new Error("JSON_INVALIDE");}}
+function queryValue(req,key){const value=req.query?.[key];return Array.isArray(value)?String(value[0]??""):String(value??"");}
+function safeName(value){return String(value||"document").normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,90)||"document";}
+function validKey(key,adhesionId){const value=String(key||"");if(!/^[0-9a-f-]{36}\/[A-Za-z0-9._/-]{1,180}$/i.test(value)||value.includes("..")||(adhesionId&&!value.startsWith(adhesionId+"/")))throw new Error("DOCUMENT_PRIVE_INVALIDE");return value;}
+async function rpc(name,args,authorization){const{base,key}=configStorage();const response=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:key,Authorization:authorization||"Bearer "+key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(args),cache:"no-store"});if(!response.ok)return{ok:false,data:null};return{ok:true,data:await response.json().catch(()=>null)};}
+async function hasAccess(authorization,adhesionId){const{base,key}=configStorage();if(!authorization)return false;const response=await fetch(base+"/rest/v1/adhesions?id=eq."+encodeURIComponent(adhesionId)+"&select=id",{headers:{apikey:key,Authorization:authorization,Accept:"application/json"},cache:"no-store"});if(!response.ok)return false;const rows=await response.json().catch(()=>[]);return Array.isArray(rows)&&rows.length>0;}
+async function uploadObject(path,bytes,contentType,authorization){const{base,key}=configStorage();return fetch(base+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:key,Authorization:authorization||"Bearer "+key,"Content-Type":contentType,"x-upsert":"false"},body:bytes,cache:"no-store"});}
+async function downloadObject(path,authorization){const{base,key}=configStorage();return fetch(base+"/storage/v1/object/authenticated/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/"),{headers:{apikey:key,Authorization:authorization||"Bearer "+key},cache:"no-store"});}
+async function sendBlob(res,response,cache="private, no-store, max-age=0"){if(!response.ok)return res.status(response.status===404?404:403).json({error:"Le document privé est momentanément indisponible."});const bytes=Buffer.from(await response.arrayBuffer());res.setHeader("Content-Type",response.headers.get("content-type")||"application/octet-stream");res.setHeader("Content-Length",String(bytes.length));res.setHeader("Cache-Control",cache);res.setHeader("X-Content-Type-Options","nosniff");return res.status(200).send(bytes);}
+async function handleUploadFile(req,res){
+ if(!isAllowedOrigin(String(req.headers.origin||""),req))return res.status(403).json({error:"Origine non autorisée pour le téléversement."});
+ const adhesionId=queryValue(req,"adhesionId");const contentType=String(req.headers["content-type"]||"").split(";")[0].trim().toLowerCase();const authorization=String(req.headers.authorization||"");
+ if(!/^[0-9a-f-]{36}$/i.test(adhesionId))return res.status(400).json({error:"Identifiant du dossier invalide."});
+ if(authorization){if(!await hasAccess(authorization,adhesionId))return res.status(403).json({error:"Accès refusé à ce dossier."});}
+ else if(queryValue(req,"publicUpload")!=="true")return res.status(401).json({error:"Connexion requise pour ce téléversement."});
+ if(!["application/pdf","image/jpeg","image/png","image/webp"].includes(contentType))return res.status(415).json({error:"Format non accepté. Utilisez JPG, PNG, WebP ou PDF."});
+ const bytes=await readBody(req);if(!bytes.length)return res.status(400).json({error:"Le fichier est vide."});
+ const pathname=adhesionId+"/"+randomUUID()+"-"+safeName(queryValue(req,"fileName"));
+ const uploaded=await uploadObject(pathname,bytes,contentType,authorization||undefined);const result=await uploaded.json().catch(()=>({}));
+ if(!uploaded.ok)return res.status(uploaded.status===413?413:502).json({error:"Supabase Storage n’a pas pu enregistrer le document."});
+ return res.status(201).json({key:pathname,contentType});
 }
-async function readBody(req) {
-  const chunks = []; let size = 0;
-  for await (const chunk of req) { size += chunk.length; if (size > maxBytes) throw new Error("FILE_TOO_LARGE"); chunks.push(chunk); }
-  return Buffer.concat(chunks);
-}
-async function readJson(req) {
-  const buffer = await readBody(req);
-  try { return JSON.parse(buffer.toString("utf8") || "{}"); } catch { throw new Error("JSON_INVALIDE"); }
-}
-function queryValue(req, key) {
-  const value = req.query?.[key];
-  return Array.isArray(value) ? String(value[0] ?? "") : String(value ?? "");
-}
-function privateUrl(value, adhesionId) {
-  const url = new URL(String(value || "").replace(/^private:/, ""));
-  if (url.protocol !== "https:" || !url.hostname.endsWith(".private.blob.vercel-storage.com")) throw new Error("DOCUMENT_PRIVE_INVALIDE");
-  if (adhesionId && !url.pathname.startsWith("/le-garrot/adhesions/" + adhesionId + "/")) throw new Error("DOCUMENT_HORS_DOSSIER");
-  return url;
-}
-async function verifierAccesAdhesion(authorization, adhesionId) {
-  const dataUrl = process.env.NEON_DATA_API_URL;
-  if (!authorization || !dataUrl) return false;
-  const response = await fetch(dataUrl.replace(/\/$/, "") + "/adhesions?id=eq." + encodeURIComponent(adhesionId) + "&select=id", { headers: { Authorization: authorization, Accept: "application/json" } });
-  if (!response.ok) return false;
-  const rows = await response.json().catch(() => []);
-  return Array.isArray(rows) && rows.length > 0;
-}
-async function handleUploadFile(req, res) {
-  if (!isAllowedOrigin(String(req.headers.origin || ""), req)) return res.status(403).json({ error: "Origine non autorisée pour le téléversement." });
-  const forwarded = req.headers["x-forwarded-for"];
-  const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
-  const current = attempts.get(ip) || { start: Date.now(), count: 0 };
-  if (Date.now() - current.start > 3600000) { current.start = Date.now(); current.count = 0; }
-  current.count += 1; attempts.set(ip, current);
-  if (current.count > 100) return res.status(429).json({ error: "Trop de téléversements depuis cet appareil. Réessayez plus tard." });
-  const adhesionId = queryValue(req, "adhesionId");
-  const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
-  const authorization = String(req.headers.authorization || "");
-  if (!/^[0-9a-f-]{36}$/i.test(adhesionId)) return res.status(400).json({ error: "Identifiant du dossier invalide." });
-  if (authorization) {
-    if (!await verifierAccesAdhesion(authorization, adhesionId)) return res.status(403).json({ error: "Accès refusé à ce dossier." });
-  } else if (queryValue(req, "publicUpload") !== "true") {
-    return res.status(401).json({ error: "Connexion requise pour ce téléversement." });
-  }
-  if (!["application/pdf","image/jpeg","image/png","image/webp"].includes(contentType)) return res.status(415).json({ error: "Format non accepté. Utilisez JPG, PNG, WebP ou PDF." });
-  const bytes = await readBody(req);
-  if (!bytes.length || bytes.length > maxBytes) return res.status(413).json({ error: "Le fichier doit peser entre 1 octet et 10 Mo." });
-  const rawName = queryValue(req, "fileName") || "document";
-  const safeName = rawName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 90) || "document";
-  const pathname = "le-garrot/adhesions/" + adhesionId + "/" + randomUUID() + "-" + safeName;
-  const { token } = storeConfig();
-  const blob = await put(pathname, bytes, { access: "private", token, contentType, addRandomSuffix: false });
-  if (!blob || typeof blob.url !== "string" || !blob.url) {
-    console.error("[LE GARROT] Blob upload returned no object URL", { pathname, hasBlob: Boolean(blob), keys: blob ? Object.keys(blob) : [] });
-    throw new Error("STOCKAGE_URL_ABSENTE");
-  }
-  const objectUrl = new URL(blob.url);
-  if (objectUrl.protocol !== "https:" || !objectUrl.hostname.endsWith(".private.blob.vercel-storage.com") || !objectUrl.pathname.endsWith("/" + safeName)) {
-    console.error("[LE GARROT] Blob returned an unexpected private object URL", objectUrl.hostname, objectUrl.pathname);
-    throw new Error("URL_OBJET_PRIVE_INVALIDE");
-  }
-  return res.status(200).json({ key: "private:" + objectUrl.toString(), contentType });
-}
-async function handleDownload(req, res, body) {
-  const adhesionId = String(body.adhesionId || ""), authorization = String(req.headers.authorization || "");
-  if (!/^[0-9a-f-]{36}$/i.test(adhesionId) || !String(body.key || "").startsWith("private:")) return res.status(400).json({ error: "Référence du document invalide." });
-  if (!await verifierAccesAdhesion(authorization, adhesionId)) return res.status(403).json({ error: "Accès refusé à ce dossier." });
-  const { token } = storeConfig(), url = privateUrl(body.key, adhesionId);
-  const downloaded = await fetch(url, { headers: { Authorization: "Bearer " + token } });
-  if (!downloaded.ok) return res.status(downloaded.status === 404 ? 404 : 502).json({ error: "Le document privé est momentanément indisponible." });
-  const bytes = Buffer.from(await downloaded.arrayBuffer());
-  res.setHeader("Content-Type", downloaded.headers.get("content-type") || "application/octet-stream");
-  res.setHeader("Content-Length", String(bytes.length)); res.setHeader("Cache-Control", "private, no-store, max-age=0"); res.setHeader("X-Content-Type-Options","nosniff");
-  return res.status(200).send(bytes);
-}
-async function handleMemberPhoto(req, res, body) {
-  const memberId = String(body.memberId || ""), authorization = String(req.headers.authorization || "");
-  if (!/^[0-9a-f-]{36}$/i.test(memberId) || !authorization) return res.status(400).json({ error: "Membre introuvable." });
-  const dataUrl = process.env.NEON_DATA_API_URL;
-  if (!dataUrl) return res.status(503).json({ error: "Service de vérification indisponible." });
-  const checked = await fetch(dataUrl.replace(/\/$/, "") + "/rpc/verifier_membre_public", { method: "POST", headers: { Authorization: authorization, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ _membre_id: memberId }) });
-  if (!checked.ok) return res.status(404).json({ error: "Membre introuvable." });
-  const member = await checked.json().catch(() => null), key = String(member?.photo_key || "");
-  if (!key.startsWith("private:")) return res.status(200).json({ legacy: true });
-  const { token } = storeConfig(), url = privateUrl(key);
-  const downloaded = await fetch(url, { headers: { Authorization: "Bearer " + token } });
-  if (!downloaded.ok) return res.status(404).json({ error: "Photo indisponible." });
-  const bytes = Buffer.from(await downloaded.arrayBuffer());
-  res.setHeader("Content-Type", downloaded.headers.get("content-type") || "image/jpeg");
-  res.setHeader("Content-Length", String(bytes.length)); res.setHeader("Cache-Control", "private, no-store, max-age=0"); res.setHeader("X-Content-Type-Options","nosniff");
-  return res.status(200).send(bytes);
-}
-async function handleDeathPhoto(req, res, body) {
-  const dossierId = String(body.dossierId || ""), authorization = String(req.headers.authorization || "");
-  if (!/^[0-9a-f-]{36}$/i.test(dossierId) || !authorization) return res.status(400).json({ error: "Annonce introuvable." });
-  const dataUrl = process.env.NEON_DATA_API_URL;
-  if (!dataUrl) return res.status(503).json({ error: "Service de vérification indisponible." });
-  const checked = await fetch(dataUrl.replace(/\/$/, "") + "/rpc/photo_deces_publique", { method: "POST", headers: { Authorization: authorization, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ _dossier_id: dossierId }) });
-  if (!checked.ok) return res.status(404).json({ error: "Photo de l’annonce indisponible." });
-  const key = String(await checked.json().catch(() => "") || "");
-  if (!key.startsWith("private:")) return res.status(404).json({ error: "Photo de l’annonce indisponible." });
-  const { token } = storeConfig(), url = privateUrl(key);
-  const downloaded = await fetch(url, { headers: { Authorization: "Bearer " + token } });
-  if (!downloaded.ok) return res.status(404).json({ error: "Photo de l’annonce indisponible." });
-  const bytes = Buffer.from(await downloaded.arrayBuffer());
-  res.setHeader("Content-Type", downloaded.headers.get("content-type") || "image/jpeg");
-  res.setHeader("Content-Length", String(bytes.length));
-  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  return res.status(200).send(bytes);
-}
-export default async function handler(req, res) {
-  res.setHeader("Cache-Control","no-store, max-age=0");
-  if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-  if (!isAllowedOrigin(String(req.headers.origin || ""), req)) return res.status(403).json({ error: "Origine non autorisée." });
-  const action = String(req.query?.action || "");
-  try {
-    if (action === "upload-file") return await handleUploadFile(req, res);
-    const body = await readJson(req);
-    if (action === "download") return await handleDownload(req,res,body);
-    if (action === "member-photo") return await handleMemberPhoto(req,res,body);
-    if (action === "death-photo") return await handleDeathPhoto(req,res,body);
-    return res.status(404).json({ error: "Opération de stockage inconnue." });
-  } catch (error) {
-    if (error instanceof Error && error.message === "FILE_TOO_LARGE") return res.status(413).json({ error: "Le fichier dépasse la limite de 10 Mo." });
-    if (error instanceof Error && error.message === "STOCKAGE_PRIVE_NON_CONFIGURE") return res.status(503).json({ error: "Le stockage privé n’est pas encore configuré." });
-    console.error("[LE GARROT] Adhesion storage error:", error instanceof Error ? error.message : "unknown", error instanceof Error ? error.stack : "");
-    return res.status(500).json({ error: error instanceof Error && error.message === "STOCKAGE_URL_ABSENTE" ? "Le stockage n’a pas retourné de référence de fichier exploitable." : "Le service de stockage a rencontré une erreur. Réessayez." });
-  }
+async function handleDownload(req,res,body){const adhesionId=String(body.adhesionId||"");const authorization=String(req.headers.authorization||"");if(!/^[0-9a-f-]{36}$/i.test(adhesionId)||!authorization)return res.status(400).json({error:"Référence du document invalide."});if(!await hasAccess(authorization,adhesionId))return res.status(403).json({error:"Accès refusé à ce dossier."});const key=validKey(body.key,adhesionId);return sendBlob(res,await downloadObject(key,authorization));}
+async function handleMemberPhoto(req,res,body){const memberId=String(body.memberId||"");const authorization=String(req.headers.authorization||"");if(!/^[0-9a-f-]{36}$/i.test(memberId)||!authorization)return res.status(400).json({error:"Membre introuvable."});const checked=await rpc("verifier_membre_public",{_membre_id:memberId},authorization);if(!checked.ok)return res.status(404).json({error:"Membre introuvable."});const member=Array.isArray(checked.data)?checked.data[0]:checked.data;const key=String(member?.photo_key||"");if(!key)return res.status(404).json({error:"Photo indisponible."});return sendBlob(res,await downloadObject(validKey(key),authorization));}
+async function handleDeathPhoto(req,res,body){const dossierId=String(body.dossierId||"");const authorization=String(req.headers.authorization||"");if(!/^[0-9a-f-]{36}$/i.test(dossierId)||!authorization)return res.status(400).json({error:"Annonce introuvable."});const checked=await rpc("photo_deces_publique",{_dossier_id:dossierId},authorization);const key=String(checked.data||"");if(!checked.ok||!key)return res.status(404).json({error:"Photo de l’annonce indisponible."});return sendBlob(res,await downloadObject(validKey(key),authorization),"public, max-age=60, stale-while-revalidate=300");}
+export default async function handler(req,res){
+ res.setHeader("Cache-Control","no-store, max-age=0");if(req.method!=="POST")return res.status(405).json({error:"Méthode non autorisée."});if(!isAllowedOrigin(String(req.headers.origin||""),req))return res.status(403).json({error:"Origine non autorisée."});
+ const action=queryValue(req,"action");
+ try{if(action==="upload-file")return await handleUploadFile(req,res);const body=await readJson(req);if(action==="download")return await handleDownload(req,res,body);if(action==="member-photo")return await handleMemberPhoto(req,res,body);if(action==="death-photo")return await handleDeathPhoto(req,res,body);return res.status(404).json({error:"Opération de stockage inconnue."});}
+ catch(error){if(error instanceof Error&&error.message==="FILE_TOO_LARGE")return res.status(413).json({error:"Le fichier dépasse la limite de 4,2 Mo pour cette route de compatibilité."});console.error("[LE GARROT] Supabase storage error:",error instanceof Error?error.message:"unknown");return res.status(500).json({error:"Le service de stockage Supabase a rencontré une erreur. Réessayez."});}
 }
