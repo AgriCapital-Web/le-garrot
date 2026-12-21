@@ -72,10 +72,19 @@ export default function Index() {
     const resumeWhenVisible = () => {
       if (document.visibilityState === "visible") startPlayback();
     };
+    // Secours explicite : certains navigateurs/webviews ne relancent pas
+    // correctement la lecture en boucle après une mise en veille ou un seek.
+    const restartAtEnd = () => {
+      if (document.visibilityState !== "visible") return;
+      try { video.currentTime = 0; } catch { /* attendre que le média soit prêt */ }
+      startPlayback();
+    };
 
+    video.loop = true;
     video.addEventListener("loadeddata", startPlayback);
     video.addEventListener("canplay", startPlayback);
     video.addEventListener("canplaythrough", startPlayback);
+    video.addEventListener("ended", restartAtEnd);
     document.addEventListener("visibilitychange", resumeWhenVisible);
     window.addEventListener("pageshow", startPlayback);
     startPlayback();
@@ -84,6 +93,7 @@ export default function Index() {
       video.removeEventListener("loadeddata", startPlayback);
       video.removeEventListener("canplay", startPlayback);
       video.removeEventListener("canplaythrough", startPlayback);
+      video.removeEventListener("ended", restartAtEnd);
       document.removeEventListener("visibilitychange", resumeWhenVisible);
       window.removeEventListener("pageshow", startPlayback);
     };
