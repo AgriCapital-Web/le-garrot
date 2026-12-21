@@ -31,8 +31,8 @@ small{display:block;color:#667085;margin-top:8px;line-height:1.45}
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const EMAIL="innocentkoffi1@gmail.com";
-const PRODUCTION_ORIGIN="https://legarrot.ci";
-const LOGIN_URL=PRODUCTION_ORIGIN+"/be/login?initialisation=success";
+const APP_ORIGIN = window.location.origin;
+const LOGIN_URL = new URL("/be/login?initialisation=success", APP_ORIGIN).toString();
 const supabase=createClient("https://kydlpwodbskftqtfjdld.supabase.co","sb_publishable_23BQ7MNztuGEcEyj0Cp2ew_ieHgCzHy",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"garrot-admin-bootstrap"}});
 const button=document.getElementById("submit"),status=document.getElementById("status"),password=document.getElementById("password");
 let finalisationEnCours=false;
@@ -61,7 +61,7 @@ async function run(){
  button.disabled=true;button.textContent="Envoi en cours…";
  try{
   if(password.value.length<10)throw new Error("Le mot de passe doit contenir au moins 10 caractères.");
-  const redirect=PRODUCTION_ORIGIN+"/bootstrap-admin.html";
+  const redirect = new URL("/bootstrap-admin.html", window.location.origin).toString();
   const {data,error}=await supabase.auth.signUp({email:EMAIL,password:password.value,options:{data:{username:"garrotadmin",account_type:"super_admin"},emailRedirectTo:redirect}});
   if(error){
    const {data:login,error:loginError}=await supabase.auth.signInWithPassword({email:EMAIL,password:password.value});
@@ -69,7 +69,7 @@ async function run(){
    const {error:resendError}=await supabase.auth.resend({type:"signup",email:EMAIL,options:{emailRedirectTo:redirect}});
    if(resendError)throw new Error(resendError.message||error.message);
   }else if(data?.session){await finish();return;}
-  message("Lien de validation envoyé à "+EMAIL+". Ouvrez le message reçu : le bouton de validation ouvrira directement https://legarrot.ci, terminera la création du compte, puis vous conduira à la connexion.");
+  message("Lien de validation envoyé à "+EMAIL+". Ouvrez le message reçu : le bouton de validation ouvrira directement cette adresse, terminera la création du compte, puis vous conduira à la connexion sur cette même adresse.");
   button.textContent="Renvoyer le lien de validation";
   button.disabled=false;
  }catch(error){

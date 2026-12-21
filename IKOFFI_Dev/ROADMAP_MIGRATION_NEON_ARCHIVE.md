@@ -257,7 +257,7 @@ Les étapes doivent être réalisées dans l’ordre. Une étape ne passe à « 
 - [ ] Créer un seul commit final cohérent.
 - [ ] Déployer sur Vercel en production après validation complète.
 - [ ] Attendre le statut final du déploiement.
-- [ ] Vérifier le domaine https://legarrot.ci en conditions réelles.
+- [ ] Vérifier l’origine HTTPS active du déploiement en conditions réelles.
 - [ ] Tester la connexion, les accès, l’adhésion et les principaux parcours.
 - [ ] Vérifier l’aperçu WhatsApp.
 - [ ] Consigner le SHA du commit, l’URL du déploiement et les preuves de recette.
@@ -361,7 +361,7 @@ Ne demande pas à l’utilisateur de répéter les informations déjà consigné
 - Le formulaire public d’adhésion appelle la RPC sécurisée public.creer_adhesion_publique, avec enregistrement des informations, membres et métadonnées des pièces. Le schéma autorise user_id nul pour les demandes publiques. Les rôles anonymous et authenticated ont uniquement le droit d’exécuter cette fonction ; les tables ne sont pas ouvertes en écriture publique.
 - La RPC a été testée avec un dossier d’essai valide, puis le dossier et son membre ont été supprimés. Les compteurs de dossiers, membres et documents sont revenus à zéro.
 - Le service de stockage génère des URL S3 signées de courte durée. Les accès privés aux dossiers passent par la Data API avec le jeton Neon Auth et ses politiques RLS.
-- legarrot.ci est maintenant rattaché au projet Vercel ; www.legarrot.ci redirige vers le domaine principal en 308.
+- l’alias personnalisé actif est maintenant rattaché au projet Vercel ; les éventuels sous-domaines personnalisés redirige vers le domaine principal en 308.
 - Le paramètre Vercel d’installation est bun install --no-save, car le lockfile du dépôt n’a pas encore été régénéré. Il faudra le régénérer avec Bun avant de rétablir une installation figée.
 - Vérifications locales : lint sans erreur (8 avertissements Fast Refresh préexistants), 15 tests réussis, build Vite réussi.
 
@@ -389,7 +389,7 @@ Les modifications applicatives sont préparées dans le sandbox Vercel persistan
 ### Preuves
 - Commit 9a009b7fa809539ed4ebbd9f4386ed192bfe1bc0 — séparation des espaces, filtrage des données et PWA.
 - Commit 02082f7dffe1d2820f8485a1b85433886c497aec — correction des routes membres et des conteneurs restants.
-- Vercel production : déploiement dpl_92F6ZFjcDcdzaE4N4yAKy6toSzLc, état READY, alias legarrot.ci, www.legarrot.ci et legarrot.agricapital.ci.
+- Vercel production : déploiement dpl_92F6ZFjcDcdzaE4N4yAKy6toSzLc, état READY ; les alias sont gérés hors du dépôt et peuvent évoluer indépendamment.
 - Build Vite exécuté par Vercel : réussi ; 2 383 modules transformés ; aucune erreur bloquante de build.
 - Logs Vercel sur les 30 minutes observées : aucune erreur runtime.
 - Neon, lecture SQL : 0 adhésion, 0 membre, 1 profil utilisateur, 1 rôle super_admin ; force_password_change=true.
@@ -436,7 +436,7 @@ Le code est déployé, mais les tests de parcours authentifiés ne sont pas déc
 - Commit applicatif final pour la connexion membre : `8cb18a20737d8498df321c50ef012a4742b43b54`.
 - Le script de build exécute désormais les tests, le contrôle TypeScript `tsc -b --pretty false`, la génération OG puis Vite.
 - Résultat Vercel : 16 tests réussis, TypeScript sans erreur, build Vite réussi, déploiement production READY : `dpl_BewUjGcLpAYSW8UUoSwaxVbHfcG2`.
-- Alias actifs : `legarrot.ci`, `www.legarrot.ci`, `legarrot.agricapital.ci`.
+- Les alias de publication sont administrés dans Vercel et ne sont pas inscrits dans le dépôt.
 - Aucun runtime error détecté dans les 15 minutes suivant le déploiement.
 - Migration 0009 vérifiée en production : colonnes d’archivage/retrait, contraintes de statut et RPC présents.
 - Migration 0010 appliquée : backfill des tuteurs dans les anciens dossiers en attente, rattachement des documents et recalcul des tarifs avec le tuteur inclus.
@@ -647,5 +647,10 @@ Branche : `main`
 - Le dernier déploiement Vercel READY observé utilise encore le commit `193f75a246b7a71590d40830e14aa5931f997e78`.
 - Le commit `f2846a0e34c48d99cf0d19f5ebfba72ede773eb4` n’a pas de déploiement Vercel associé. Le contrôle Vercel du commit signale une limite de fréquence et indique de réessayer après 24 heures.
 - Le compte initial `garrotadmin` n’a donc pas encore été créé : l’API de bootstrap et ses variables sont prêtes, mais l’initialisation attend le déploiement autorisé. Ne pas considérer le compte comme actif avant vérification dans Neon Auth.
-- La vérification HTTP de la vitrine n’a pas pu être menée par l’outil de consultation Vercel ; l’alias de production `legarrot.ci` est bien attaché au dernier déploiement READY, mais la recette navigateur finale reste à faire après publication du commit courant.
+- La vérification HTTP de la vitrine n’a pas pu être menée par l’outil de consultation Vercel ; l’alias de production `l’alias personnalisé actif` est bien attaché au dernier déploiement READY, mais la recette navigateur finale reste à faire après publication du commit courant.
 
+
+
+## Règle permanente — publication sans domaine prédéfini
+
+Aucun domaine public, sous-domaine ou alias Vercel n'est une dépendance du projet. Les alias sont ajoutés, retirés ou remplacés uniquement dans les paramètres de l'hébergeur. Le code doit toujours déduire l'origine depuis le navigateur ou les en-têtes de la requête validés. Les liens de validation e-mail doivent recevoir explicitement cette origine dynamique. Ne pas inscrire d'adresse canonique dans le code, les variables, les manifestes, les feuilles de route ou les exemples de déploiement.

@@ -92,3 +92,12 @@
 - Un identifiant aléatoire persistant par navigateur est envoyé à `verifier_avis_appareil` et seule son empreinte est stockée. Après une réponse finalisée, le questionnaire ne doit plus réapparaître sur cet appareil.
 - Les réponses publiques sont enregistrées exclusivement via `public.enregistrer_avis_visiteur`, fonction SECURITY DEFINER à arguments contrôlés. Ne pas rétablir l’insertion directe anonyme dans la table.
 - Les animations doivent respecter `prefers-reduced-motion` et rester utilisables sur mobile.
+
+
+## Indépendance obligatoire du domaine
+
+- Ne jamais coder en dur un domaine public, un sous-domaine, un alias Vercel ou une URL de production.
+- Construire toute URL de callback/redirection à partir de l'origine HTTPS courante, validée.
+- Côté serveur, utiliser l'hôte réel de la requête (x-forwarded-host/host) après validation ; ne pas maintenir de liste de domaines autorisés codée dans le dépôt.
+- Ne jamais accepter une URL de retour fournie librement par un paramètre utilisateur.
+- Le changement de domaine, de sous-domaine ou de pointage DNS doit être réalisable uniquement depuis la plateforme d'hébergement, sans modification ni redéploiement du code.

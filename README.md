@@ -1,7 +1,7 @@
 # LE GARROT 2.0
 
 **Mutuelle d’Assistance LE GARROT**  
-Site officiel : https://legarrot.ci
+Adresse d’accès : déterminée automatiquement par l’origine du déploiement actif (URL Vercel ou domaine personnalisé).
 
 LE GARROT 2.0 réunit la vitrine publique de la mutuelle, les démarches d’adhésion, l’espace membre et les outils de gestion du **Bureau Exécutif**.
 
@@ -110,3 +110,15 @@ Garrot_Comm est l’espace privé de communication du Bureau Exécutif, accessib
 - Audio et vidéo transmis directement entre navigateurs avec WebRTC, sans fournisseur de visioconférence externe.
 
 Les appels de groupe sont limités à six participants en mode pair-à-pair afin de préserver les ressources des appareils. Aucun serveur TURN n’est utilisé : selon le réseau, certains appels peuvent ne pas parvenir à établir une connexion. Les fonctions audio, vidéo et partage d’écran nécessitent un navigateur compatible et l’autorisation explicite de l’utilisateur.
+
+
+## Indépendance du domaine et de l’hébergement
+
+LE GARROT ne possède aucune adresse web canonique inscrite dans le code ou la documentation. L’application fonctionne sur l’URL fournie automatiquement par la plateforme d’hébergement, puis sur tout domaine ou sous-domaine rattaché au projet.
+
+- Aucun domaine de production, sous-domaine ou alias Vercel ne doit être codé en dur.
+- Les URL de callback et de redirection sont construites à partir de l’origine HTTPS réellement utilisée par le navigateur ou la requête.
+- Les API valident l’origine par rapport à l’hôte courant transmis par la plateforme, sans liste fixe de domaines.
+- Le rattachement, le retrait ou le remplacement d’un domaine se fait exclusivement dans les paramètres de l’hébergeur et ne nécessite aucune modification du dépôt.
+- Les liens d’authentification doivent toujours recevoir explicitement l’URL de retour calculée depuis l’origine courante ; l’URL de site configurée chez le fournisseur d’authentification ne sert que de valeur de repli et ne doit pas être utilisée comme adresse de production.
+- Ne jamais autoriser une URL de retour fournie par un paramètre utilisateur ; seule l’origine courante de l’application est une source valable.

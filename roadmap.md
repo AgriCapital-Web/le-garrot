@@ -33,5 +33,14 @@
 - [x] Dépendances Neon et compilation vérifiées ; l’installation Vercel utilise bun install --no-save.
 - [x] Lint, tests unitaires et build exécutés sur la dernière version de travail.
 - [ ] Fusionner la finalisation sur main et lancer le déploiement Vercel de production.
-- [ ] Contrôle fonctionnel sur le domaine https://legarrot.ci.
+- [ ] Contrôle fonctionnel sur l’origine HTTPS active du déploiement (URL Vercel ou domaine personnalisé).
 
+
+
+## Règle permanente — hébergement sans domaine imposé
+
+- [x] Aucune adresse de production n'est une constante de l'application.
+- [x] Les URL de retour sont construites depuis window.location.origin ou l'origine de la requête validée.
+- [x] Les API appliquent une politique same-origin dynamique, indépendante du nom d'hôte.
+- [ ] Vérifier les URL de redirection autorisées du fournisseur d'authentification pour permettre les origines de déploiement prévues, sans utiliser d'URL de production figée.
+- [ ] Après chaque rattachement ou changement d'alias dans Vercel, contrôler le parcours d'authentification et les liens e-mail sans modifier le code.
