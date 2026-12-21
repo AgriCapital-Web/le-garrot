@@ -1,6 +1,5 @@
 import { createCipheriv, createECDH, createHmac, createPrivateKey, randomBytes, sign } from "node:crypto";
-import { createClient } from "@neon/neon-js/supabase";
-import postgres from "postgres";
+import { createClient } from "@supabase/supabase-js";
 
 const b64url = (value) => Buffer.from(value).toString("base64url");
 const fromB64url = (value) => Buffer.from(value, "base64url");
@@ -43,53 +42,21 @@ export function isAllowedPushEndpoint(value) {
   }
 }
 
-export async function authenticateRequest(req) {
-  const authorization = req.headers.authorization || req.headers.Authorization || "";
-  const match = /^Bearer\s+(.+)$/i.exec(authorization);
-  if (!match) return null;
-
-  const authUrl = process.env.NEON_AUTH_URL || process.env.VITE_NEON_AUTH_URL;
-  const dataApiUrl = process.env.NEON_DATA_API_URL || process.env.VITE_NEON_DATA_API_URL;
-  if (!authUrl || !dataApiUrl) throw new Error("Configuration d’authentification indisponible.");
-
-  const client = createClient({
-    auth: { url: authUrl, allowAnonymous: true, persistSession: false, autoRefreshToken: false },
-    dataApi: { url: dataApiUrl },
-  });
-  const { data, error } = await client.auth.getUser(match[1]);
-  if (error || !data?.user?.id) return null;
-  return { id: data.user.id };
+export function createUserClient(token){
+ const base=String(process.env.SUPABASE_URL||"").replace(/\/+$/,"");const key=process.env.SUPABASE_ANON_KEY;
+ if(!base||!key)throw new Error("Configuration Supabase indisponible.");
+ return createClient(base,key,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
 }
-
-export async function withDatabase(callback) {
-  if (!process.env.DATABASE_URL) throw new Error("Base de données indisponible.");
-  const sql = postgres(process.env.DATABASE_URL, {
-    max: 1,
-    idle_timeout: 5,
-    connect_timeout: 8,
-    prepare: false,
-  });
-  try {
-    return await callback(sql);
-  } finally {
-    await sql.end({ timeout: 5 });
-  }
+export async function authenticateRequest(req){
+ const authorization=req.headers.authorization||req.headers.Authorization||"";
+ const match=/^Bearer\\s+(.+)$/i.exec(authorization);if(!match)return null;
+ const client=createUserClient(match[1]);const {data,error}=await client.auth.getUser(match[1]);
+ if(error||!data?.user?.id)return null;
+ return{id:data.user.id,token:match[1]};
 }
-
-export async function hasGarrotCommAccess(sql, userId) {
-  const [row] = await sql`
-    SELECT EXISTS (
-      SELECT 1
-      FROM public.user_roles ur
-      JOIN public.app_roles ar
-        ON ar.role_key = ur.role::text AND ar.active = true
-      JOIN public.app_role_permissions arp
-        ON arp.role_id = ar.id
-      WHERE ur.user_id = ${userId}::uuid
-        AND arp.permission_key = 'garrot_comm.access'
-    ) AS allowed
-  `;
-  return row?.allowed === true;
+export async function hasGarrotCommAccess(client){
+ const {data,error}=await client.rpc("mes_permissions");
+ return !error&&Array.isArray(data)&&data.includes("garrot_comm.access");
 }
 
 function vapidToken(endpoint) {
