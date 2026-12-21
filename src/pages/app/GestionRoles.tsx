@@ -185,7 +185,7 @@ export default function GestionRoles() {
         </section>
       </div>}
       {tab === "comptes" && <div className="space-y-4"><section className="rounded-2xl border bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Créer un compte du Bureau Exécutif</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#10275a]">Mot de passe temporaire : Legarrot</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Créer un compte du Bureau Exécutif</h2></div></div>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1.2fr_1.2fr_1fr_auto]">
           <Input value={newUsername} onChange={e=>setNewUsername(e.target.value)} placeholder="Nom d’utilisateur" autoComplete="off"/>
           <Input type="email" autoComplete="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)} placeholder="Adresse e-mail"/>
