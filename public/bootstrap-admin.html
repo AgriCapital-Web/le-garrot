@@ -12,13 +12,14 @@ label{display:block;font-size:13px;font-weight:700;margin:22px 0 7px}
 input{width:100%;padding:13px 14px;border:1px solid #cbd4df;border-radius:10px;font-size:16px;background:#fff;color:#14213d}
 button{width:100%;border:0;border-radius:10px;padding:14px;margin-top:22px;background:#123d70;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}.notice{padding:12px 14px;border-radius:10px;background:#f1f5f9;color:#344054;margin-top:16px;white-space:pre-wrap}
+.notice.success{background:#ecfdf3;color:#067647;border:1px solid #abefc6}
 small{display:block;color:#667085;margin-top:8px;line-height:1.45}
 </style>
 </head>
 <body>
 <main>
 <h1>Créer le super administrateur</h1>
-<p>Initialisation unique du compte principal de LE GARROT. Un lien de validation sera envoyé à l’adresse de l’administrateur. Après validation, le compte sera activé avec le mot de passe que vous avez choisi. Aucun changement de mot de passe ne sera imposé à la première connexion.</p>
+<p>Initialisation unique du compte principal de LE GARROT. Un lien de validation sera envoyé à l’adresse de l’administrateur. Après validation, le compte sera activé avec le mot de passe choisi. Vous pourrez ensuite vous connecter avec votre identifiant administrateur.</p>
 <label>Nom d’utilisateur</label><input value="garrotadmin" readonly>
 <label>Adresse administrateur</label><input value="innocentkoffi1@gmail.com" readonly>
 <label for="password">Choisir le mot de passe</label>
@@ -30,23 +31,37 @@ small{display:block;color:#667085;margin-top:8px;line-height:1.45}
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const EMAIL="innocentkoffi1@gmail.com";
+const PRODUCTION_ORIGIN="https://legarrot.ci";
+const LOGIN_URL=PRODUCTION_ORIGIN+"/be/login?initialisation=success";
 const supabase=createClient("https://kydlpwodbskftqtfjdld.supabase.co","sb_publishable_23BQ7MNztuGEcEyj0Cp2ew_ieHgCzHy",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"garrot-admin-bootstrap"}});
 const button=document.getElementById("submit"),status=document.getElementById("status"),password=document.getElementById("password");
-function message(value){status.textContent=value;}
+let finalisationEnCours=false;
+function message(value,success=false){status.textContent=value;status.classList.toggle("success",success);}
 async function finish(){
- const {data:{user},error:userError}=await supabase.auth.getUser();
- if(userError||user?.email?.toLowerCase()!==EMAIL)throw new Error("La session validée ne correspond pas à l’adresse administrateur autorisée.");
- const {data,error}=await supabase.rpc("bootstrap_super_admin");
- if(error)throw new Error(error.message||"Impossible de finaliser la création du super administrateur.");
- await supabase.auth.signOut();
- message("Validation réussie. Le compte garrotadmin est créé et activé. Connectez-vous avec ce nom d’utilisateur et le mot de passe choisi.");
- button.disabled=true;button.textContent="Compte initialisé";
+ if(finalisationEnCours)return;
+ finalisationEnCours=true;
+ button.disabled=true;
+ try{
+  const {data:{user},error:userError}=await supabase.auth.getUser();
+  if(userError||user?.email?.toLowerCase()!==EMAIL)throw new Error("La session validée ne correspond pas à l’adresse administrateur autorisée.");
+  const {error}=await supabase.rpc("bootstrap_super_admin");
+  if(error)throw new Error(error.message||"Impossible de finaliser la création du super administrateur.");
+  await supabase.auth.signOut();
+  message("Compte administrateur créé avec succès. L’identifiant garrotadmin est activé. Redirection vers la connexion…",true);
+  button.textContent="Compte créé avec succès";
+  window.setTimeout(()=>window.location.replace(LOGIN_URL),2500);
+ }catch(error){
+  finalisationEnCours=false;
+  button.disabled=false;
+  button.textContent="Réessayer la finalisation";
+  message(error instanceof Error?error.message:"La validation a réussi, mais la finalisation du compte a échoué.");
+ }
 }
 async function run(){
  button.disabled=true;button.textContent="Envoi en cours…";
  try{
   if(password.value.length<10)throw new Error("Le mot de passe doit contenir au moins 10 caractères.");
-  const redirect= new URL("/bootstrap-admin.html",window.location.origin).toString();
+  const redirect=PRODUCTION_ORIGIN+"/bootstrap-admin.html";
   const {data,error}=await supabase.auth.signUp({email:EMAIL,password:password.value,options:{data:{username:"garrotadmin",account_type:"super_admin"},emailRedirectTo:redirect}});
   if(error){
    const {data:login,error:loginError}=await supabase.auth.signInWithPassword({email:EMAIL,password:password.value});
@@ -54,17 +69,28 @@ async function run(){
    const {error:resendError}=await supabase.auth.resend({type:"signup",email:EMAIL,options:{emailRedirectTo:redirect}});
    if(resendError)throw new Error(resendError.message||error.message);
   }else if(data?.session){await finish();return;}
-  else {
-   const {error:resendError}=await supabase.auth.resend({type:"signup",email:EMAIL,options:{emailRedirectTo:redirect}});
-   if(resendError)message("La demande de création a été envoyée. Si aucun e-mail n’arrive, vérifiez la configuration SMTP et les journaux Auth de Supabase : "+resendError.message);
-  }
-  message("Lien de validation envoyé à "+EMAIL+". Ouvrez le message reçu puis cliquez sur le lien. Cette page terminera automatiquement l’initialisation après validation.");
+  message("Lien de validation envoyé à "+EMAIL+". Ouvrez le message reçu : le bouton de validation ouvrira directement https://legarrot.ci, terminera la création du compte, puis vous conduira à la connexion.");
   button.textContent="Renvoyer le lien de validation";
   button.disabled=false;
- }catch(error){message(error instanceof Error?error.message:"Initialisation impossible.");button.disabled=false;button.textContent="Réessayer";}
+ }catch(error){
+  message(error instanceof Error?error.message:"Initialisation impossible.");
+  button.disabled=false;
+  button.textContent="Réessayer";
+ }
 }
 button.addEventListener("click",run);
-(async()=>{try{const {data:{session}}=await supabase.auth.getSession();if(session){const {data:{user}}=await supabase.auth.getUser();if(user?.email?.toLowerCase()===EMAIL){message("Adresse validée. Finalisation de la création…");await finish();}}}catch(error){message(error instanceof Error?error.message:"Session à vérifier.");}})();
+supabase.auth.onAuthStateChange((event,session)=>{
+ if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email?.toLowerCase()===EMAIL)void finish();
+});
+(async()=>{
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session?.user?.email?.toLowerCase()===EMAIL){
+   message("Adresse validée. Finalisation de la création du compte…");
+   await finish();
+  }
+ }catch(error){message(error instanceof Error?error.message:"Session à vérifier.");}
+})();
 </script>
 </body>
 </html>
