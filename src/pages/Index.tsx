@@ -162,11 +162,19 @@ export default function Index() {
                 loop
                 playsInline
                 preload="auto"
-                src="/816921794_1797417111897304.mp4"
                 poster="/logo-le-garrot.png"
                 aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT"
+                onClick={() => {
+                  const video = heroVideoRef.current;
+                  if (video) {
+                    video.muted = true;
+                    void video.play().catch(() => undefined);
+                  }
+                }}
                 className="block h-[220px] w-full max-w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]"
-              />
+              >
+                <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
+              </video>
               <div className="flex min-w-0 items-center gap-3 px-2 py-4 sm:gap-4 sm:px-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
                 <div className="min-w-0"><p className="break-words font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
