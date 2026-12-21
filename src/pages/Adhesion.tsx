@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { ouvrirAccesMembre } from "@/lib/member-access";
 import { formatFCFA, tarifsPourEffectif, formulePourEffectif } from "@/lib/mutuelle";
 import { PAYS_INDICATIFS } from "@/data/countries";
-import { neon, neonRpc } from "@/integrations/neon/client";
+import { supabase, supabaseRpc } from "@/integrations/supabase/client";
 import { televerserDocumentPublic } from "@/lib/storage";
 import { photoToJpegDataUrl } from "@/lib/adhesion-image";
 import { SignaturePad } from "@/components/adhesion/SignaturePad";
@@ -432,9 +432,9 @@ export default function Adhesion() {
         documents.push(...resultats);
       }
       setProgression({ phase: "Enregistrement du dossier dans le registre", fait: piecesAEnvoyer.length, total: piecesAEnvoyer.length });
-      // Le SDK Neon choisit automatiquement le jeton anonyme autorisé
+      // Le SDK Supabase choisit automatiquement le jeton anonyme autorisé
       // lorsque le demandeur n'a pas de session membre.
-      const { data, error } = await neonRpc<{ numero?: string; membres?: string[] }>("creer_adhesion_publique", {
+      const { data, error } = await supabaseRpc<{ numero?: string; membres?: string[] }>("creer_adhesion_publique", {
         _id: idDossier,
         _tuteur: payload.tuteur,
         _membres: payload.personnes,
