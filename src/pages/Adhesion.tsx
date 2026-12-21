@@ -499,7 +499,7 @@ export default function Adhesion() {
   };
   return (
     <AuthAwareLayout area={user ? (estBureau ? "bureau" : "member") : "public"}>
-      <PageTitre titre="Adhésion" sous="Préparez votre dossier, les personnes couvertes et les coordonnées de votre ayant droit." />
+      <PageTitre titre="Adhésion" />
       <div className="container max-w-5xl py-8 sm:py-12">
         <div className="mb-6 grid grid-cols-5 gap-2" aria-label="Étapes du formulaire">
           {["Tuteur", "Sous-tuteurs", "Ayant droit", "Signature", "Récap"].map((label, i) => (
