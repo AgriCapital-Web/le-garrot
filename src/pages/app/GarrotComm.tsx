@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { useAuth } from "@/lib/auth";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 
 type Message = { id:string; channel_id:string; author_id:string; body:string; reply_to:string|null; created_at:string; edited_at:string|null; deleted_at:string|null };
 type FileRow = { id:string; message_id:string|null; uploaded_by:string; file_name:string; content_type:string; byte_size:number; created_at:string; content_base64?:string };
@@ -22,7 +22,7 @@ type Participant = { id:string; meeting_id:string; user_id:string; joined_at:str
 type Signal = { id:string; meeting_id:string; from_user:string; to_user:string|null; kind:string; payload:Record<string,unknown>; created_at:string };
 type Profile = { user_id:string; username:string };
 type PeerView = { userId:string; stream:MediaStream };
-const db = neon as any;
+const db = supabase as any;
 const EMOJIS = ["👍","❤️","😂","👏","🙏","🎉","👀","💡"];
 const QUICK_EMOJIS = ["😀","😂","😍","🙏","👍","🎉","❤️","🔥","👏","🤝"];
 const MAX_CALL_PEERS = 5;
@@ -182,7 +182,7 @@ export default function GarrotComm() {
         const registration=await navigator.serviceWorker.ready;
         const subscription=await registration.pushManager.getSubscription();
         if(!subscription){if(active)setNotificationsEnabled(false);return;}
-        const {data,error}=await neon.auth.getSession();
+        const {data,error}=await supabase.auth.getSession();
         const accessToken=data.session?.access_token;
         if(error||!accessToken){if(active)setNotificationsEnabled(false);return;}
         const saved=await fetch("/api/push?operation=subscribe",{
@@ -276,7 +276,7 @@ export default function GarrotComm() {
       if(!keyData.publicKey)throw new Error("La clé de notification est manquante.");
       const subscription=await registration.pushManager.getSubscription()
         ?? await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(keyData.publicKey)});
-      const {data,error}=await neon.auth.getSession();
+      const {data,error}=await supabase.auth.getSession();
       const accessToken=data.session?.access_token;
       if(error||!accessToken)throw new Error("Votre session a expiré. Reconnectez-vous.");
       const saved=await fetch("/api/push?operation=subscribe",{
@@ -301,7 +301,7 @@ export default function GarrotComm() {
   const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
   const envoyerPush=useCallback(async(payload:{kind:"message"|"call";messageId?:string;meetingId?:string})=>{
     try{
-      const {data,error}=await neon.auth.getSession();
+      const {data,error}=await supabase.auth.getSession();
       const accessToken=data.session?.access_token;
       if(error||!accessToken)return;
       const response=await fetch("/api/push?operation=send",{
