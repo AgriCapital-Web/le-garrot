@@ -10,7 +10,7 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDo
 
 import { useAuth } from "@/lib/auth";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
 type OperationAdmin = { id: string; entite: string; entite_id: string; action: string; motif: string; details: Record<string, unknown>; created_at: string };
@@ -40,8 +40,8 @@ export default function Gestion() {
     let actif = true;
     const chargerModules = async () => {
       const [notificationsResult, operationsResult] = await Promise.all([
-        neon.from("notifications").select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at").order("created_at", { ascending: false }).limit(20),
-        neon.from("journal_operations").select("id,entite,entite_id,action,motif,details,created_at").order("created_at", { ascending: false }).limit(20),
+        supabase.from("notifications").select("id,titre,message,type,lu,created_at,delivery_status,delivery_channel,sent_at").order("created_at", { ascending: false }).limit(20),
+        supabase.from("journal_operations").select("id,entite,entite_id,action,motif,details,created_at").order("created_at", { ascending: false }).limit(20),
       ]);
       if (!actif) return;
       if (!notificationsResult.error) setNotifications(notificationsResult.data ?? []);
@@ -58,7 +58,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const traiterAdhesion = async (a: (typeof d.adhesions)[number], decision: "valide" | "refuse") => {
     const note = decision === "refuse" ? window.prompt("Motif du refus (obligatoire) :") : "";
     if (decision === "refuse" && !note?.trim()) throw new Error("Le motif du refus est obligatoire.");
-    const { error } = await neon.rpc("valider_adhesion", {
+    const { error } = await supabase.rpc("valider_adhesion", {
       _adhesion_id: a.id,
       _decision: decision,
       _note: note ?? "",
@@ -73,7 +73,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
     try {
-      const { data } = await neon.auth.getSession();
+      const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw new Error("Connexion requise pour ouvrir cette fiche.");
       const response = await fetch("/api/fiche/" + encodeURIComponent(adhesionId), {
@@ -253,7 +253,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
         <section role="dialog" aria-modal="true" aria-labelledby="pret-detail-title" className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
           <div className="flex items-start justify-between gap-3 border-b pb-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">Fiche de prêt</p><h2 id="pret-detail-title" className="text-xl font-extrabold text-[#10275a]">{adhesionPretOuvert?.numero||"Dossier"} · {formatFCFA(pretOuvert.montant)}</h2><p className="text-xs text-slate-500">{pretOuvert.mois} mois · {pretOuvert.statut}</p></div><Button type="button" variant="outline" size="sm" onClick={()=>setPretOuvertId("")}>Fermer</Button></div>
           <div className="grid gap-3 sm:grid-cols-2"><p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Motif</span><b>{pretOuvert.motif||"Non précisé"}</b></p><p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Remboursé</span><b>{formatFCFA(remboursementPretOuvert)}</b></p><p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Solde restant</span><b>{formatFCFA(Math.max(0,pretOuvert.montant-remboursementPretOuvert))}</b></p></div>
-          {pretOuvert.statut==="demande"&&can("loans.manage")&&<div className="flex flex-wrap gap-2 border-t pt-3"><Button size="sm" onClick={()=>void act(()=>majPret(pretOuvert.id,"approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={()=>void act(()=>majPret(pretOuvert.id,"refuse"))}>Refuser</Button><Button size="sm" variant="ghost" className="text-red-700" onClick={()=>{const raison=window.prompt("Motif de l’annulation (obligatoire) :");if(!raison?.trim())return;void act(async()=>{const {error}=await neon.rpc("annuler_pret_bureau",{_pret_id:pretOuvert.id,_raison:raison.trim()});if(error)throw error;});}}>Annuler</Button></div>}
+          {pretOuvert.statut==="demande"&&can("loans.manage")&&<div className="flex flex-wrap gap-2 border-t pt-3"><Button size="sm" onClick={()=>void act(()=>majPret(pretOuvert.id,"approuve"))}>Approuver</Button><Button size="sm" variant="outline" onClick={()=>void act(()=>majPret(pretOuvert.id,"refuse"))}>Refuser</Button><Button size="sm" variant="ghost" className="text-red-700" onClick={()=>{const raison=window.prompt("Motif de l’annulation (obligatoire) :");if(!raison?.trim())return;void act(async()=>{const {error}=await supabase.rpc("annuler_pret_bureau",{_pret_id:pretOuvert.id,_raison:raison.trim()});if(error)throw error;});}}>Annuler</Button></div>}
         </section>
       </div>}
       {showModule("data") && can("reports.export") && <div className="container py-4"><GestionDonnees data={d} onMessage={setMsg}/></div>}
