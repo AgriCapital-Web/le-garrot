@@ -485,12 +485,6 @@ export default function Adhesion() {
 
       setPrepare(true);
       setMessage("Votre demande est enregistrée. Son statut est : en attente de paiement.");
-      setTuteur(tuteurVide);
-      setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
-      setAyantDroit(ayantDroitVide);
-      setSignature("");
-      setEtape(1);
-      setSectionsOuvertes([1]);
       setBrouillonEtat("enregistre");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
@@ -628,7 +622,7 @@ export default function Adhesion() {
               {progression.total > 0 && <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-accent transition-all" style={{ width: Math.min(100, progression.fait / progression.total * 100) + "%" }}/></div>}
               <p className="mt-2 text-xs text-muted-foreground">Ne fermez pas cette page pendant la transmission des documents.</p>
             </div>}
-            {message && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
+            {message && !prepare && <p className="rounded-lg bg-secondary p-3 text-sm font-semibold" role="status">{message}</p>}
             {prepare && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
               <div className="grid grid-cols-[minmax(0,1fr)_104px] items-start gap-4 sm:grid-cols-[minmax(0,1fr)_156px] sm:gap-6">
                 <div className="min-w-0">
@@ -643,7 +637,7 @@ export default function Adhesion() {
                     <p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
                   </div>}
                   <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
-                  {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon tableau de bord</Button>}
+                  {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setTuteur(tuteurVide); setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]); setAyantDroit(ayantDroitVide); setSignature(""); setEtape(1); setSectionsOuvertes([1]); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon tableau de bord</Button>}
                 </div>
                 <div className="sticky top-24 justify-self-end w-full max-w-[104px] overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm sm:max-w-[156px]">
                   {photoTuteurUrl ? <img src={photoTuteurUrl} alt={`Photo de ${tuteur.prenoms} ${tuteur.nom}`} className="aspect-[4/5] w-full object-cover object-[center_18%]" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-muted-foreground">Photo non disponible</div>}
