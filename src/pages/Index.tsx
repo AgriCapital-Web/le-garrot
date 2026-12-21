@@ -57,43 +57,66 @@ export default function Index() {
     if (!video) return;
 
     // Les navigateurs mobiles exigent un média explicitement muet pour l’autoplay.
+    // Forcer les propriétés au niveau DOM : certains navigateurs ignorent
+    // l'autoplay React tant que muted/defaultMuted ne sont pas définis avant play().
     video.muted = true;
     video.defaultMuted = true;
+    video.autoplay = true;
     video.loop = true;
     video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
 
+    let retryFrame = 0;
     const startPlayback = () => {
-      if (document.visibilityState !== "visible") return;
-      const playback = video.play();
-      if (playback) void playback.catch(() => {
-        // Une nouvelle tentative est faite dès que le navigateur déclare le média lisible.
-      });
+      if (document.visibilityState !== "visible" || !video.isConnected) return;
+      video.muted = true;
+      video.defaultMuted = true;
+      const attempt = video.play();
+      if (attempt && typeof attempt.catch === "function") {
+        void attempt.catch(() => {
+          // Réessayer à la prochaine disponibilité réelle du média.
+        });
+      }
     };
     const resumeWhenVisible = () => {
       if (document.visibilityState === "visible") startPlayback();
     };
-    // Secours explicite : certains navigateurs/webviews ne relancent pas
-    // correctement la lecture en boucle après une mise en veille ou un seek.
     const restartAtEnd = () => {
       if (document.visibilityState !== "visible") return;
-      try { video.currentTime = 0; } catch { /* attendre que le média soit prêt */ }
+      try { video.currentTime = 0; } catch { /* attendre les métadonnées */ }
       startPlayback();
     };
+    const recoverPausedPlayback = () => {
+      if (document.visibilityState !== "visible" || video.ended) return;
+      if (video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+        window.cancelAnimationFrame(retryFrame);
+        retryFrame = window.requestAnimationFrame(startPlayback);
+      }
+    };
 
-    video.loop = true;
+    video.addEventListener("loadedmetadata", startPlayback);
     video.addEventListener("loadeddata", startPlayback);
     video.addEventListener("canplay", startPlayback);
     video.addEventListener("canplaythrough", startPlayback);
     video.addEventListener("ended", restartAtEnd);
+    video.addEventListener("pause", recoverPausedPlayback);
     document.addEventListener("visibilitychange", resumeWhenVisible);
     window.addEventListener("pageshow", startPlayback);
+    // Recharger explicitement l'URL directe si le navigateur n'a pas encore
+    // initialisé le média après l'hydratation.
+    if (video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
     startPlayback();
 
     return () => {
+      window.cancelAnimationFrame(retryFrame);
+      video.removeEventListener("loadedmetadata", startPlayback);
       video.removeEventListener("loadeddata", startPlayback);
       video.removeEventListener("canplay", startPlayback);
       video.removeEventListener("canplaythrough", startPlayback);
       video.removeEventListener("ended", restartAtEnd);
+      video.removeEventListener("pause", recoverPausedPlayback);
       document.removeEventListener("visibilitychange", resumeWhenVisible);
       window.removeEventListener("pageshow", startPlayback);
     };
@@ -139,12 +162,11 @@ export default function Index() {
                 loop
                 playsInline
                 preload="auto"
+                src="/816921794_1797417111897304.mp4"
                 poster="/logo-le-garrot.png"
                 aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT"
                 className="block h-[220px] w-full max-w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]"
-              >
-                <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
-              </video>
+              />
               <div className="flex min-w-0 items-center gap-3 px-2 py-4 sm:gap-4 sm:px-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
                 <div className="min-w-0"><p className="break-words font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
