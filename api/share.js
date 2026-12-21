@@ -94,9 +94,9 @@ export default async function handler(req, res) {
   }
   const isPrivate = PRIVATE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
   let image = origin + "/og-image-share-v4.jpg";
-  if (articleImage && /^https?:\\/\\//i.test(articleImage)) image = articleImage;
+  if (articleImage && /^https?:\/\//i.test(articleImage)) image = articleImage;
   else if (articleImage && (articleImage.startsWith("articles/") || articleImage.startsWith("historique/")) && process.env.SUPABASE_URL) {
-    const base = String(process.env.SUPABASE_URL).replace(/\\/+$/, "");
+    const base = String(process.env.SUPABASE_URL).replace(/\/+$/, "");
     image = base + "/storage/v1/object/public/actualites/" + articleImage.split("/").map(encodeURIComponent).join("/");
   }
   const canonical = origin + pathname;
