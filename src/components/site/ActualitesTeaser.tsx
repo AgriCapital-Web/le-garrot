@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarDays, Newspaper } from "lucide-react";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 
 type Article = { id: string; titre: string; slug: string; chapeau: string; categorie: string; image_couverture: string | null; image_alt: string; publie_le: string };
 export function ActualitesTeaser() {
   const q = useQuery({ queryKey: ["actualites-accueil"], queryFn: async () => {
-    const { data, error } = await neon.from("actualites").select("id,titre,slug,chapeau,categorie,image_couverture,image_alt,publie_le").eq("statut", "publie").not("publie_le", "is", null).lte("publie_le", new Date().toISOString()).order("publie_le", { ascending: false }).limit(3);
+    const { data, error } = await supabase.from("actualites").select("id,titre,slug,chapeau,categorie,image_couverture,image_alt,publie_le").eq("statut", "publie").not("publie_le", "is", null).lte("publie_le", new Date().toISOString()).order("publie_le", { ascending: false }).limit(3);
     if (error) throw error; return (data ?? []) as unknown as Article[];
   }, staleTime: 60000 });
   if (!q.data?.length) return null;
