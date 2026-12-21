@@ -111,7 +111,7 @@ export default function ReinitialiserMotDePasse() {
       ) : (
         <form onSubmit={demanderLien} className="container max-w-md space-y-4 py-12">
           
-          <div className="space-y-1"><label htmlFor="recovery-username" className="text-sm font-medium">Nom d’utilisateur</label><Input id="recovery-username" type="text" required autoComplete="username" value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} placeholder="Votre nom d’utilisateur" /></div>
+          <div className="space-y-1"><label htmlFor="recovery-username" className="text-sm font-medium">Nom d’utilisateur</label><Input id="recovery-username" type="text" required autoComplete="username" value={identifiant} onChange={(e) => setIdentifiant(e.target.value.toLowerCase())} placeholder="Votre nom d’utilisateur" /></div>
           {msg && <p role="alert" className="text-sm font-semibold text-destructive">{msg}</p>}
           <Button type="submit" disabled={busy || !backendConfigured} className="w-full">{busy ? "Envoi en cours…" : "Recevoir un lien de récupération"}</Button>
           <div className="text-center text-sm"><Link to={params.get("source") === "bureau" ? "/team/login" : "/login"} className="text-primary underline">Retour à la connexion</Link></div>

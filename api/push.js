@@ -1,4 +1,4 @@
-import {authenticateRequest,createUserClient,hasGarrotCommAccess,isAllowedPushEndpoint,sendWebPush} from "../server/push.js";
+import {authenticateRequest,createUserClient,isAllowedPushEndpoint,sendWebPush} from "../server/push.js";
 export const config={maxDuration:30};
 function bodyOf(req){if(typeof req.body==="string"){try{return JSON.parse(req.body);}catch{return{};}}return req.body&&typeof req.body==="object"?req.body:{};}
 const isUuid=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(value);
@@ -23,7 +23,6 @@ async function subscribe(req,res,user,client){
 async function sendNotification(req,res,user,client){
  const body=bodyOf(req);const kind=body.kind;if(kind!=="message"&&kind!=="call")return res.status(400).json({error:"Type de notification invalide."});
  const resourceId=kind==="message"?body.messageId:body.meetingId;if(!isUuid(resourceId))return res.status(400).json({error:"Référence de notification invalide."});
- if(!await hasGarrotCommAccess(client))return res.status(403).json({error:"Accès Garrot_Comm non autorisé."});
  let payload;let meetingId=null;
  if(kind==="message"){
   const {data:message,error}=await client.from("garrot_comm_messages").select("id,channel_id,author_id,deleted_at").eq("id",resourceId).eq("author_id",user.id).is("deleted_at",null).maybeSingle();

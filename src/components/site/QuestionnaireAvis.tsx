@@ -198,7 +198,7 @@ export function QuestionnaireAvis() {
                 <input required type="tel" inputMode="tel" autoComplete="tel" value={contact.telephone} onChange={e => setContact(v => ({ ...v, telephone: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
               </label>
               <label className="space-y-1 text-xs font-semibold text-slate-700">Adresse e-mail (facultatif)
-                <input type="email" autoComplete="email" value={contact.email} onChange={e => setContact(v => ({ ...v, email: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
+                <input type="email" autoComplete="email" value={contact.email} onChange={e => setContact(v => ({ ...v, email: e.target.value.toLowerCase() }))} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-orange-400" />
               </label>
               <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">Département / résidence *
                 <select required value={contact.departement} onChange={e => setContact(v => ({ ...v, departement: e.target.value }))} className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-orange-400">

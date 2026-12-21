@@ -21,7 +21,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
     { label: "Actualités", href: "/be/actualites", icon: Newspaper, permission: "communication.manage" },
     { label: "Avis & contacts", href: "/be/avis", icon: MessageSquareText, permission: "feedback.view" },
-    { label: "Garrot_Comm", href: "/be/garrot-comm", icon: MessageCircle, permission: "garrot_comm.access" },
+    { label: "Garrot_Comm", href: "/be/garrot-comm", icon: MessageCircle },
     { label: "Adhésions", href: base + "/adhesions", icon: ClipboardList, permission: "adhesions.view" },
     { label: "Membres", href: base + "/adherents", icon: Users, permission: "members.view" },
     { label: "Paiements", href: base + "/paiements", icon: CreditCard, permission: "payments.view" },

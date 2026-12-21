@@ -12,9 +12,9 @@ export default async function handler(req,res){
  try{
   const allowed=await callRpc(req,"verifier_creation_compte_bureau",{_username:username,_role_id:roleId});
   if(allowed!==true)return res.status(403).json({error:"Création refusée : rôle non autorisé ou nom d’utilisateur déjà utilisé."});
-  const base=String(process.env.SUPABASE_URL||"").replace(/\/+$/,"");const key=process.env.SUPABASE_ANON_KEY;if(!base||!key)throw new Error("SUPABASE_UNAVAILABLE");
+  const base=String(process.env.SUPABASE_URL||"").replace(/\/+$/,"");const key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!base||!key)throw new Error("Configuration administrative Auth indisponible : SUPABASE_SERVICE_ROLE_KEY manquante.");
   const temporaryPassword=randomBytes(18).toString("base64url")+"A9!";
-  const signup=await fetch(base+"/auth/v1/signup",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({email,password:temporaryPassword,data:{username,account_type:"bureau"}}),cache:"no-store"});
+  const signup=await fetch(base+"/auth/v1/admin/users",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({email,password:temporaryPassword,email_confirm:true,user_metadata:{username,account_type:"bureau"}}),cache:"no-store"});
   const payload=await signup.json().catch(()=>null);const newUser=payload?.user||payload;
   if(!signup.ok||!newUser?.id)throw new Error(payload?.msg||payload?.message||"La création du compte Supabase Auth a échoué.");
   const account=await callRpc(req,"enregistrer_compte_bureau",{_user_id:newUser.id,_username:username,_role_id:roleId});

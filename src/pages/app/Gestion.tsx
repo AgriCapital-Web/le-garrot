@@ -40,7 +40,14 @@ export default function Gestion() {
     const ids = [...new Set((d?.adhesions ?? []).map((a) => a.userId).filter((id): id is string => Boolean(id)))];
     if (!ids.length) { setAccesMembres({}); return; }
     let actif = true;
-    void (supabase as any).from("user_profiles").select("user_id,is_active").in("user_id", ids).then(({ data, error }: { data: unknown; error: unknown }) => {
+    const clientProfils = supabase as unknown as {
+      from: (table: "user_profiles") => {
+        select: (columns: string) => {
+          in: (column: string, values: string[]) => PromiseLike<{ data: unknown; error: unknown }>;
+        };
+      };
+    };
+    void clientProfils.from("user_profiles").select("user_id,is_active").in("user_id", ids).then(({ data, error }) => {
       if (!actif || error || !data) return;
       const profils = data as Array<{ user_id: string; is_active: boolean }>;
       setAccesMembres(Object.fromEntries(profils.map((profile) => [profile.user_id, profile.is_active])));

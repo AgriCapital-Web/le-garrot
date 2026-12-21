@@ -49,7 +49,7 @@ export function createUserClient(token){
 }
 export async function authenticateRequest(req){
  const authorization=req.headers.authorization||req.headers.Authorization||"";
- const match=/^Bearer\\s+(.+)$/i.exec(authorization);if(!match)return null;
+ const match=/^Bearer\s+(.+)$/i.exec(authorization);if(!match)return null;
  const client=createUserClient(match[1]);const {data,error}=await client.auth.getUser(match[1]);
  if(error||!data?.user?.id)return null;
  return{id:data.user.id,token:match[1]};

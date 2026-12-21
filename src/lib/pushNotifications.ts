@@ -29,7 +29,7 @@ export async function activerNotificationsPush(adhesionId?: string): Promise<Eta
     const subscription = await registration.pushManager.getSubscription()
       ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyBytes(keyData.publicKey) });
 
-    let { data, error } = await supabase.auth.getSession();
+    const { data, error } = await supabase.auth.getSession();
     let accessToken = data.session?.access_token;
     if (error || !accessToken) {
       const refreshed = await supabase.auth.refreshSession();

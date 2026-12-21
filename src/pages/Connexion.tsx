@@ -134,7 +134,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
               <form onSubmit={envoyer} className="space-y-3.5 text-left">
                 <div className="space-y-1.5">
                   <label htmlFor="identifiant" className="text-xs font-semibold text-slate-700">{bureau ? "Nom d’utilisateur" : "Identifiant membre"}</label>
-                  <Input id="identifiant" type="text" autoComplete="username" required value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} placeholder={bureau ? "Votre nom d’utilisateur" : "Ex. GAR-00001"} className="h-11" />
+                  <Input id="identifiant" type="text" autoComplete="username" required value={identifiant} onChange={(e) => setIdentifiant(bureau ? e.target.value.toLowerCase() : e.target.value)} placeholder={bureau ? "Votre nom d’utilisateur" : "Ex. GAR-00001"} className="h-11" />
                 </div>
                 {bureau ? (mode === "in" && <div className="space-y-1.5">
                   <label htmlFor="password" className="text-xs font-semibold text-slate-700">Mot de passe</label>

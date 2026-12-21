@@ -211,6 +211,7 @@ export default function Adhesion() {
   const [etape, setEtape] = useState(1);
   const [signature, setSignature] = useState("");
   const [tuteur, setTuteur] = useState<Tuteur>(tuteurVide);
+  const [tuteurEnregistre, setTuteurEnregistre] = useState<Tuteur | null>(null);
   const [sectionsOuvertes, setSectionsOuvertes] = useState<number[]>([1]);
   useEffect(() => { document.getElementById("adhesion-workflow")?.scrollIntoView({ block: "start", behavior: "instant" }); }, [etape]);
   const [personnes, setPersonnes] = useState<PersonneCouverte[]>([{ id: 1, nomComplet: "", identite: identiteVide() }]);
@@ -224,7 +225,10 @@ export default function Adhesion() {
   const [brouillonCharge, setBrouillonCharge] = useState(false);
   const [brouillonEtat, setBrouillonEtat] = useState<"chargement" | "enregistrement" | "enregistre" | "erreur">("chargement");
   const [progression, setProgression] = useState({ phase: "", fait: 0, total: 0 });
-  const photoTuteurUrl = useMemo(() => tuteur.photo ? URL.createObjectURL(tuteur.photo) : "", [tuteur.photo]);
+  const photoTuteurUrl = useMemo(() => {
+    const photo = prepare && tuteurEnregistre ? tuteurEnregistre.photo : tuteur.photo;
+    return photo ? URL.createObjectURL(photo) : "";
+  }, [prepare, tuteur.photo, tuteurEnregistre]);
   useEffect(() => () => { if (photoTuteurUrl) URL.revokeObjectURL(photoTuteurUrl); }, [photoTuteurUrl]);
   useEffect(() => {
     // Précharger le moteur OCR dès l’ouverture du formulaire pour que la
@@ -406,6 +410,7 @@ export default function Adhesion() {
         formule,
         tuteur: {
           ...tuteurInfos,
+          email: tuteurInfos.email.trim().toLowerCase(),
           photoB64,
           signatureB64: signature,
           nom: majuscules(tuteurInfos.nom),
@@ -468,11 +473,21 @@ export default function Adhesion() {
       setReference(numero);
       setResumePaiement({ adhesion, sousTuteurs: personnes.length });
       setProgression({ phase: "Demande enregistrée", fait: documents.length, total: documents.length });
+      const tuteurSoumis = { ...tuteur, identite: { ...tuteur.identite } };
+      setTuteurEnregistre(tuteurSoumis);
       try { await supprimerBrouillonAdhesion(); } catch (draftError) { console.warn("Suppression du brouillon après enregistrement :", draftError); }
+      setTuteur(tuteurVide);
+      setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]);
+      setAyantDroit(ayantDroitVide);
+      setSignature("");
+      setEtape(1);
+      setSectionsOuvertes([1]);
+      setAdhesionId(crypto.randomUUID());
+      setPrepare(true);
 
       if (!estBureau) {
         try {
-          await ouvrirAccesMembre(numero, tuteur.whatsapp);
+          await ouvrirAccesMembre(numero, tuteurSoumis.whatsapp);
           navigate("/me?welcome=1", { replace: true });
           return;
         } catch (authError) {
@@ -485,7 +500,6 @@ export default function Adhesion() {
 
       setPrepare(true);
       setMessage("Votre demande est enregistrée. Son statut est : en attente de paiement.");
-      setBrouillonEtat("enregistre");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d’enregistrer la demande. Réessayez.");
     } finally {
@@ -522,15 +536,15 @@ export default function Adhesion() {
                 </div>
               </Bloc>
               <Bloc titre="Coordonnées et photo du tuteur">
-                <div className="grid grid-cols-[minmax(112px,0.78fr)_minmax(0,1.55fr)] items-stretch gap-3 sm:grid-cols-[minmax(160px,0.82fr)_minmax(0,1.6fr)]">
-                  <label aria-label="Ajouter la photo du tuteur" className="relative flex min-h-[180px] cursor-pointer items-center justify-center overflow-hidden rounded-[26px] border-l-[5px] border-b-[5px] border-l-orange-500 border-b-orange-500 border-t-[5px] border-r-[5px] border-t-blue-600 border-r-blue-600 bg-slate-50">
+                <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(160px,0.82fr)_minmax(0,1.6fr)]">
+                  <label aria-label="Ajouter la photo du tuteur" className="relative flex min-h-[180px] w-full cursor-pointer items-center justify-center overflow-hidden rounded-[26px] border-l-[5px] border-b-[5px] border-l-orange-500 border-b-orange-500 border-t-[5px] border-r-[5px] border-t-blue-600 border-r-blue-600 bg-slate-50">
                     <input type="file" accept="image/jpeg,image/png,image/webp" required={!tuteur.photo} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" onChange={(e) => { const file = e.target.files?.[0] ?? null; if (file && file.size > 10 * 1024 * 1024) { setMessage("La photo ne doit pas dépasser 10 Mo."); e.currentTarget.value = ""; return; } modifierTuteur({ photo: file }); }} />
                     {photoTuteurUrl ? <img src={photoTuteurUrl} alt="Aperçu de la photo du tuteur" className="absolute inset-0 h-full w-full object-cover" /> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>}
                   </label>
-                  <div className="grid min-w-0 content-between gap-3">
+                  <div className="grid min-w-0 grid-cols-1 content-between gap-3">
                     <Telephone label="Téléphone principal *" required value={tuteur.whatsapp} onChange={(whatsapp) => modifierTuteur({ whatsapp })} />
                     <Telephone label="Téléphone secondaire" value={tuteur.secondaire} onChange={(secondaire) => modifierTuteur({ secondaire })} />
-                    <div className="space-y-1"><Label htmlFor="tuteur-email">Adresse e-mail</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value })} /></div>
+                    <div className="space-y-1"><Label htmlFor="tuteur-email">Adresse e-mail</Label><Input id="tuteur-email" type="email" value={tuteur.email} onChange={(e) => modifierTuteur({ email: e.target.value.toLowerCase() })} /></div>
                   </div>
                 </div>
               </Bloc>
@@ -619,7 +633,7 @@ export default function Adhesion() {
                   <div className="border-t pt-3 space-y-2"><p className="font-semibold">Droit d’adhésion</p><p>Vous + {personnes.length} sous-tuteur{personnes.length > 1 ? "s" : ""} = <strong>{formatFCFA(adhesion)}</strong></p><p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p></div>
                 </div>
                 <div className="sticky top-24 justify-self-end w-full max-w-[112px] overflow-hidden rounded-xl border border-border bg-muted shadow-sm sm:max-w-[176px]">
-                  {photoTuteurUrl ? <img src={photoTuteurUrl} alt={`Photo de ${tuteur.prenoms} ${tuteur.nom}`} className="aspect-[4/5] w-full object-cover object-[center_18%]" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-muted-foreground">Photo non disponible</div>}
+                  {photoTuteurUrl ? <img src={photoTuteurUrl} alt={`Photo de ${tuteurEnregistre?.prenoms ?? ""} ${tuteurEnregistre?.nom ?? ""}`} className="aspect-[4/5] w-full object-cover object-[center_18%]" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-muted-foreground">Photo non disponible</div>}
                   <p className="truncate px-2 py-2 text-center text-[10px] font-semibold text-foreground sm:text-xs">{tuteur.prenoms} {tuteur.nom}</p>
                 </div>
               </div>
@@ -646,11 +660,11 @@ export default function Adhesion() {
                     <p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p>
                   </div>}
                   <p className="mt-3 text-xs leading-5">Le paiement n’est pas encore confirmé. Le dossier restera en attente jusqu’à l’enregistrement d’un règlement vérifié.</p>
-                  {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setTuteur(tuteurVide); setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]); setAyantDroit(ayantDroitVide); setSignature(""); setEtape(1); setSectionsOuvertes([1]); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteur.whatsapp), { replace: true })}>Accéder à mon tableau de bord</Button>}
+                  {estBureau ? <Button type="button" className="mt-3" onClick={() => { setPrepare(false); setReference(""); setResumePaiement(null); setMessage(""); setTuteurEnregistre(null); setTuteur(tuteurVide); setPersonnes([{ id: 1, nomComplet: "", identite: identiteVide() }]); setAyantDroit(ayantDroitVide); setSignature(""); setEtape(1); setSectionsOuvertes([1]); setAdhesionId(crypto.randomUUID()); }}>Nouvelle adhésion</Button> : <Button type="button" className="mt-3 bg-[#10275a] text-white hover:bg-[#193b78]" onClick={() => navigate("/login?reference=" + encodeURIComponent(reference) + "&telephone=" + encodeURIComponent(tuteurEnregistre?.whatsapp ?? ""), { replace: true })}>Accéder à mon tableau de bord</Button>}
                 </div>
                 <div className="sticky top-24 justify-self-end w-full max-w-[104px] overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm sm:max-w-[156px]">
                   {photoTuteurUrl ? <img src={photoTuteurUrl} alt={`Photo de ${tuteur.prenoms} ${tuteur.nom}`} className="aspect-[4/5] w-full object-cover object-[center_18%]" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-muted-foreground">Photo non disponible</div>}
-                  <p className="truncate px-2 py-2 text-center text-[10px] font-semibold sm:text-xs">{tuteur.prenoms} {tuteur.nom}</p>
+                  <p className="truncate px-2 py-2 text-center text-[10px] font-semibold sm:text-xs">{tuteurEnregistre?.prenoms} {tuteurEnregistre?.nom}</p>
                 </div>
               </div>
             </div>}
