@@ -56,20 +56,22 @@
 
 ## Fonctionnement applicatif
 - Aucun écran métier ne doit fonctionner en simulation ou avec des données fictives.
-- Toutes les données métier proviennent de Neon.
-- Toute route protégée exige une session Neon Auth valide ; aucun contournement n’est autorisé lorsque le backend est indisponible.
-- Les formulaires doivent confirmer l’enregistrement uniquement après réponse positive du backend.
-- Les documents personnels sont conservés dans Vercel Blob privé ; les URL et métadonnées métier sont enregistrées dans Neon.
+- Toutes les données métier proviennent du projet Supabase LE GARROT : `kydlpwodbskftqtfjdld`.
+- Toute route protégée exige une session Supabase Auth valide ; aucun contournement n’est autorisé lorsque le backend est indisponible.
+- Les formulaires confirment l’enregistrement uniquement après réponse positive de Supabase.
+- Les documents personnels sont conservés dans le bucket privé Supabase Storage `documents-prives` ; les actualités et médias publics sont dans le bucket `actualites`.
 - Aucun secret ou endpoint privé ne doit être intégré au dépôt. Les variables nécessaires sont documentées dans `.env.example`.
 
 ## Architecture de production
-- Authentification et données : Neon Auth + Neon Data API via le SDK officiel `@neon/neon-js`. Les appels navigateur vers Neon Auth passent obligatoirement par `/api/neon-auth`, relais same-origin qui valide l’origine HTTPS courante et refuse les requêtes cross-site ; ne jamais réintroduire un appel navigateur direct à l’URL Neon Auth ni une liste de domaines publics codée en dur.
-- Fonctions serveur : Vercel Functions ; médias et pièces privées : Vercel Blob, avec contrôle d’accès côté serveur. Neon reste la source de vérité des données et métadonnées.
-- Neon Data API : le rôle natif `anonymous` hérite du rôle de compatibilité `anon` pour les politiques historiques ; ne pas accorder de droits publics aux tables sensibles.
-- Neon Auth : toute création, connexion, modification de mot de passe ou réinitialisation passe par l’API/SDK officiel. Ne jamais écrire directement dans `neon_auth.user` ou `neon_auth.account`.
-- Accès membre par numéro d’adhésion + téléphone : contrôle d’identité provisoire uniquement, sans OTP indépendant. Ne pas le présenter comme une authentification forte ni le déclarer entièrement sécurisé tant qu’un canal OTP vérifié (SMS/WhatsApp ou e-mail vérifié) n’est pas configuré et testé.
+- Authentification et données : `@supabase/supabase-js`, client centralisé `src/integrations/supabase/client.ts`, URL et clé publishable Supabase.
+- Fonctions serveur : Vercel Functions et Supabase Data API/RPC ; aucun accès Neon ou Vercel Blob ne doit être réintroduit.
+- Base relationnelle : Supabase PostgreSQL avec RLS activé sur les tables métier ; ne jamais accorder une lecture publique aux tables sensibles.
+- Auth : toute création d’utilisateur passe par Supabase Auth (SDK/API officielle). Ne jamais écrire directement dans `auth.users` ni dans les tables internes d’authentification.
+- Rôles applicatifs : `user_profiles`, `user_roles` et les RPC de sécurité ; les permissions doivent être vérifiées côté serveur et par RLS.
+- Accès membre par numéro d’adhésion + téléphone : contrôle d’identité provisoire sans mot de passe saisi par le membre ; ne pas le présenter comme une authentification forte tant qu’un canal OTP indépendant n’est pas configuré et testé.
+- Stockage : `actualites` public pour les médias éditoriaux ; `documents-prives` privé pour les pièces, signatures et photos protégées.
 - Paiements : Kkiapay, validation côté serveur obligatoire.
-- `drizzle/migrations/` contient la séquence de schéma principale ; `_journal.json` doit référencer chaque migration sans saut. `database/migrations/` contient les migrations complémentaires RBAC/Auth (0007–0018), à appliquer dans leur ordre de dépendance avant les migrations Drizzle qui les utilisent. `IKOFFI_Dev/archive/` reste historique et non exécutable.
+- Les migrations Supabase doivent être versionnées dans `supabase/migrations/`. Les fichiers Drizzle historiques et `IKOFFI_Dev/archive/` sont des sources d’historique, pas une autorisation de réintroduire Neon.
 
 ## Méthode de travail
 - Branche de référence : `main`.
@@ -78,12 +80,12 @@
 - Avant livraison : lint, tests, build et vérification des ressources publiques.
 - Ne pas modifier la base ni appliquer de migration avant confirmation explicite de la cible.
 - Documentation de travail : `IKOFFI_Dev/`.
-- **Feuille de route obligatoire :** lire et suivre intégralement [`IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md`](IKOFFI_Dev/ROADMAP_MIGRATION_NEON.md) avant toute intervention. Toute IA doit mettre à jour son journal d’exécution avec des preuves réelles.
+- **Feuille de route obligatoire :** lire et suivre intégralement [`IKOFFI_Dev/ROADMAP_MIGRATION_SUPABASE.md`](IKOFFI_Dev/ROADMAP_MIGRATION_SUPABASE.md) avant toute intervention. Toute IA doit mettre à jour son journal d’exécution avec des preuves réelles.
 
 
 ## Évolutions éditoriales et retours visiteurs — 16 décembre 2026
-- Les images et vidéos des actualités sont téléversées dans Vercel Blob via `/api/article-media`. L'API vérifie la session Neon Auth et la permission `communication.manage`.
-- Neon ne conserve que les URL des médias dans `actualites.image_couverture`, `actualites.contenu` et `actualites.media_diaporama`. Ne jamais enregistrer de données Base64 de médias dans PostgreSQL.
+- Les images et vidéos des actualités sont téléversées dans le bucket public Supabase Storage `actualites` via `/api/article-media`. L'API vérifie la session Supabase Auth et la permission `communication.manage`.
+- Les URL publiques Supabase sont enregistrées dans `actualites.image_couverture`, `actualites.contenu` et `actualites.media_diaporama`. Ne jamais enregistrer de données Base64 de médias dans PostgreSQL.
 - Une actualité accepte une image de couverture et au plus dix médias complémentaires (images ou vidéos MP4/WebM). Le diaporama public présente la couverture pendant cinq secondes, puis les médias en boucle.
 - Le questionnaire public recueille l’avis et les coordonnées de prospection : nom, prénoms, téléphone obligatoire, e-mail facultatif, département ou « Diaspora » et consentement explicite au contact. Ces champs sont enregistrés dans `avis_visiteurs`.
 - Le questionnaire n’est plus anonyme. Les coordonnées et réponses sont consultables uniquement par les rôles du Bureau Exécutif disposant de `feedback.view`. Les politiques RLS restent obligatoires ; aucune lecture publique n’est autorisée.
