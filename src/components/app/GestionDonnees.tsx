@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, FileText, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import { exporterCSV, exporterToutJSON, type ExportKind } from "@/lib/export-mutuelle";
 import type { Data } from "@/lib/store";
 
@@ -17,7 +17,7 @@ export function GestionDonnees({ data, onMessage }: { data: Data; onMessage: (me
   const [exportType, setExportType] = useState<ExportKind>("adhesions");
   useEffect(() => {
     let actif = true;
-    void neon.from("journal_operations").select("id,acteur_id,entite,entite_id,action,motif,details,created_at").order("created_at", { ascending: false }).limit(50)
+    void supabase.from("journal_operations").select("id,acteur_id,entite,entite_id,action,motif,details,created_at").order("created_at", { ascending: false }).limit(50)
       .then(({ data: rows, error }) => { if (!actif) return; if (error) onMessage("Impossible de charger le journal : " + error.message); else setJournal((rows ?? []) as JournalOperation[]); });
     return () => { actif = false; };
   }, [onMessage]);
