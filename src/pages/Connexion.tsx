@@ -126,7 +126,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
               <div className="mb-5">
                 {!bureau ? <Link to="/be" className="inline-flex text-xs font-extrabold uppercase tracking-[.16em] text-[#10275a] transition hover:text-orange-600">LE GARROT 2.0</Link> : <p className="text-xs font-extrabold uppercase tracking-[.16em] text-orange-600">Espace sécurisé</p>}
                 <h2 className="mt-2 text-[clamp(1.05rem,2.5vw,1.5rem)] font-extrabold leading-tight text-[#10275a] whitespace-nowrap">{bureau ? "Connexion au Bureau Exécutif" : "Connexion membre"}</h2>
-                <p className="mt-2 text-xs leading-5 text-slate-600">{bureau ? "Accès réservé aux membres autorisés du Bureau Exécutif." : "Saisissez votre identifiant et l’un des numéros de téléphone enregistrés."}</p>
+                
               </div>
 
               {setupSuccess && <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">Compte administrateur créé avec succès. Vous pouvez maintenant vous connecter avec l’identifiant <strong>garrotadmin</strong> et le mot de passe choisi lors de l’initialisation.</p>}
