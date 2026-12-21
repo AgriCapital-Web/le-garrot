@@ -196,10 +196,29 @@ function drawStatus(page: PDFPage, fonts: Fonts, status: string, kind: "valid" |
 }
 
 async function imageFromDataUrl(pdf: PDFDocument, dataUrl: string) {
-  const bytes = dataUrlBytes(dataUrl);
-  return dataUrl.startsWith("data:image/jpeg") || dataUrl.startsWith("data:image/jpg")
-    ? pdf.embedJpg(bytes)
-    : pdf.embedPng(bytes);
+  // Les pièces téléchargées depuis Supabase peuvent être JPEG, PNG ou WebP,
+  // même si leur extension ou leur content-type annonce un autre format.
+  // On les décode dans le navigateur puis on les réencode systématiquement en PNG.
+  const image = new Image();
+  image.decoding = "async";
+  image.src = dataUrl;
+  try {
+    await image.decode();
+  } catch {
+    throw new Error("La signature enregistrée est illisible. Veuillez la signer à nouveau puis réessayer.");
+  }
+  if (!image.naturalWidth || !image.naturalHeight) {
+    throw new Error("La signature enregistrée ne contient pas une image valide. Veuillez la signer à nouveau.");
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Préparation de la signature impossible.");
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0);
+  const pngDataUrl = canvas.toDataURL("image/png");
+  return pdf.embedPng(dataUrlBytes(pngDataUrl));
 }
 
 async function imageToCircle(dataUrl: string, size = 320): Promise<string> {
