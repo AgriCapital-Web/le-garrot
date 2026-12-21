@@ -159,6 +159,10 @@
       "dest": "/api/fiche?id=$1"
     },
     {
+      "src": "^/api/auth/(member-login|resolve-identifier|create-bureau-user|reactivate-bureau-user)$",
+      "dest": "/api/auth?action=$1"
+    },
+    {
       "handle": "filesystem"
     },
     {
