@@ -4,8 +4,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppEntryLayout } from "@/components/app/AppLayout";
-import { neon, neonRpc, backendConfigured } from "@/integrations/neon/client";
-import { resetAuth } from "@/integrations/neon/reset-auth";
+import { supabase, supabaseRpc, backendConfigured } from "@/integrations/supabase/client";
+import { resetAuth } from "@/integrations/supabase/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
 import { ouvrirAccesMembre } from "@/lib/member-access";
@@ -41,7 +41,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
     setSwitchingAccount(true);
     clearUser();
     navigate("/be/login", { replace: true });
-    void neon.auth.signOut().catch(() => undefined);
+    void supabase.auth.signOut().catch(() => undefined);
   }, [bureau, authReady, user, estBureau, forcePasswordChange, switchingAccount, navigate]);
 
   if (bureau && user && !estBureau) return <AppEntryLayout><div className="grid min-h-[70svh] place-items-center text-sm text-slate-500">Vérification de votre accès…</div></AppEntryLayout>;
@@ -66,11 +66,11 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           if (error) throw error;
           navigate("/reset?username=" + encodeURIComponent(value) + "&source=bureau");
         } else {
-          const { error } = await neon.auth.signInWithPassword({ email: adresseCompte, password: mdp });
+          const { error } = await supabase.auth.signInWithPassword({ email: adresseCompte, password: mdp });
           if (error) throw error;
-          const state = await neonRpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
+          const state = await supabaseRpc<{ allowed: boolean; needs_activation?: boolean; reason?: string }>("verifier_connexion_bureau", {});
           if (state.error || !state.data?.allowed) {
-            await neon.auth.signOut();
+            await supabase.auth.signOut();
             const reason = state.data?.reason;
             const message = reason === "temporary_password_expired"
               ? "Le mot de passe temporaire a expiré. Demandez au Super Admin de réactiver votre compte."
