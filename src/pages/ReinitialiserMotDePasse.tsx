@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthAwareLayout } from "@/components/app/AppLayout";
 import { PageTitre } from "@/components/site/SiteLayout";
-import { neon, backendConfigured } from "@/integrations/neon/client";
-import { resetAuth } from "@/integrations/neon/reset-auth";
+import { supabase, backendConfigured } from "@/integrations/supabase/client";
+import { resetAuth } from "@/integrations/supabase/reset-auth";
 import { useAuth } from "@/lib/auth";
 import { resolveAccountEmail } from "@/lib/resolve-account-email";
 
@@ -100,7 +100,7 @@ export default function ReinitialiserMotDePasse() {
         });
         if (error) throw error;
 
-        const { error: roleError } = await neon
+        const { error: roleError } = await supabase
           .from("user_roles")
           .update({ force_password_change: false })
           .eq("user_id", user.id);
