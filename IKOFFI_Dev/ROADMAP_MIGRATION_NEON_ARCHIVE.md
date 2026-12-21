@@ -361,7 +361,7 @@ Ne demande pas à l’utilisateur de répéter les informations déjà consigné
 - Le formulaire public d’adhésion appelle la RPC sécurisée public.creer_adhesion_publique, avec enregistrement des informations, membres et métadonnées des pièces. Le schéma autorise user_id nul pour les demandes publiques. Les rôles anonymous et authenticated ont uniquement le droit d’exécuter cette fonction ; les tables ne sont pas ouvertes en écriture publique.
 - La RPC a été testée avec un dossier d’essai valide, puis le dossier et son membre ont été supprimés. Les compteurs de dossiers, membres et documents sont revenus à zéro.
 - Le service de stockage génère des URL S3 signées de courte durée. Les accès privés aux dossiers passent par la Data API avec le jeton Neon Auth et ses politiques RLS.
-- l’alias personnalisé actif est maintenant rattaché au projet Vercel ; les éventuels sous-domaines personnalisés redirige vers le domaine principal en 308.
+- Les alias personnalisés et sous-domaines sont rattachés ou retirés dans Vercel ; les règles de redirection sont gérées dans la plateforme, sans nom d’hôte imposé par le dépôt.
 - Le paramètre Vercel d’installation est bun install --no-save, car le lockfile du dépôt n’a pas encore été régénéré. Il faudra le régénérer avec Bun avant de rétablir une installation figée.
 - Vérifications locales : lint sans erreur (8 avertissements Fast Refresh préexistants), 15 tests réussis, build Vite réussi.
 
@@ -647,7 +647,7 @@ Branche : `main`
 - Le dernier déploiement Vercel READY observé utilise encore le commit `193f75a246b7a71590d40830e14aa5931f997e78`.
 - Le commit `f2846a0e34c48d99cf0d19f5ebfba72ede773eb4` n’a pas de déploiement Vercel associé. Le contrôle Vercel du commit signale une limite de fréquence et indique de réessayer après 24 heures.
 - Le compte initial `garrotadmin` n’a donc pas encore été créé : l’API de bootstrap et ses variables sont prêtes, mais l’initialisation attend le déploiement autorisé. Ne pas considérer le compte comme actif avant vérification dans Neon Auth.
-- La vérification HTTP de la vitrine n’a pas pu être menée par l’outil de consultation Vercel ; l’alias de production `l’alias personnalisé actif` est bien attaché au dernier déploiement READY, mais la recette navigateur finale reste à faire après publication du commit courant.
+- La vérification HTTP de la vitrine n’a pas pu être menée par l’outil de consultation Vercel ; les alias de publication sont administrés hors du dépôt. La recette navigateur finale reste à faire après publication du commit courant.
 
 
 
