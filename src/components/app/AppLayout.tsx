@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { chargerFicheMembrePublique } from "@/lib/storage";
 
@@ -45,11 +45,11 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     let actif = true;
     const chargerProfil = async () => {
       try {
-        const { data, error } = await neon.from("adhesions").select("id,nom,prenoms,telephone,effectif_total").eq("user_id", user.id).maybeSingle();
+        const { data, error } = await supabase.from("adhesions").select("id,nom,prenoms,telephone,effectif_total").eq("user_id", user.id).maybeSingle();
         if (error || !data || !actif) return;
         const nomComplet = [data.prenoms, data.nom].filter(Boolean).join(" ").trim();
         let photo = "";
-        const { data: membre } = await neon.from("membres").select("id").eq("adhesion_id", data.id).eq("lien", "Tuteur").limit(1).maybeSingle();
+        const { data: membre } = await supabase.from("membres").select("id").eq("adhesion_id", data.id).eq("lien", "Tuteur").limit(1).maybeSingle();
         if (membre?.id) {
           try { photo = (await chargerFicheMembrePublique(membre.id)).photo; } catch { /* Le profil reste disponible sans photo. */ }
         }
@@ -71,7 +71,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     setMoreOpen(false);
     navigate(retour, { replace: true });
     // La révocation distante continue en arrière-plan ; elle ne bloque plus la navigation.
-    void neon.auth.signOut().catch(() => undefined);
+    void supabase.auth.signOut().catch(() => undefined);
   };
   const nom = user?.name || String(user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? "").trim() || (area === "bureau" ? "Bureau Exécutif" : "Mon espace membre");
   const actif = (href: string) => location.pathname === href && !location.search && !location.hash;
