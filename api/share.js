@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import postgres from "postgres";
 
 const PAGES = {
   "/": {
@@ -68,14 +67,30 @@ export default async function handler(req, res) {
   let page = PAGES[pathname] || PAGES["/"];
   let articleImage = "";
   const articleMatch = pathname.match(/^\/actualites\/([^/]+)\/?$/);
-  if (articleMatch && process.env.DATABASE_URL) {
-    const db = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 3, connect_timeout: 8, prepare: false });
+  if (articleMatch && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
+    const base = String(process.env.SUPABASE_URL).replace(/\\/+$/, "");
+    const key = process.env.SUPABASE_ANON_KEY;
     try {
-      const rows = await db.unsafe("select titre, chapeau, meta_titre, meta_description, image_couverture from public.actualites where slug = $1 and statut = 'publie' and publie_le is not null and publie_le <= now() limit 1", [decodeURIComponent(articleMatch[1])]);
+      const query = new URLSearchParams({
+        select: "titre,chapeau,meta_titre,meta_description,image_couverture",
+        slug: "eq." + decodeURIComponent(articleMatch[1]),
+        statut: "eq.publie",
+        publie_le: "lte." + new Date().toISOString(),
+        limit: "1"
+      });
+      const response = await fetch(base + "/rest/v1/actualites?" + query.toString(), {
+        headers: { apikey: key, Authorization: "Bearer " + key, Accept: "application/json" },
+        cache: "no-store"
+      });
+      const rows = response.ok ? await response.json() : [];
       const article = rows[0];
-      if (article) { page = { title: article.meta_titre || article.titre + " | LE GARROT", description: article.meta_description || article.chapeau || "Découvrez cette actualité de la Mutuelle LE GARROT." }; articleImage = article.image_couverture || ""; }
-    } catch (error) { console.error("Unable to load article metadata", error instanceof Error ? error.message : "unknown"); }
-    finally { await db.end({ timeout: 3 }); }
+      if (article) {
+        page = { title: article.meta_titre || article.titre + " | LE GARROT", description: article.meta_description || article.chapeau || "Découvrez cette actualité de la Mutuelle LE GARROT." };
+        articleImage = article.image_couverture || "";
+      }
+    } catch (error) {
+      console.error("Unable to load article metadata from Supabase", error instanceof Error ? error.message : "unknown");
+    }
   }
   const isPrivate = PRIVATE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
   const image = articleImage.startsWith("data:image/") ? origin + "/api/article-image?slug=" + encodeURIComponent(articleMatch?.[1] || "") : /^https?:\/\//i.test(articleImage) ? articleImage : origin + "/og-image-share-v4.jpg";
