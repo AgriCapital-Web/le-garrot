@@ -33,10 +33,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const EMAIL="innocentkoffi1@gmail.com";
 const APP_ORIGIN = window.location.origin;
 const LOGIN_URL = new URL("/be/login?initialisation=success", APP_ORIGIN).toString();
-const supabase=createClient("https://kydlpwodbskftqtfjdld.supabase.co","sb_publishable_23BQ7MNztuGEcEyj0Cp2ew_ieHgCzHy",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"garrot-admin-bootstrap"}});
 const button=document.getElementById("submit"),status=document.getElementById("status"),password=document.getElementById("password");
-let finalisationEnCours=false;
 function message(value,success=false){status.textContent=value;status.classList.toggle("success",success);}
+let supabase;
+try {
+ const configResponse = await fetch(new URL("/api/bootstrap-config", APP_ORIGIN), { headers: { Accept: "application/json" }, cache: "no-store" });
+ const config = await configResponse.json();
+ if (!configResponse.ok || !config.supabaseUrl || !config.supabaseAnonKey) throw new Error(config.error || "Configuration du service d’authentification indisponible.");
+ supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "garrot-admin-bootstrap" } });
+} catch (error) {
+ message(error instanceof Error ? error.message : "Configuration du service d’authentification indisponible.");
+ button.disabled = true;
+ button.textContent = "Service indisponible";
+ throw error;
+}
+let finalisationEnCours=false;
 async function finish(){
  if(finalisationEnCours)return;
  finalisationEnCours=true;
