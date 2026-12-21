@@ -14,6 +14,8 @@ const categories = ["Vie de la mutuelle", "Communiqués", "Actions et événemen
 const mediaHistorique = (file: string) => supabase.storage.from("actualites").getPublicUrl("historique/" + file).data.publicUrl;
 const imagesCouverture = ["1797414042488.jpg", "1797414047953.jpg", "1797414054853.jpg", "1797414063009.jpg"].map(mediaHistorique);
 const imagesDepot = [
+  "1797287425961.png", "1797287460073.png", "1797287466519.png", "1797287501145.png",
+  "1797287526727.png", "1797287532997.png", "1797287538719.png",
   "1797414042488.jpg", "1797414047953.jpg", "1797414054853.jpg", "1797414063009.jpg",
   "1797377199433.jpg", "1797408175784.jpg", "1797408190436.jpg", "1797408204116.png",
   "1797408209930.png", "1797408214629.png", "1797408223969.png", "1797408228582.png",
