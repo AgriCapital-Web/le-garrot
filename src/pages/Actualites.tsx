@@ -6,11 +6,11 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { Logo } from "@/components/site/Logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 
 type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image" | "video"; text?: string; items?: string[]; src?: string; alt?: string };
 type Article = { media_diaporama?: { type: "image" | "video"; src: string; alt?: string }[] | null; id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string | null; image_alt: string; auteur: string; publie_le: string; temps_lecture: number; a_la_une: boolean };
-const table = () => neon.from("actualites");
+const table = () => supabase.from("actualites");
 const familles = ["Toutes", "Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
 function dateFr(value: string) { return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
 function normaliserTexte(value?: string) { return (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim(); }
@@ -57,7 +57,7 @@ function Newsletter() {
       const normalized = email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error("Saisissez une adresse e-mail valide.");
       if (!nom.trim() || !prenoms.trim()) throw new Error("Renseignez votre nom et vos prénoms.");
-      const newsletterApi = neon as unknown as { rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }> };
+      const newsletterApi = supabase as unknown as { rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }> };
       const { data, error } = await newsletterApi.rpc<string>("inscrire_newsletter", { _nom: nom.trim(), _prenoms: prenoms.trim(), _email: normalized });
       if (error) throw error;
       const token = typeof data === "string" ? data : "";
