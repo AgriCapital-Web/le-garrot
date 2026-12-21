@@ -80,7 +80,7 @@ function vapidToken(endpoint) {
   const payload = b64url(JSON.stringify({
     aud: new URL(endpoint).origin,
     exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
-    sub: process.env.VAPID_SUBJECT || "https://legarrot.ci",
+    sub: process.env.VAPID_SUBJECT || "mailto:innocentkoffi1@gmail.com",
   }));
   const input = header + "." + payload;
   const signature = sign("sha256", Buffer.from(input), {
