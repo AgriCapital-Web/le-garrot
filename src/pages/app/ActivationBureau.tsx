@@ -87,7 +87,7 @@ export default function ActivationBureau() {
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><ShieldCheck className="h-7 w-7"/></div>
         <p className="mt-5 text-center text-xs font-bold uppercase tracking-[.16em] text-orange-600">LE GARROT · Bureau Exécutif</p>
         <h1 className="mt-2 text-center text-2xl font-extrabold text-[#10275a]">Sécuriser votre compte</h1>
-        <p className="mt-2 text-center text-sm leading-6 text-slate-500">Votre première connexion est reconnue. Remplacez le mot de passe temporaire et renseignez les informations de votre profil pour activer votre accès.</p>
+        
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="mb-1 block text-xs font-semibold text-slate-700">Nom</label><Input required autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} placeholder="Votre nom"/></div>
