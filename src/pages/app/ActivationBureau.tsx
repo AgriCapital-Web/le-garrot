@@ -4,7 +4,7 @@ import { Camera, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppEntryLayout } from "@/components/app/AppLayout";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
 type Rpc = { rpc<T>(name: string, args: Record<string, unknown>): Promise<{ data: T | null; error: { message: string } | null }> };
@@ -61,8 +61,8 @@ export default function ActivationBureau() {
     setBusy(true);
     try {
       const avatarUrl = await photoDataUrl(photo);
-      const auth = neon.auth as unknown as AuthApi;
-      const rpc = neon as unknown as Rpc;
+      const auth = supabase.auth as unknown as AuthApi;
+      const rpc = supabase as unknown as Rpc;
       const { error: passwordError } = await auth.updateUser({ password });
       if (passwordError) throw new Error(passwordError.message);
       const { error: profileError } = await rpc.rpc<boolean>("activer_compte_bureau_profil", {
