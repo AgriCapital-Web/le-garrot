@@ -11,26 +11,27 @@ import { supabase } from "@/integrations/supabase/client";
 type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image" | "video"; text?: string; items?: string[]; src?: string; alt?: string };
 type Article = { media_diaporama: { type: "image" | "video"; src: string; alt: string }[]; id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string; image_alt: string; auteur: string; meta_titre: string; meta_description: string; statut: string; a_la_une: boolean; publie_le: string | null; temps_lecture: number };
 const categories = ["Vie de la mutuelle", "Communiqués", "Actions et événements", "Solidarité et assistance", "Conseils pratiques", "Partenariats", "Éducation et prévention"];
-const imagesCouverture = ["/1797414042488.jpg", "/1797414047953.jpg", "/1797414054853.jpg", "/1797414063009.jpg"];
+const mediaHistorique = (file: string) => supabase.storage.from("actualites").getPublicUrl("historique/" + file).data.publicUrl;
+const imagesCouverture = ["1797414042488.jpg", "1797414047953.jpg", "1797414054853.jpg", "1797414063009.jpg"].map(mediaHistorique);
 const imagesDepot = [
-  "/1797414042488.jpg", "/1797414047953.jpg", "/1797414054853.jpg", "/1797414063009.jpg",
-  "/1797377199433.jpg", "/1797408175784.jpg", "/1797408190436.jpg", "/1797408204116.png",
-  "/1797408209930.png", "/1797408214629.png", "/1797408223969.png", "/1797408228582.png",
-  "/1797408249772.png", "/1797408275942.png", "/1797408324672.png", "/1797408330004.png",
-];
+  "1797414042488.jpg", "1797414047953.jpg", "1797414054853.jpg", "1797414063009.jpg",
+  "1797377199433.jpg", "1797408175784.jpg", "1797408190436.jpg", "1797408204116.png",
+  "1797408209930.png", "1797408214629.png", "1797408223969.png", "1797408228582.png",
+  "1797408249772.png", "1797408275942.png", "1797408324672.png", "1797408330004.png",
+].map(mediaHistorique);
 const normaliserTexte = (value?: string) => (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim();
 const normaliserLigne = (value?: string) => normaliserTexte(value).replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 const table = () => supabase.from("actualites");
 const slugifier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const lecture = (blocks: Bloc[]) => Math.max(1, Math.ceil(blocks.reduce((n, b) => n + (b.text?.length ?? b.items?.join(" ").length ?? 0), 0) / 900));
 async function televerserMedia(blob: Blob, fileName: string): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Votre session a expiré. Reconnectez-vous.");
-  const response = await fetch("/api/article-media", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": blob.type, "X-File-Name": encodeURIComponent(fileName) }, body: blob });
-  const result = await response.json() as { url?: string; error?: string };
-  if (!response.ok || !result.url) throw new Error(result.error ?? "Téléversement du média impossible.");
-  return result.url;
+  const allowed = ["image/webp", "image/jpeg", "image/png", "image/avif", "image/gif", "video/mp4", "video/webm"];
+  if (!allowed.includes(blob.type)) throw new Error("Format média non accepté.");
+  const safeName = fileName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 90) || "media";
+  const path = "articles/" + crypto.randomUUID() + "-" + safeName;
+  const { data, error } = await supabase.storage.from("actualites").upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" });
+  if (error || !data?.path) throw new Error(error?.message ?? "Téléversement du média impossible.");
+  return supabase.storage.from("actualites").getPublicUrl(data.path).data.publicUrl;
 }
 async function imageTelechargee(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Sélectionnez un fichier image.");
@@ -56,7 +57,7 @@ async function imageTelechargee(file: File): Promise<string> {
 async function videoTelechargee(file: File): Promise<string> {
   if (!file.type.startsWith("video/")) throw new Error("Sélectionnez une vidéo.");
   if (!["video/mp4", "video/webm"].includes(file.type)) throw new Error("Utilisez une vidéo MP4 ou WebM.");
-  if (file.size > 4.2 * 1024 * 1024) throw new Error("La vidéo dépasse 4,2 Mo. Réduisez sa taille avant de la sélectionner.");
+  if (file.size > 95 * 1024 * 1024) throw new Error("La vidéo dépasse 95 Mo.");
   return televerserMedia(file, file.name);
 }
 const vide = (): Article => ({ id: "", titre: "", slug: "", chapeau: "", categorie: categories[0], contenu: [{ type: "paragraph", text: "" }], media_diaporama: [], image_couverture: "", image_alt: "", auteur: "LE GARROT", meta_titre: "", meta_description: "", statut: "brouillon", a_la_une: false, publie_le: null, temps_lecture: 1 });
