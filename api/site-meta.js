@@ -16,7 +16,7 @@ export default async function handler(req, res) {
  if (req.query?.type !== "sitemap") return res.status(404).send("Not found.");
  const urls = routes.map((route) => "<url><loc>" + xml(origin + route) + "</loc><changefreq>" + (route === "/" || route === "/actualites" ? "daily" : "monthly") + "</changefreq><priority>" + (route === "/" ? "1.0" : route === "/join" ? "0.9" : "0.7") + "</priority></url>");
  if (process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
-  const base = String(process.env.SUPABASE_URL).replace(/\/+$/+$/, "");
+  const base = String(process.env.SUPABASE_URL).replace(/\/+$/, "");
   const key = process.env.SUPABASE_ANON_KEY;
   try {
    const query = new URLSearchParams({select:"slug,updated_at",statut:"eq.publie",publie_le:"lte."+new Date().toISOString(),order:"publie_le.desc",limit:"5000"});
