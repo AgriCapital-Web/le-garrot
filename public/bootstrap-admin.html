@@ -18,7 +18,7 @@ small{display:block;color:#667085;margin-top:8px;line-height:1.45}
 <body>
 <main>
 <h1>Créer le super administrateur</h1>
-<p>Initialisation unique du compte principal de LE GARROT. Un lien de validation sera envoyé à l’adresse de l’administrateur. Après validation, le compte sera créé avec changement obligatoire du mot de passe à la première connexion.</p>
+<p>Initialisation unique du compte principal de LE GARROT. Un lien de validation sera envoyé à l’adresse de l’administrateur. Après validation, le compte sera activé avec le mot de passe que vous avez choisi. Aucun changement de mot de passe ne sera imposé à la première connexion.</p>
 <label>Nom d’utilisateur</label><input value="garrotadmin" readonly>
 <label>Adresse administrateur</label><input value="innocentkoffi1@gmail.com" readonly>
 <label for="password">Choisir le mot de passe</label>
@@ -39,7 +39,7 @@ async function finish(){
  const {data,error}=await supabase.rpc("bootstrap_super_admin");
  if(error)throw new Error(error.message||"Impossible de finaliser la création du super administrateur.");
  await supabase.auth.signOut();
- message("Validation réussie. Le compte garrotadmin est créé. Connectez-vous avec ce nom d’utilisateur et le mot de passe choisi. Son changement sera obligatoire à la première connexion.");
+ message("Validation réussie. Le compte garrotadmin est créé et activé. Connectez-vous avec ce nom d’utilisateur et le mot de passe choisi.");
  button.disabled=true;button.textContent="Compte initialisé";
 }
 async function run(){
