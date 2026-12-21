@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BureauAppLayout } from "@/components/app/AppLayout";
 import { useAuth } from "@/lib/auth";
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 
 type Bloc = { type: "paragraph" | "heading" | "quote" | "list" | "image" | "video"; text?: string; items?: string[]; src?: string; alt?: string };
 type Article = { media_diaporama: { type: "image" | "video"; src: string; alt: string }[]; id: string; titre: string; slug: string; chapeau: string; categorie: string; contenu: Bloc[]; image_couverture: string; image_alt: string; auteur: string; meta_titre: string; meta_description: string; statut: string; a_la_une: boolean; publie_le: string | null; temps_lecture: number };
@@ -20,11 +20,11 @@ const imagesDepot = [
 ];
 const normaliserTexte = (value?: string) => (value ?? "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").replace(/[ \t]*\n[ \t]*(?:\n[ \t]*)+/g, "\n\n").trim();
 const normaliserLigne = (value?: string) => normaliserTexte(value).replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
-const table = () => neon.from("actualites");
+const table = () => supabase.from("actualites");
 const slugifier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const lecture = (blocks: Bloc[]) => Math.max(1, Math.ceil(blocks.reduce((n, b) => n + (b.text?.length ?? b.items?.join(" ").length ?? 0), 0) / 900));
 async function televerserMedia(blob: Blob, fileName: string): Promise<string> {
-  const { data } = await neon.auth.getSession();
+  const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Votre session a expiré. Reconnectez-vous.");
   const response = await fetch("/api/article-media", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": blob.type, "X-File-Name": encodeURIComponent(fileName) }, body: blob });
