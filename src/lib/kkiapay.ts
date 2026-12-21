@@ -1,4 +1,4 @@
-import { neon } from "@/integrations/neon/client";
+import { supabase } from "@/integrations/supabase/client";
 import type { TypePaiement } from "./store";
 declare global {
   interface Window {
@@ -8,7 +8,7 @@ declare global {
   }
 }
 let script: Promise<void> | null = null;
-const functionUrl = import.meta.env.VITE_NEON_FUNCTION_URL as string | undefined;
+const functionUrl = "/api";
 const charger = () => (script ??= new Promise<void>((resolve, reject) => {
   const element = document.createElement("script");
   element.src = "https://cdn.kkiapay.me/k.js";
@@ -18,7 +18,7 @@ const charger = () => (script ??= new Promise<void>((resolve, reject) => {
 }));
 async function appelServeur(path: string, body?: unknown) {
   if (!functionUrl) throw new Error("Service de paiement indisponible.");
-  const { data } = await neon.auth.getSession();
+  const { data } = await supabase.auth.getSession();
   const session = data.session as (typeof data.session & { token?: string }) | null;
   const token = session?.access_token ?? session?.token;
   const response = await fetch(functionUrl + path, {
