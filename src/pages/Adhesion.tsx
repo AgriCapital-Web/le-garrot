@@ -376,6 +376,24 @@ export default function Adhesion() {
   const preparerDossier = async (e: FormEvent) => {
     e.preventDefault();
     if (envoi || ![1, 2, 3, 4].every((numeroEtape) => validerEtape(numeroEtape))) return;
+    const identitesDossier = [
+      { nom: "Tuteur", numero: tuteur.identite.numeroPiece },
+      ...personnes.map((personne, index) => ({ nom: personne.nomComplet || `Sous-tuteur ${index + 1}`, numero: personne.identite.numeroPiece })),
+    ];
+    const identitesNormalisees = new Map<string, string>();
+    for (const identite of identitesDossier) {
+      const numero = identite.numero.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!numero) {
+        setMessage(`Le numéro de pièce de ${identite.nom} est vide. Renseignez-le avant de soumettre le dossier.`);
+        return;
+      }
+      const dejaSaisiPar = identitesNormalisees.get(numero);
+      if (dejaSaisiPar) {
+        setMessage(`Le même numéro de pièce est saisi pour ${dejaSaisiPar} et ${identite.nom}. Chaque personne doit avoir sa propre pièce d’identité.`);
+        return;
+      }
+      identitesNormalisees.set(numero, identite.nom);
+    }
     setEnvoi(true); setMessage("");
     try {
       const idDossier = adhesionId;
@@ -588,8 +606,8 @@ export default function Adhesion() {
                 <p><b>Tuteur :</b> {tuteur.nom} {tuteur.prenoms}</p>
                 <p><b>Adresse :</b> {tuteur.adresse}</p>
                 <p><b>WhatsApp :</b> {tuteur.whatsapp}</p>
-                <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece}</p>
-                <div className="border-t pt-3"><b>Sous-tuteurs :</b>{resume.personnes.length ? resume.personnes.map((nom) => <p key={nom}>{nom}</p>) : <p>À compléter</p>}</div>
+                <p><b>Pièce :</b> {tuteur.identite.typePiece} — {tuteur.identite.numeroPiece || "Numéro manquant"}</p>
+                <div className="border-t pt-3"><b>Sous-tuteurs :</b>{personnes.length ? personnes.map((personne, index) => <div key={personne.id} className="mt-1"><p>{personne.nomComplet || `Sous-tuteur ${index + 1}`}</p><p className="text-xs text-muted-foreground">Pièce : {personne.identite.typePiece} — {personne.identite.numeroPiece || "Numéro manquant"}</p></div>) : <p>À compléter</p>}</div>
                 <div className="border-t pt-3"><b>Ayant droit :</b> {ayantDroit.nomComplet}<p>{ayantDroit.filiation} · {ayantDroit.adresse}</p><p>{ayantDroit.whatsapp} · {ayantDroit.secondaire || "—"}</p></div>
                 <div className="border-t pt-3"><b>Effectif total :</b> {effectifTotal} personne(s), tuteur compris</div>
                 <div className="border-t pt-3 space-y-2"><p className="font-semibold">Droit d’adhésion</p><p>Vous + {personnes.length} sous-tuteur{personnes.length > 1 ? "s" : ""} = <strong>{formatFCFA(adhesion)}</strong></p><p className="text-xs leading-relaxed text-muted-foreground">Les droits d’adhésion et de carence ne sont pas remboursables. Le paiement et l’ouverture des carences interviendront selon la procédure validée par la mutuelle.</p></div>
