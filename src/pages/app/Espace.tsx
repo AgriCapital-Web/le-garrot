@@ -169,7 +169,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         if (!signatureMembre) throw new ErreurMetier("Veuillez signer dans la zone prévue avant de générer votre fiche.");
         const signatureBlob = await (await fetch(signatureMembre)).blob();
         const signatureFile = new File([signatureBlob], "signature-demandeur.png", { type: "image/png" });
-        const objectKey = await televerserDocument(a.id, "documents-prives", signatureFile);
+        const objectKey = await televerserDocument(a.id, "pieces-adhesion", signatureFile);
         const { error: signatureError } = await supabase.rpc("enregistrer_signature_membre", {
           _adhesion_id: a.id,
           _object_key: objectKey,
@@ -181,9 +181,9 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         setSignatureEnregistree(true);
       }
       const photoDocument = (documents ?? []).find((document) => document.document_type === "photo_tuteur");
-      const signatureBlob = await telechargerDocument(a.id, "documents-prives", signatureDocument.object_key);
+      const signatureBlob = await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key);
       const photoBlob = photoDocument?.object_key
-        ? await telechargerDocument(a.id, "documents-prives", photoDocument.object_key)
+        ? await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key)
         : null;
       const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
       const fiche = await genererFicheAdhesionPdf({
@@ -238,7 +238,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
       const tuteur = a.membres.find((m) => m.lien === "Tuteur");
       if (!tuteur) throw new Error("Fiche du tuteur introuvable.");
       let photoKey: string | null = null;
-      if (profilPhoto) photoKey = await televerserDocument(a.id, "documents-prives", profilPhoto);
+      if (profilPhoto) photoKey = await televerserDocument(a.id, "pieces-adhesion", profilPhoto);
       const { error } = await supabase.rpc("modifier_profil_membre", {
         _telephone: profilTelephone.trim(), _whatsapp: profilWhatsapp.trim(),
         _telephone_secondaire: profilSecondaire.trim(), _email: profilEmail.trim(),
