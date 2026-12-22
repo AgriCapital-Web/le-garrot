@@ -1,5 +1,5 @@
 import { AnimatedGarrotLogo } from "@/components/app/AnimatedGarrotLogo";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,9 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [profilMembre, setProfilMembre] = useState<{ nom: string; telephone: string; effectif: number; photo: string } | null>(null);
   const [profilBureau, setProfilBureau] = useState<{ nom: string; photo: string } | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const base = area === "bureau" ? "/be" : "/me";
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
@@ -64,39 +67,81 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   useEffect(() => {
     if (area !== "bureau" || !user?.id) { setProfilBureau(null); return; }
     let actif = true;
+    let objectUrl = "";
     const chargerProfilBureau = async () => {
       const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
       let nomComplet = String(metadata.full_name ?? metadata.name ?? user.name ?? "").trim();
-      let photo = String(metadata.avatar_url ?? metadata.picture ?? "").trim();
+      let photo = String(metadata.avatar_url ?? metadata.picture ?? metadata.image ?? "").trim();
       try {
-        const profileClient = supabase as unknown as {
-          from: (table: string) => {
-            select: (columns: string) => {
-              eq: (column: string, value: string) => {
-                maybeSingle: () => Promise<{ data: { first_name?: string | null; last_name?: string | null; avatar_url?: string | null } | null; error: unknown }>;
-              };
-            };
-          };
+        const rpc = supabase as unknown as {
+          rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
         };
-        const { data, error } = await profileClient.from("user_profiles").select("first_name,last_name,avatar_url").eq("user_id", user.id).maybeSingle();
-        if (!error && data) {
-          const profil = data as { first_name?: string | null; last_name?: string | null; avatar_url?: string | null };
+        const { data, error } = await rpc.rpc("mon_profil_bureau", {});
+        if (error) throw error;
+        const profil = (Array.isArray(data) ? data[0] : data) as { first_name?: string | null; last_name?: string | null; avatar_url?: string | null } | null;
+        if (profil) {
           nomComplet = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim() || nomComplet;
           const avatar = String(profil.avatar_url || "").trim();
           if (avatar) {
-            if (/^https:\/\//i.test(avatar)) photo = avatar;
+            if (/^https?:\/\//i.test(avatar)) photo = avatar;
             else {
-              const { data: blob } = await supabase.storage.from("documents-prives").download(avatar);
-              if (blob) photo = URL.createObjectURL(blob);
+              const { data: blob, error: downloadError } = await supabase.storage.from("documents-prives").download(avatar);
+              if (downloadError) throw downloadError;
+              if (blob) { objectUrl = URL.createObjectURL(blob); photo = objectUrl; }
             }
           }
         }
-      } catch { /* L’identité reste affichée même si la photo privée est indisponible. */ }
+      } catch (error) {
+        console.error("Chargement du profil Bureau impossible", error);
+      }
       if (actif) setProfilBureau({ nom: nomComplet || user.name || "Bureau Exécutif", photo });
+      else if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
     void chargerProfilBureau();
-    return () => { actif = false; };
-  }, [area, user?.id, user?.name]);
+    return () => { actif = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [area, user?.id, user?.name, user?.user_metadata]);
+
+  const changerPhotoBureau = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || area !== "bureau" || !user?.id) return;
+    setPhotoError("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoError("Choisissez une image JPG, PNG ou WEBP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("La photo ne doit pas dépasser 5 Mo.");
+      return;
+    }
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    const key = `profils-bureau/${user.id}/${crypto.randomUUID()}.${extension}`;
+    setPhotoBusy(true);
+    try {
+      const { error: uploadError } = await supabase.storage.from("documents-prives").upload(key, file, {
+        contentType: file.type, cacheControl: "3600", upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      const rpc = supabase as unknown as {
+        rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+      };
+      const { error: saveError } = await rpc.rpc("modifier_photo_profil_bureau", { _avatar_url: key });
+      if (saveError) {
+        await supabase.storage.from("documents-prives").remove([key]);
+        throw saveError;
+      }
+      const { data: blob, error: downloadError } = await supabase.storage.from("documents-prives").download(key);
+      if (downloadError || !blob) throw downloadError || new Error("La photo enregistrée ne peut pas être affichée.");
+      const preview = URL.createObjectURL(blob);
+      setProfilBureau((current) => ({ nom: current?.nom || nom, photo: preview }));
+      window.dispatchEvent(new CustomEvent("garrot-bureau-profile-updated"));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "La modification de la photo a échoué.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const visibleItems = items.filter((item) => (item.href !== "/be/comptes" || roles.includes("super_admin")) && (!item.permission || roles.includes("super_admin") || permissions.includes(item.permission)));
   const deconnecter = () => {
@@ -124,15 +169,29 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
           <div className="relative">
-            <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center sm:max-w-[180px]">
-              {(area === "member" ? profilMembre?.photo : profilBureau?.photo) ? <img src={area === "member" ? profilMembre!.photo : profilBureau!.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
-              <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom}</span>
-            </button>
-            {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-              <p className="font-bold text-[#10275a]">{area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom}</p>
-              {area === "member" && <><p className="mt-2 text-xs text-slate-500">Numéro principal</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.telephone || "Non renseigné"}</p><p className="mt-2 text-xs text-slate-500">Personnes inscrites au dossier</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p></>}
-              <Link to={area === "member" ? "/me/adhesion" : "/be/comptes"} onClick={() => setProfilOuvert(false)} className="mt-3 inline-flex text-xs font-bold text-orange-600 hover:underline">Modifier mon profil</Link>
-            </div>}
+            {area === "bureau" ? <>
+              <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choisir une nouvelle photo de profil" onChange={changerPhotoBureau}/>
+              <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoBusy} aria-label="Modifier la photo de profil" title="Modifier la photo de profil" className="group flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center disabled:cursor-wait sm:max-w-[180px]">
+                <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 ring-offset-2 transition group-hover:ring-2 group-hover:ring-[#10275a]">
+                  {profilBureau?.photo ? <img src={profilBureau.photo} alt="Photo de profil" className="h-full w-full object-cover"/> : <span className="grid h-full w-full place-items-center bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilBureau?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
+                  <span className="absolute inset-0 grid place-items-center bg-slate-950/55 text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                    {photoBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"/> : <MoreHorizontal className="h-5 w-5"/>}
+                  </span>
+                </span>
+                <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{profilBureau?.nom || nom}</span>
+              </button>
+              {photoError && <p role="alert" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-red-200 bg-white p-2 text-xs text-red-700 shadow-lg">{photoError}</p>}
+            </> : <>
+              <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center sm:max-w-[180px]">
+                {profilMembre?.photo ? <img src={profilMembre.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilMembre?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
+                <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{profilMembre?.nom || nom}</span>
+              </button>
+              {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+                <p className="font-bold text-[#10275a]">{profilMembre?.nom || nom}</p>
+                <p className="mt-2 text-xs text-slate-500">Numéro principal</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.telephone || "Non renseigné"}</p>
+                <p className="mt-2 text-xs text-slate-500">Personnes inscrites au dossier</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p><Link to="/me/adhesion" onClick={() => setProfilOuvert(false)} className="mt-3 inline-flex text-xs font-bold text-orange-600 hover:underline">Modifier mon profil</Link>
+              </div>}
+            </>}
           </div>
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
         </div>
