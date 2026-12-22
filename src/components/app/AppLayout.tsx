@@ -134,7 +134,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       const { data: blob, error: downloadError } = await supabase.storage.from("documents-prives").download(key);
       if (downloadError || !blob) throw downloadError || new Error("La photo enregistrée ne peut pas être affichée.");
       const preview = URL.createObjectURL(blob);
-      setProfilBureau((current) => ({ nom: current?.nom || nom, photo: preview }));
+      setProfilBureau((current) => ({ nom: current?.nom || user.name || "Bureau Exécutif", photo: preview }));
       window.dispatchEvent(new CustomEvent("garrot-bureau-profile-updated"));
     } catch (error) {
       setPhotoError(error instanceof Error ? error.message : "La modification de la photo a échoué.");
