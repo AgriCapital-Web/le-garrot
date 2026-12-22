@@ -72,6 +72,32 @@ export async function chargerFicheMembrePublique(membreId:string):Promise<{membr
   let photo="";
   const key=String(membre.photo_key||"");
   if(key){const {data:blob}=await supabase.storage.from(BUCKET).download(key);if(blob)photo=URL.createObjectURL(blob);}
-  return {membre:{id:membre.id,nom:membre.nom,numero:membre.numero,telephone:membre.telephone,adresse:membre.adresse},photo};
+  return {membre:{id:membre.id,nom:membre.nom,numero:membre.numero,telephone:"",adresse:""},photo};
  }finally{if(created)await supabase.auth.signOut();}
+}
+
+
+export async function chargerFicheAdhesionPublique(numero:string):Promise<{membre:{nom:string;numero:string;statut:string};photo:string}>{
+ if(!/^GAR-\d{5}$/i.test(numero))throw new Error("Identifiant d’adhésion invalide.");
+ const {created}=await anonymousSession();
+ try{
+  const client=supabase as unknown as {rpc:(name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:Error|null}>};
+  const {data,error}=await client.rpc("verifier_adhesion_public_par_numero",{_numero:numero.toUpperCase()});
+  const membre=(Array.isArray(data)?data[0]:data) as {nom?:string;numero?:string;statut?:string}|null;
+  if(error||!membre?.numero)throw new Error("Aucune adhésion vérifiable pour cet identifiant.");
+  return {membre:{nom:String(membre.nom||""),numero:String(membre.numero),statut:String(membre.statut||"")},photo:""};
+ }finally{if(created)await supabase.auth.signOut();}
+}
+
+export async function chargerPhotoProfilMembreCourant():Promise<string>{
+ const {data:sessionData}=await supabase.auth.getSession();
+ if(!sessionData.session)return "";
+ const client=supabase as unknown as {rpc:(name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:Error|null}>};
+ const {data,error}=await client.rpc("photo_tuteur_profil_courant",{});
+ if(error)throw new Error("Photo de profil indisponible.");
+ const key=typeof data==="string"?data:"";
+ if(!key)return "";
+ const {data:blob,error:downloadError}=await supabase.storage.from(BUCKET).download(key);
+ if(downloadError||!blob)throw new Error("Photo de profil indisponible.");
+ return URL.createObjectURL(blob);
 }

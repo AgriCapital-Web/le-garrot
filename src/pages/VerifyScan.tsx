@@ -17,9 +17,9 @@ export default function VerifyScan() {
       setMessage("La caméra n’est pas accessible. Vérifiez les autorisations du navigateur ou saisissez l’identifiant du QR code.");
       return;
     }
-    const id = value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+    const id = value.match(/GAR-\d{5}/i)?.[0]?.toUpperCase() ?? value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
     if (!id) {
-      setMessage("Ce QR code ne contient pas un identifiant d’adhérent LE GARROT valide.");
+      setMessage("Ce QR code ne contient pas un identifiant d’adhésion LE GARROT valide.");
       return;
     }
     navigate("/verify/" + id);
@@ -37,7 +37,7 @@ export default function VerifyScan() {
         </div>
         <form className="space-y-2 rounded-2xl border bg-card p-6" onSubmit={(e) => { e.preventDefault(); verifier(code.trim()); }}>
           <label htmlFor="verify-code" className="text-sm font-semibold">Identifiant du QR code</label>
-          <Input id="verify-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Collez l’identifiant ou le lien de vérification" />
+          <Input id="verify-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="GAR-00001 ou collez le lien de vérification" />
           <Button type="submit" variant="outline" className="w-full" disabled={!code.trim()}>Vérifier l’adhérent</Button>
         </form>
         {message && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{message}</p>}

@@ -5,7 +5,7 @@ import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { chargerFicheMembrePublique } from "@/lib/storage";
+import { chargerPhotoProfilMembreCourant } from "@/lib/storage";
 
 type Area = "member" | "bureau";
 type Item = { label: string; href: string; icon: typeof Home; permission?: string };
@@ -50,10 +50,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         if (error || !data || !actif) return;
         const nomComplet = [data.prenoms, data.nom].filter(Boolean).join(" ").trim();
         let photo = "";
-        const { data: membre } = await supabase.from("membres").select("id").eq("adhesion_id", data.id).eq("lien", "Tuteur").limit(1).maybeSingle();
-        if (membre?.id) {
-          try { photo = (await chargerFicheMembrePublique(membre.id)).photo; } catch { /* Le profil reste disponible sans photo. */ }
-        }
+        try { photo = await chargerPhotoProfilMembreCourant(); } catch { /* Le profil reste disponible sans photo. */ }
         if (actif) setProfilMembre({ nom: nomComplet || "Membre LE GARROT", telephone: data.telephone || "", effectif: Number(data.effectif_total || 0), photo });
       } catch { /* Le profil compact reste accessible même si le service photo est indisponible. */ }
     };
@@ -84,14 +81,14 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
           <AnimatedGarrotLogo className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain" />
-          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0</span></span>
+          <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.08em] text-[#10275a]">LE GARROT - v2.0</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : <><span className="hidden sm:inline">Espace membre</span><span className="sm:hidden">Membre</span></>}</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
           {area === "member" ? <div className="relative">
-            <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-left transition hover:border-orange-300">
+            <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-1 text-left transition hover:border-orange-300 sm:max-w-[220px] sm:pr-3">
               {profilMembre?.photo ? <img src={profilMembre.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover"/> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilMembre?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
-              <span className="min-w-0"><span className="block truncate text-xs font-bold text-[#10275a]">{profilMembre?.nom || nom}</span><span className="block text-[10px] text-slate-500">Mon profil</span></span>
+              <span className="hidden min-w-0 sm:block"><span className="block truncate text-xs font-bold text-[#10275a]">{profilMembre?.nom || nom}</span><span className="block text-[10px] text-slate-500">Mon profil</span></span>
             </button>
             {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
               <p className="font-bold text-[#10275a]">{profilMembre?.nom || nom}</p>

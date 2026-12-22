@@ -125,7 +125,7 @@ export async function getFicheData(sql: Sql, adhesionId: string, authorization?:
         title: "Informations de l’adhésion",
         side: {
           type: "qr",
-          text: `MUTUELLE-LE-GARROT|${a.reference}|${a.nom} ${a.prenoms}|${formatDateFr(a.created_at)}`,
+          text: `https://legarrot.agricapital.ci/verify/${encodeURIComponent(a.reference)}`,
           caption: a.reference,
         },
         fields: [

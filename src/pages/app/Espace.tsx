@@ -10,33 +10,49 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, declarerD
 import { payer, verifierDisponibilitePaiement } from "@/lib/kkiapay";
 import { useAuth } from "@/lib/auth";
 import { activerNotificationsPush } from "@/lib/pushNotifications";
-import { telechargerDocument, televerserDocument } from "@/lib/storage";
+import { chargerFicheMembrePublique, chargerPhotoProfilMembreCourant, telechargerDocument, televerserDocument } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { SignaturePad } from "@/components/adhesion/SignaturePad";
 
 const ETAPES = ["soumis", "verification", "valide", "paye"];
-async function chargerFicheMembrePublique(membreId: string): Promise<{ photo: string } | null> {
-  const { data, error } = await supabase.rpc("verifier_membre_public", { _membre_id: membreId });
-  if (error || !data || typeof data !== "object") return null;
-  const photoKey = (data as Record<string, unknown>).photo_key;
-  if (typeof photoKey !== "string" || !photoKey) return null;
-  const { data: photo, error: photoError } = await supabase.storage.from("pieces-adhesion").createSignedUrl(photoKey, 3600);
-  return !photoError && photo?.signedUrl ? { photo: photo.signedUrl } : null;
-}
-
 
 export default function Espace() {
   const { user } = useAuth(); const location = useLocation(); const navigate = useNavigate(); const q = useDataQuery(user?.id, false); const raf = useRafraichir();
   const [bienvenue, setBienvenue] = useState(false);
+  const bienvenueVerifiePour = useRef<string | null>(null);
   useEffect(() => {
-    if (q.isLoading || !q.data || new URLSearchParams(location.search).get("welcome") !== "1") return;
-    setBienvenue(true);
-    const timer = window.setTimeout(() => {
-      setBienvenue(false);
-      navigate("/me", { replace: true });
-    }, 15000);
+    const userId = user?.id;
+    if (q.isLoading || !q.data || !userId || new URLSearchParams(location.search).get("welcome") !== "1" || bienvenueVerifiePour.current === userId) return;
+    bienvenueVerifiePour.current = userId;
+    let actif = true;
+    const cleLocale = "garrot-bienvenue-vue-" + userId;
+    let dejaVuSurCetAppareil = false;
+    try { dejaVuSurCetAppareil = window.localStorage.getItem(cleLocale) === "1"; } catch { /* Marqueur serveur prioritaire. */ }
+    const afficherSecours = () => {
+      if (!actif) return;
+      if (dejaVuSurCetAppareil) { navigate("/me", { replace: true }); return; }
+      try { window.localStorage.setItem(cleLocale, "1"); } catch { /* Le RPC empêche les répétitions. */ }
+      setBienvenue(true);
+    };
+    const client = supabase as unknown as { rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: Error | null }> };
+    void client.rpc("marquer_bienvenue_membre", {}).then(({ data, error }) => {
+      if (!actif) return;
+      if (error) { afficherSecours(); return; }
+      if (data === true && !dejaVuSurCetAppareil) {
+        try { window.localStorage.setItem(cleLocale, "1"); } catch { /* Marqueur serveur suffisant. */ }
+        setBienvenue(true);
+      } else {
+        try { window.localStorage.setItem(cleLocale, "1"); } catch { /* Le serveur conserve l’état. */ }
+        navigate("/me", { replace: true });
+      }
+    }).catch(afficherSecours);
+    return () => { actif = false; };
+  }, [user?.id, location.search, navigate, q.isLoading, q.data]);
+  useEffect(() => {
+    if (!bienvenue) return;
+    const timer = window.setTimeout(() => { setBienvenue(false); navigate("/me", { replace: true }); }, 15000);
     return () => window.clearTimeout(timer);
-  }, [location.search, navigate, q.isLoading, q.data]);
+  }, [bienvenue, navigate]);
   useEffect(() => {
     if (!bienvenue) return;
     const video = document.querySelector<HTMLVideoElement>(".garrot-welcome-video");
@@ -153,7 +169,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         if (!signatureMembre) throw new ErreurMetier("Veuillez signer dans la zone prévue avant de générer votre fiche.");
         const signatureBlob = await (await fetch(signatureMembre)).blob();
         const signatureFile = new File([signatureBlob], "signature-demandeur.png", { type: "image/png" });
-        const objectKey = await televerserDocument(a.id, "pieces-adhesion", signatureFile);
+        const objectKey = await televerserDocument(a.id, "documents-prives", signatureFile);
         const { error: signatureError } = await supabase.rpc("enregistrer_signature_membre", {
           _adhesion_id: a.id,
           _object_key: objectKey,
@@ -165,9 +181,9 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         setSignatureEnregistree(true);
       }
       const photoDocument = (documents ?? []).find((document) => document.document_type === "photo_tuteur");
-      const signatureBlob = await telechargerDocument(a.id, "pieces-adhesion", signatureDocument.object_key);
+      const signatureBlob = await telechargerDocument(a.id, "documents-prives", signatureDocument.object_key);
       const photoBlob = photoDocument?.object_key
-        ? await telechargerDocument(a.id, "pieces-adhesion", photoDocument.object_key)
+        ? await telechargerDocument(a.id, "documents-prives", photoDocument.object_key)
         : null;
       const { genererFicheAdhesionPdf, blobVersDataUrl } = await import("@/lib/adhesionPdf");
       const fiche = await genererFicheAdhesionPdf({
@@ -185,7 +201,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         },
         membres: a.membres.filter((m) => m.lien !== "Tuteur").map((m) => ({
           nomComplet: [m.prenoms, m.nom].filter(Boolean).join(" "),
-          typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: "/verify/" + m.id,
+          typePiece: m.typePiece, numeroPiece: m.numeroPiece, verifyUrl: "/verify/" + a.numero,
         })),
         ayantDroit: {
           nomComplet: a.ayantDroitNom ?? "", filiation: a.ayantDroitFiliation,
@@ -222,7 +238,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
       const tuteur = a.membres.find((m) => m.lien === "Tuteur");
       if (!tuteur) throw new Error("Fiche du tuteur introuvable.");
       let photoKey: string | null = null;
-      if (profilPhoto) photoKey = await televerserDocument(a.id, "pieces-adhesion", profilPhoto);
+      if (profilPhoto) photoKey = await televerserDocument(a.id, "documents-prives", profilPhoto);
       const { error } = await supabase.rpc("modifier_profil_membre", {
         _telephone: profilTelephone.trim(), _whatsapp: profilWhatsapp.trim(),
         _telephone_secondaire: profilSecondaire.trim(), _email: profilEmail.trim(),
@@ -241,8 +257,8 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
   const carte = "rounded-2xl border bg-card p-6 space-y-3";
   const plafond = plafondPret(s.ancienneteMois);
   return (
-    <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setProfilTelephone(a.telephone); setProfilWhatsapp(a.whatsapp || a.telephone); setProfilSecondaire(a.telephoneSecondaire || ""); setProfilEmail(a.email || ""); setProfilPhoto(null); setProfilPhotoApercu(""); setProfilOuvert(true); void supabase.from("adhesion_documents").select("object_key").eq("adhesion_id", a.id).eq("document_type", "photo_tuteur").order("created_at", { ascending: false }).limit(1).maybeSingle().then(async ({ data, error }) => { if (error || !data?.object_key) return; const { data: blob } = await supabase.storage.from("pieces-adhesion").download(data.object_key); if (blob) setProfilPhotoApercu(URL.createObjectURL(blob)); }, () => undefined); }}>Modifier mon profil</Button>{activePage === "overview" && <Button asChild size="sm" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/me/paiements">Effectuer un paiement</Link></Button>}{activePage === "adhesion" && a.statut === "attente_paiement" && <Button type="button" size="sm" disabled={!paiementDisponible} onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer</Button>}</div></div></div>
-      <div className="container space-y-2 py-4">{q.error && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Certaines données n’ont pas pu être actualisées. Les dernières données disponibles restent affichées. <button type="button" className="ml-1 font-bold underline" onClick={() => void q.refetch()}>Réessayer</button></p>}{showPage("overview") && location.search.includes("welcome=1") && <section role="status" aria-live="polite" className="rounded-2xl border border-[#244b7d]/20 bg-[#f3f7fc] p-4 text-[#183858] shadow-sm sm:p-5"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b77a22]">Bienvenue dans votre espace membre</p><p className="mt-1 text-base font-bold sm:text-lg">Votre accès LE GARROT est prêt.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Identifiant membre</p><p className="mt-1 break-all text-base font-bold">{a.numero}</p></div><div className="rounded-lg border border-[#244b7d]/10 bg-white p-3"><p className="text-[11px] text-slate-500">Téléphones enregistrés</p><p className="mt-1 text-sm font-semibold">WhatsApp : {a.whatsapp || a.telephone}</p><p className="text-sm font-semibold">Secondaire : {a.telephoneSecondaire || "Non renseigné"}</p></div></div></section>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
+    <MemberAppLayout><div className="border-b bg-white px-4 py-3 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-bold">{({ overview: "Mon espace", adhesion: "Mon adhésion", carences: "Carences et reconstitutions", prets: "Mes prêts", deces: "Déclarer un décès", paiements: "Mes paiements", notifications: "Mes notifications" } as Record<string,string>)[activePage] || "Mon espace"}</h1><p className="mt-1 text-xs text-slate-500">{a.numero} · {a.statut === "attente_paiement" ? "Adhésion à payer" : s.retardCarences + s.retardRecons > 0 ? "En retard" : s.sits.some((x) => !x.terminees) ? "Carence en cours" : "À jour"}</p></div><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setProfilTelephone(a.telephone); setProfilWhatsapp(a.whatsapp || a.telephone); setProfilSecondaire(a.telephoneSecondaire || ""); setProfilEmail(a.email || ""); setProfilPhoto(null); setProfilPhotoApercu(""); setProfilOuvert(true); void chargerPhotoProfilMembreCourant().then((photo) => { if (photo) setProfilPhotoApercu(photo); }).catch(() => undefined); }}>Modifier mon profil</Button>{activePage === "overview" && <Button asChild size="sm" className="bg-orange-500 text-white hover:bg-orange-600"><Link to="/me/paiements">Effectuer un paiement</Link></Button>}{activePage === "adhesion" && a.statut === "attente_paiement" && <Button type="button" size="sm" disabled={!paiementDisponible} onClick={() => regler((a.montantAdhesion ?? FORMULES[a.formule as Formule].montant), "adhesion")}>Payer</Button>}</div></div></div>
+      <div className="container space-y-2 py-4">{q.error && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Certaines données n’ont pas pu être actualisées. Les dernières données disponibles restent affichées. <button type="button" className="ml-1 font-bold underline" onClick={() => void q.refetch()}>Réessayer</button></p>}{msg && <p className="rounded-lg bg-secondary p-3 font-semibold">{msg}</p>}</div>
       {showPage("overview")&&<section className="container grid gap-3 py-3">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-xl border bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Situation du dossier</p><p className="mt-1 text-base font-extrabold text-[#10275a]">{a.statut==="active"?"Actif":a.statut==="attente_paiement"?"À régler":a.statut}</p><p className="text-[11px] text-slate-500">{a.validationStatut==="valide"?"Adhésion validée":"Validation en cours"}</p></article>
@@ -357,8 +373,8 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
       </div>
       {profilOuvert&&<div className="fixed inset-0 z-[130] grid place-items-center overflow-y-auto bg-slate-950/65 p-3 backdrop-blur-sm" role="presentation" onMouseDown={(e)=>{if(e.target===e.currentTarget&&!profilEnCours)setProfilOuvert(false);}}>
         <form role="dialog" aria-modal="true" aria-labelledby="profil-membre-title" onSubmit={(e)=>{e.preventDefault();void enregistrerProfil();}} className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
-          <div className="flex items-start justify-between gap-3 border-b pb-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">Espace membre</p><h2 id="profil-membre-title" className="text-xl font-extrabold text-[#10275a]">Mon profil</h2><p className="text-xs text-slate-500">Les modifications sont reportées sur votre fiche membre.</p></div><Button type="button" variant="outline" size="sm" disabled={profilEnCours} onClick={()=>setProfilOuvert(false)}>Fermer</Button></div>
-          <div className="flex justify-center"><label aria-label="Modifier la photo du profil" className="relative grid h-28 w-28 cursor-pointer place-items-center overflow-hidden rounded-[26px] border-l-[5px] border-b-[5px] border-l-orange-500 border-b-orange-500 border-t-[5px] border-r-[5px] border-t-blue-600 border-r-blue-600 bg-slate-50"><input type="file" accept="image/jpeg,image/png,image/webp" className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" onChange={(e)=>{const file=e.target.files?.[0]??null;if(file&&file.size>10*1024*1024){setMsg("La photo ne doit pas dépasser 10 Mo.");e.currentTarget.value="";return;}setProfilPhoto(file);if(file)setProfilPhotoApercu(URL.createObjectURL(file));}}/>{profilPhotoApercu?<img src={profilPhotoApercu} alt="Aperçu de la photo du profil" className="absolute inset-0 h-full w-full object-cover"/>:<svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>}</label></div>
+          <div className="flex items-start justify-between gap-3 border-b pb-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">Espace membre</p><h2 id="profil-membre-title" className="text-xl font-extrabold text-[#10275a]">Mon profil</h2></div><Button type="button" variant="outline" size="sm" disabled={profilEnCours} onClick={()=>setProfilOuvert(false)}>Fermer</Button></div>
+          <div className="flex justify-center"><label aria-label="Modifier la photo du profil" className="relative grid h-28 w-28 cursor-pointer place-items-center overflow-hidden rounded-[26px] border-l-[5px] border-b-[5px] border-l-orange-500 border-b-orange-500 border-t-[5px] border-r-[5px] border-t-blue-600 border-r-blue-600 bg-slate-50"><input type="file" accept="image/jpeg,image/png,image/webp" className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" onChange={(e)=>{const file=e.target.files?.[0]??null;if(file&&file.size>10*1024*1024){setMsg("La photo ne doit pas dépasser 10 Mo.");e.currentTarget.value="";return;}setProfilPhoto(file);if(file)setProfilPhotoApercu(URL.createObjectURL(file));}}/>{profilPhotoApercu?<img src={profilPhotoApercu} alt="Aperçu de la photo du profil" className="pointer-events-none absolute inset-0 h-full w-full object-cover"/>:<svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>}</label></div>
           <div className="grid gap-3 sm:grid-cols-2"><div><label className="mb-1 block text-xs font-semibold text-slate-600">Téléphone principal</label><Input type="tel" required value={profilTelephone} onChange={(e)=>setProfilTelephone(e.target.value)}/></div><div><label className="mb-1 block text-xs font-semibold text-slate-600">WhatsApp</label><Input type="tel" required value={profilWhatsapp} onChange={(e)=>setProfilWhatsapp(e.target.value)}/></div><div><label className="mb-1 block text-xs font-semibold text-slate-600">Téléphone secondaire</label><Input type="tel" value={profilSecondaire} onChange={(e)=>setProfilSecondaire(e.target.value)}/></div><div><label className="mb-1 block text-xs font-semibold text-slate-600">Adresse e-mail</label><Input type="email" value={profilEmail} onChange={(e)=>setProfilEmail(e.target.value)}/></div></div>
           <div className="flex justify-end gap-2 border-t pt-3"><Button type="button" variant="outline" disabled={profilEnCours} onClick={()=>setProfilOuvert(false)}>Annuler</Button><Button type="submit" disabled={profilEnCours}>{profilEnCours?"Enregistrement…":"Enregistrer les modifications"}</Button></div>
         </form>
@@ -390,7 +406,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
             <h2 id="garrot-welcome-title" className="mt-3 text-2xl font-black leading-tight text-[#10275a]">Bienvenue dans votre espace membre</h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">Votre adhésion a bien été enregistrée. Retrouvez ici le suivi de votre dossier et les services de la mutuelle.</p>
             <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="garrot-welcome-progress h-full origin-left rounded-full bg-orange-500" style={{ animation: "garrotWelcomeProgress 15s linear forwards" }} /></div>
-            <style>{"@keyframes garrotWelcomeProgress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){.garrot-welcome-video{display:none}.garrot-welcome-static{display:block!important}.garrot-welcome-progress{animation:none!important}}"}</style>
+            <style>{"@keyframes garrotWelcomeProgress{from{transform:scaleX(1)}to{transform:scaleX(0)}}"}</style>
           </div>
         </section>
       </div>}

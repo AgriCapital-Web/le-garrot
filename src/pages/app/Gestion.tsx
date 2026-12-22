@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ScanLine, Search } from "lucide-react";
+import { MapPin, ScanLine, Search } from "lucide-react";
 import MemberScanner from "@/components/MemberScanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { useDataQuery, useRafraichir, situationAdhesion, issueDossier, avancerDo
 import { useAuth } from "@/lib/auth";
 import { GestionDonnees } from "@/components/app/GestionDonnees";
 import { supabase } from "@/integrations/supabase/client";
+import { REGIONS_MEMBRES, zoneAdhesion } from "@/data/regions-ci";
 
 type NotificationAdmin = { id: string; titre: string; message: string; type: string; lu: boolean; created_at: string; delivery_status: string; delivery_channel: string; sent_at: string | null };
 type OperationAdmin = { id: string; entite: string; entite_id: string; action: string; motif: string; details: Record<string, unknown>; created_at: string };
@@ -127,12 +128,23 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
   const pretOuvert = d.prets.find((p) => p.id === pretOuvertId);
   const adhesionPretOuvert = pretOuvert ? d.adhesions.find((a) => a.id === pretOuvert.adhesionId) : undefined;
   const remboursementPretOuvert = pretOuvert ? totalRembourse(d, pretOuvert.id) : 0;
+  const membresParZone = new Map<string, number>();
+  for (const adhesion of d.adhesions) {
+    if (!["active", "attente_paiement"].includes(adhesion.statut) || adhesion.validationStatut !== "valide") continue;
+    const zone = zoneAdhesion(adhesion.residenceType, adhesion.departement);
+    if (!zone) continue;
+    const tuteurDejaCompte = adhesion.membres.some((membre) => membre.lien === "Tuteur");
+    const effectifActif = adhesion.membres.filter((membre) => membre.statut === "actif").length + (tuteurDejaCompte ? 0 : 1);
+    membresParZone.set(zone, (membresParZone.get(zone) ?? 0) + effectifActif);
+  }
+  const zonesMembres = REGIONS_MEMBRES.map((zone) => ({ zone, total: membresParZone.get(zone) ?? 0 }));
+  const maximumMembresZone = Math.max(1, ...zonesMembres.map((zone) => zone.total));
   const carte = "rounded-2xl border bg-card p-4 space-y-2";
   return (
     <BureauAppLayout><div className="border-b bg-white px-6 py-3"><h1 className="text-xl font-bold">{moduleTitle[activeModule] || "Bureau Exécutif"}</h1>{activeModule === "overview" && <p className="mt-1 text-xs font-medium text-slate-500">{d.adhesions.filter((a) => a.statut !== "archivee").length} membres · {retards.length} en retard · {d.dossiers.length} dossiers décès</p>}{msg && <p role="status" className="mt-2 rounded-lg bg-secondary px-3 py-2 text-xs font-semibold">{msg}</p>}</div>
       <div className="container space-y-4 py-5">
         {can("dashboard.view") && showModule("overview") && (
-        <section id="overview" className="grid gap-3 xl:h-[calc(100dvh-172px)] xl:min-h-0 xl:grid-rows-[auto_minmax(0,1fr)]">
+        <section id="overview" className="grid gap-3">
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {[
               { label: "Adhésions actives", value: d.adhesions.filter(a => a.statut === "active").length, href: "/be/adhesions" },
@@ -146,6 +158,13 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
             ].map((item) => <a key={item.label} href={item.href} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-orange-300 hover:shadow-sm"><p className="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">{item.label}</p><p className="mt-1 truncate text-lg font-extrabold tabular-nums text-[#10275a] sm:text-xl">{item.value}</p></a>)}
             <div className="col-span-full flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><b className="shrink-0 text-[#10275a]">Journal des opérations</b><span className="truncate text-slate-500">{operations.length} opération(s) récente(s){operations[0] ? " · " + operations[0].action + " — " + operations[0].motif : ""}</span></div>
           </div>
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><div><h2 className="font-bold text-[#10275a]">Répartition des membres par zone</h2><p className="mt-1 text-[11px] text-slate-500">31 régions · 2 districts autonomes · diaspora</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#10275a]">34 zones</span></div>
+            <div className="overflow-x-auto overscroll-x-contain px-3 pb-3 [scrollbar-width:thin]" role="region" aria-label="Répartition horizontale des membres actifs dans les 34 zones"><div className="flex w-max min-w-full items-end gap-2">
+              {zonesMembres.map(({ zone, total }) => <div key={zone} className="flex w-[88px] shrink-0 flex-col items-center gap-1"><span className="text-sm font-extrabold tabular-nums text-[#10275a]">{total}</span><div className="flex h-[78px] w-full items-end justify-center rounded-lg bg-slate-50 p-1"><div className="w-7 rounded-t-md bg-[#10275a]" style={{ height: `${Math.max(3, (total / maximumMembresZone) * 70)}px` }} /></div><MapPin className="h-3 w-3 text-orange-500"/><span className="min-h-9 w-full break-words text-center text-[9px] font-semibold leading-3 text-slate-600">{zone}</span></div>)}
+            </div></div>
+            <p className="border-t border-slate-100 px-4 py-2 text-[10px] text-slate-400">Faites défiler horizontalement pour parcourir les 34 zones. Les adhésions validées sont comptabilisées, y compris celles en attente de paiement.</p>
+          </section>
           <div className="grid min-h-0 gap-3 xl:grid-cols-3">
             <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
               <div className="relative grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#16a34a 0 ${d.adhesions.length ? d.adhesions.filter(a => a.validationStatut === "valide").length / d.adhesions.length * 100 : 0}%, #f59e0b ${d.adhesions.length ? d.adhesions.filter(a => a.validationStatut === "valide").length / d.adhesions.length * 100 : 0}% ${d.adhesions.length ? (d.adhesions.filter(a => a.validationStatut === "valide").length + d.adhesions.filter(a => a.validationStatut === "en_attente").length) / d.adhesions.length * 100 : 0}%, #e2e8f0 0 100%)` }}><div className="grid h-[54px] w-[54px] place-items-center rounded-full bg-white text-sm font-extrabold text-[#10275a]">{d.adhesions.length ? Math.round(d.adhesions.filter(a => a.validationStatut === "valide").length / d.adhesions.length * 100) : 0}%</div></div>
@@ -186,7 +205,7 @@ if (q.isLoading) return <BureauAppLayout><p className="p-10 text-center">Chargem
                 <p><b>Pièce :</b> {ficheMembreActive.m.typePiece||"—"} · {ficheMembreActive.m.numeroPiece||"—"}</p><p><b>Adresse :</b> {ficheMembreActive.a.adresse||ficheMembreActive.a.commune}</p><p><b>Formule :</b> {ficheMembreActive.a.formule}</p>
                 <p><b>Effectif du dossier :</b> {ficheMembreActive.a.effectifTotal??ficheMembreActive.a.membres.length}</p><p><b>Ayant droit :</b> {ficheMembreActive.a.ayantDroitNom||"—"}</p><p><b>Contact ayant droit :</b> {ficheMembreActive.a.ayantDroitWhatsapp||"—"}</p>
               </div>
-              <div className="mt-5 flex justify-end"><Button type="button" variant="outline" onClick={()=>window.open("/verify/"+ficheMembreActive.m.id,"_blank","noopener,noreferrer")}>Fiche de vérification</Button></div>
+              <div className="mt-5 flex justify-end"><Button type="button" variant="outline" onClick={()=>window.open("/verify/"+ficheMembreActive.a.numero,"_blank","noopener,noreferrer")}>Fiche de vérification</Button></div>
             </section>
           </div>}
         </section>
