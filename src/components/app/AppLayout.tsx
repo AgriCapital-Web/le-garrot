@@ -69,7 +69,16 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       let nomComplet = String(metadata.full_name ?? metadata.name ?? user.name ?? "").trim();
       let photo = String(metadata.avatar_url ?? metadata.picture ?? "").trim();
       try {
-        const { data, error } = await supabase.from("user_profiles").select("first_name,last_name,avatar_url").eq("user_id", user.id).maybeSingle();
+        const profileClient = supabase as unknown as {
+          from: (table: string) => {
+            select: (columns: string) => {
+              eq: (column: string, value: string) => {
+                maybeSingle: () => Promise<{ data: { first_name?: string | null; last_name?: string | null; avatar_url?: string | null } | null; error: unknown }>;
+              };
+            };
+          };
+        };
+        const { data, error } = await profileClient.from("user_profiles").select("first_name,last_name,avatar_url").eq("user_id", user.id).maybeSingle();
         if (!error && data) {
           const profil = data as { first_name?: string | null; last_name?: string | null; avatar_url?: string | null };
           nomComplet = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim() || nomComplet;
@@ -116,7 +125,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
           <div className="relative">
             <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center sm:max-w-[180px]">
-              {(area === "member" ? profilMembre?.photo : profilBureau?.photo) ? <img src={area === "member" ? profilMembre!.photo : profilBureau!.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(area === "member" ? profilMembre?.nom : profilBureau?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
+              {(area === "member" ? profilMembre?.photo : profilBureau?.photo) ? <img src={area === "member" ? profilMembre!.photo : profilBureau!.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
               <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom}</span>
             </button>
             {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
