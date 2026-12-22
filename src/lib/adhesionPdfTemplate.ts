@@ -195,53 +195,72 @@ function drawStatus(page: PDFPage, fonts: Fonts, status: string, kind: "valid" |
   fitTextTop(page, status, 230, 146.5, 150, fonts.medium, 6.7, 5.3, textColor);
 }
 
-async function imageFromDataUrl(pdf: PDFDocument, dataUrl: string) {
-  // Les pièces téléchargées depuis Supabase peuvent être JPEG, PNG ou WebP,
-  // même si leur extension ou leur content-type annonce un autre format.
-  // On les décode dans le navigateur puis on les réencode systématiquement en PNG.
+async function loadBrowserImage(dataUrl: string): Promise<HTMLImageElement | null> {
+  const source = String(dataUrl || "").trim();
+  if (!source) return null;
+  const normalized = /^data:image\//i.test(source) || /^https?:\/\//i.test(source)
+    ? source
+    : "data:image/jpeg;base64," + source.replace(/^data:[^,]*,/, "");
   const image = new Image();
   image.decoding = "async";
-  image.src = dataUrl;
+  const loaded = new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("Image source illisible."));
+  });
+  image.src = normalized;
   try {
-    await image.decode();
+    if (!image.complete || !image.naturalWidth) await loaded;
+    if (!image.naturalWidth || !image.naturalHeight) return null;
+    return image;
   } catch {
-    throw new Error("La signature enregistrée est illisible. Veuillez la signer à nouveau puis réessayer.");
+    return null;
   }
-  if (!image.naturalWidth || !image.naturalHeight) {
-    throw new Error("La signature enregistrée ne contient pas une image valide. Veuillez la signer à nouveau.");
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Préparation de la signature impossible.");
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0);
-  const pngDataUrl = canvas.toDataURL("image/png");
-  return pdf.embedPng(dataUrlBytes(pngDataUrl));
 }
 
-async function imageToCircle(dataUrl: string, size = 320): Promise<string> {
-  const image = new Image();
-  image.src = dataUrl;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Préparation de la photo impossible.");
-  context.clearRect(0, 0, size, size);
-  context.save();
-  context.beginPath();
-  context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  context.closePath();
-  context.clip();
-  const scale = Math.max(size / image.width, size / image.height);
-  const width = image.width * scale;
-  const height = image.height * scale;
-  context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
-  context.restore();
-  return canvas.toDataURL("image/png");
+async function imageFromDataUrl(pdf: PDFDocument, dataUrl: string) {
+  try {
+    const image = await loadBrowserImage(dataUrl);
+    if (!image) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0);
+    const pngDataUrl = canvas.toDataURL("image/png");
+    return await pdf.embedPng(dataUrlBytes(pngDataUrl));
+  } catch (error) {
+    console.warn("[LE GARROT PDF] Signature ignorée : source image illisible.", error);
+    return null;
+  }
+}
+
+async function imageToCircle(dataUrl: string, size = 320): Promise<string | null> {
+  try {
+    const image = await loadBrowserImage(dataUrl);
+    if (!image) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.clearRect(0, 0, size, size);
+    context.save();
+    context.beginPath();
+    context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    context.closePath();
+    context.clip();
+    const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+    context.restore();
+    return canvas.toDataURL("image/png");
+  } catch (error) {
+    console.warn("[LE GARROT PDF] Photo ignorée : source image illisible.", error);
+    return null;
+  }
 }
 
 async function svgToPng(svg: string, size = 160): Promise<string> {
@@ -282,12 +301,17 @@ async function drawQr(page: PDFPage, pdf: PDFDocument, url: string | undefined, 
     import("react"),
     import("react-dom/server"),
   ]);
-  const absoluteUrl = url.startsWith("http") ? url : new URL(url, window.location.origin).href;
-  const svg = renderToStaticMarkup(createElement(QRCodeSVG, { value: absoluteUrl, size: 160, level: "H", includeMargin: true }));
-  const png = await svgToPng(svg);
-  const image = await pdf.embedPng(dataUrlBytes(png));
-  page.drawImage(image, { x: 487, y: PAGE_HEIGHT - 370 - 52, width: 52, height: 52 });
-  drawTextTop(page, "VÉRIFICATION · " + clean(numero), 480, 435.5, 5.3, fonts.light, MUTED);
+  try {
+    const absoluteUrl = url.startsWith("http") ? url : new URL(url, window.location.origin).href;
+    const svg = renderToStaticMarkup(createElement(QRCodeSVG, { value: absoluteUrl, size: 160, level: "H", includeMargin: true }));
+    const png = await svgToPng(svg);
+    const image = await pdf.embedPng(dataUrlBytes(png));
+    page.drawImage(image, { x: 487, y: PAGE_HEIGHT - 370 - 52, width: 52, height: 52 });
+    drawTextTop(page, "VÉRIFICATION · " + clean(numero), 480, 435.5, 5.3, fonts.light, MUTED);
+  } catch (error) {
+    console.warn("[LE GARROT PDF] QR code non intégré ; le document reste générable.", error);
+    drawTextTop(page, "Vérification en ligne", 480, 435.5, 5.3, fonts.light, MUTED);
+  }
 }
 
 function drawMemberCard(page: PDFPage, fonts: Fonts, members: FicheAdhesion["membres"]) {
@@ -386,10 +410,16 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   drawValue(page, fonts, t.numeroPiece, 252.6, 326.2, 190, 11.8);
 
   // Photo : l'image de l'exemplaire est masquée, le cercle et son encadrement d'origine sont conservés.
-  if (data.photoDataUrl) {
-    const circular = await imageToCircle(data.photoDataUrl);
-    const image = await pdf.embedPng(dataUrlBytes(circular));
-    page.drawImage(image, { x: 468.2756, y: PAGE_HEIGHT - 197 - 86, width: 86, height: 86 });
+  const circularPhoto = data.photoDataUrl ? await imageToCircle(data.photoDataUrl) : null;
+  if (circularPhoto) {
+    try {
+      const image = await pdf.embedPng(dataUrlBytes(circularPhoto));
+      page.drawImage(image, { x: 468.2756, y: PAGE_HEIGHT - 197 - 86, width: 86, height: 86 });
+    } catch (error) {
+      console.warn("[LE GARROT PDF] Photo non intégrée ; génération poursuivie.", error);
+      page.drawCircle({ x: 511.2756, y: PAGE_HEIGHT - 240, size: 39, color: PALE });
+      drawTextTop(page, "PHOTO", 511.2756, 243, 7, fonts.medium, MUTED, "center");
+    }
   } else {
     page.drawCircle({ x: 511.2756, y: PAGE_HEIGHT - 240, size: 39, color: PALE });
     drawTextTop(page, "PHOTO", 511.2756, 243, 7, fonts.medium, MUTED, "center");
@@ -416,7 +446,11 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   // Signature manuscrite du demandeur en bleu, dans la zone prévue par le modèle.
   if (data.signatureDataUrl) {
     const signature = await imageFromDataUrl(pdf, data.signatureDataUrl);
-    page.drawImage(signature, { x: 68, y: PAGE_HEIGHT - 728, width: 190, height: 43 });
+    if (signature) {
+      page.drawImage(signature, { x: 68, y: PAGE_HEIGHT - 728, width: 190, height: 43 });
+    } else {
+      drawTextTop(page, "Signature non disponible — à renouveler", 68, 731, 6.5, fonts.light, MUTED);
+    }
   }
 
   // Le cachet et la signature du Président présents dans le modèle ne sont visibles que sur une fiche validée.
@@ -438,12 +472,18 @@ export async function genererFicheAdhesionPdf(data: FicheAdhesion, officielle = 
   if (annexPageCount > 0) {
     const extras = members.slice(4);
     const perPage = 20;
-    const logo = await pdf.embedPng(dataUrlBytes(GARROT_OFFICIAL_ASSETS.logo));
+    let logo: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null;
+    try {
+      logo = await pdf.embedPng(dataUrlBytes(GARROT_OFFICIAL_ASSETS.logo));
+    } catch (error) {
+      console.warn("[LE GARROT PDF] Logo raster non intégré ; remplacement typographique utilisé.", error);
+    }
     for (let start = 0; start < extras.length; start += perPage) {
       const annex = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
       const pageNumber = 2 + Math.floor(start / perPage);
       drawAnnexHeader(annex, fonts, numero, date, pageNumber, totalPages);
-      annex.drawImage(logo, { x: 38, y: PAGE_HEIGHT - 24.5 - 67.5, width: 66, height: 67.5 });
+      if (logo) annex.drawImage(logo, { x: 38, y: PAGE_HEIGHT - 24.5 - 67.5, width: 66, height: 67.5 });
+      else drawTextTop(annex, "LE GARROT", 38, 58, 12, fonts.bold, NAVY);
       drawAnnexRows(annex, fonts, extras.slice(start, start + perPage));
     }
   }

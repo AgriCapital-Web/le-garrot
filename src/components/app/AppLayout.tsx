@@ -1,3 +1,4 @@
+import { AnimatedGarrotLogo } from "@/components/app/AnimatedGarrotLogo";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, Users, X } from "lucide-react";
@@ -82,7 +83,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-[68px] max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link to={base} className="flex min-w-0 items-center gap-3" aria-label="Accueil LE GARROT">
-          <img src="/logo-le-garrot.png" alt="" className="h-12 w-12 shrink-0 bg-white object-contain" />
+          <AnimatedGarrotLogo className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain" />
           <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[.12em] text-[#10275a]">LE GARROT</span><span className="block text-xs text-slate-500">{area === "bureau" ? "Bureau Exécutif" : "Espace membre"} · v2.0</span></span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">
