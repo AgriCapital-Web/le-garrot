@@ -17,7 +17,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
   const navigate = useNavigate();
   const setupSuccess = bureau && sp.get("initialisation") === "success";
   const [mode, setMode] = useState<"in" | "reset">("in");
-  const [identifiant, setIdentifiant] = useState(() => sp.get("reference") ?? "");
+  const [identifiant, setIdentifiant] = useState(() => sp.get("username") ?? sp.get("reference") ?? "");
   const [telephone, setTelephone] = useState(() => sp.get("telephone") ?? "");
   const [mdp, setMdp] = useState("");
   const [msg, setMsg] = useState("");

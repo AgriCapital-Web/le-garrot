@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowLeft, Check, Plus, RefreshCw, Save, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +30,6 @@ const MODULES: Record<string,string> = {
 
 export default function GestionRoles() {
   const { roles: authRoles, user } = useAuth();
-  const navigate = useNavigate();
   const isSuperAdmin = authRoles.includes("super_admin");
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
@@ -43,6 +42,9 @@ export default function GestionRoles() {
   const [assignUser, setAssignUser] = useState("");
   const [assignRole, setAssignRole] = useState("");
   const [notice, setNotice] = useState("");
+  const [accessLink, setAccessLink] = useState("");
+  const [accessLinkKind, setAccessLinkKind] = useState<"creation" | "reinitialisation" | null>(null);
+  const [copyNotice, setCopyNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [newUsername, setNewUsername] = useState("");
@@ -137,7 +139,8 @@ export default function GestionRoles() {
     try {
       const result = await creerCompteBureau(newUsername.trim().toLowerCase(), newEmail.trim().toLowerCase(), newRole);
       await load(); setNewUsername(""); setNewEmail(""); setNewRole("");
-      setNotice("Compte créé. Identifiant : " + newUsername.trim() + " · Mot de passe temporaire : " + (result.temporaryPassword || "à transmettre séparément") + ". " + (result.emailSent ? "Un e-mail d’accès a été envoyé." : "Transmettez le mot de passe par un canal sûr.") + " L’utilisateur devra le remplacer à sa première connexion.");
+      setAccessLink(result.actionLink || ""); setAccessLinkKind("creation"); setCopyNotice("");
+      setNotice(result.emailSent ? "Compte créé. Le lien sécurisé a été envoyé par e-mail et reste disponible ci-dessous pour être copié." : "Compte créé. L’envoi e-mail n’a pas abouti ; copiez le lien sécurisé ci-dessous et transmettez-le au membre par un canal sûr.");
     } catch (e) { setError(e instanceof Error ? e.message : "Création du compte impossible."); }
     finally { setBusy(false); }
   };
@@ -148,8 +151,9 @@ export default function GestionRoles() {
     try {
       const result = await reactiverMotDePasseBureau(account.user_id);
       await load();
-      if (!result.email) throw new Error("Adresse e-mail du compte introuvable.");
-      navigate("/reset?email=" + encodeURIComponent(result.email) + "&source=bureau", { replace: true });
+      if (!result.actionLink) throw new Error("Le lien sécurisé de réinitialisation n’a pas été généré.");
+      setAccessLink(result.actionLink); setAccessLinkKind("reinitialisation"); setCopyNotice("");
+      setNotice(result.emailSent ? "Lien de réinitialisation envoyé par e-mail. Vous pouvez également le copier ci-dessous pour le transmettre au membre." : "Lien généré, mais l’e-mail n’a pas pu être envoyé. Copiez le lien ci-dessous et transmettez-le au membre.");
     } catch (e) { setError(e instanceof Error ? e.message : "Réactivation impossible."); }
     finally { setBusy(false); }
   };
@@ -167,6 +171,12 @@ export default function GestionRoles() {
     <div className="mx-auto max-w-[1400px] space-y-4 p-3 sm:p-5">
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {accessLink && <section className="rounded-xl border border-blue-200 bg-white p-4 shadow-sm" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold text-[#10275a]">{accessLinkKind === "creation" ? "Lien d’activation du nouveau membre" : "Lien de réinitialisation du mot de passe"}</h2><p className="mt-1 text-xs text-slate-500">Le nom d’utilisateur est automatiquement renseigné à l’ouverture. Le membre définit lui-même son mot de passe.</p></div><Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(accessLink).then(() => setCopyNotice("Lien copié."), () => setCopyNotice("Copie automatique indisponible. Sélectionnez le lien pour le copier.")); }}>Copier le lien</Button></div>
+        <Input className="mt-3" readOnly value={accessLink} onFocus={e => e.currentTarget.select()} aria-label="Lien sécurisé à transmettre au membre" />
+        {copyNotice && <p role="status" className="mt-2 text-xs font-semibold text-[#10275a]">{copyNotice}</p>}
+        <p className="mt-2 text-[11px] text-slate-500">Ce lien est personnel : transmettez-le uniquement au membre concerné.</p>
+      </section>}
       <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2"><Button type="button" size="sm" variant={tab==="comptes"?"default":"outline"} onClick={()=>setTab("comptes")}>Comptes du Bureau Exécutif</Button><Button type="button" size="sm" variant={tab==="roles"?"default":"outline"} onClick={()=>setTab("roles")}>Rôles et permissions</Button></div>
       {tab === "roles" && <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.8fr)]">
         <section className="rounded-2xl border bg-white p-5 shadow-sm">

@@ -70,13 +70,21 @@ export default function ReinitialiserMotDePasse() {
       if (!backendConfigured || !user) throw new Error("Session de changement de mot de passe invalide.");
       const { error } = await resetAuth.changePassword({ currentPassword: ancienMdp, newPassword: mdp, revokeOtherSessions: true });
       if (error) throw error;
-      if (!recoveryReady && forcePasswordChange) {
+      const bureauAccess = params.get("source") === "bureau" || estBureau;
+      if (bureauAccess && recoveryReady) {
+        const { error: activationError } = await supabase.rpc("activer_compte_bureau_profil", {
+          _first_name: null, _last_name: null, _phone: null, _avatar_url: null, _residence_address: null,
+        });
+        if (activationError) throw activationError;
+      } else if (!recoveryReady && forcePasswordChange) {
         const { error: roleError } = await supabase.from("user_roles").update({ force_password_change: false }).eq("user_id", user.id);
         if (roleError) throw roleError;
       }
       const { error: signOutError } = await resetAuth.signOut();
       if (signOutError) throw signOutError;
-      navigate((params.get("source") === "bureau" || estBureau ? "/team/login" : "/login") + "?reset=success", { replace: true });
+      const destination = bureauAccess ? "/team/login" : "/login";
+      const usernameQuery = bureauAccess && identifiant ? "&username=" + encodeURIComponent(identifiant) : "";
+      navigate(destination + "?reset=success" + usernameQuery, { replace: true });
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "La réinitialisation a échoué. Réessayez.");
     } finally {

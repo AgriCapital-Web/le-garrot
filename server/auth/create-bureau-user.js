@@ -1,5 +1,4 @@
-import { randomBytes } from "node:crypto";
-import { callRpc,sendTemporaryAccessEmail } from "../bureau-access.js";
+import { callRpc,sendBureauAccessLinkEmail,getTrustedOrigin,generateBureauActionLink } from "../bureau-access.js";
 import { applyOriginHeaders } from "../origin-policy.js";
 export const config={maxDuration:20};
 export default async function handler(req,res){
@@ -12,13 +11,12 @@ export default async function handler(req,res){
  try{
   const allowed=await callRpc(req,"verifier_creation_compte_bureau",{_username:username,_role_id:roleId});
   if(allowed!==true)return res.status(403).json({error:"Création refusée : rôle non autorisé ou nom d’utilisateur déjà utilisé."});
-  const base=String(process.env.SUPABASE_URL||"").replace(/\/+$/,"");const key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!base||!key)throw new Error("Configuration administrative Auth indisponible : SUPABASE_SERVICE_ROLE_KEY manquante.");
-  const temporaryPassword=randomBytes(18).toString("base64url")+"A9!";
-  const signup=await fetch(base+"/auth/v1/admin/users",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({email,password:temporaryPassword,email_confirm:true,user_metadata:{username,account_type:"bureau"}}),cache:"no-store"});
-  const payload=await signup.json().catch(()=>null);const newUser=payload?.user||payload;
-  if(!signup.ok||!newUser?.id)throw new Error(payload?.msg||payload?.message||"La création du compte Supabase Auth a échoué.");
+  const origin=getTrustedOrigin(req);
+  const generated=await generateBureauActionLink({email,username,kind:"invite",origin});
+  const newUser=generated.user;
+  if(!newUser?.id)throw new Error("Supabase Auth n’a pas retourné l’identifiant du compte invité.");
   const account=await callRpc(req,"enregistrer_compte_bureau",{_user_id:newUser.id,_username:username,_role_id:roleId});
-  const mail=await sendTemporaryAccessEmail({to:email,username,password:temporaryPassword});
-  return res.status(201).json({ok:true,username:account?.username||username,email:account?.email||email,temporaryPassword,emailSent:mail.sent});
- }catch(error){console.error("[LE GARROT] Bureau account creation:",error instanceof Error?error.message:"unknown");return res.status(400).json({error:error instanceof Error?error.message:"Création du compte impossible."});}
+  const mail=await sendBureauAccessLinkEmail({to:email,username,actionLink:generated.actionLink,kind:"invite"});
+  return res.status(201).json({ok:true,username:account?.username||username,email:account?.email||email,actionLink:generated.actionLink,emailSent:mail.sent,emailReason:mail.reason});
+ }catch(error){console.error("[LE GARROT] Bureau account invitation:",error instanceof Error?error.message:"unknown");return res.status(400).json({error:error instanceof Error?error.message:"Création du compte impossible."});}
 }
