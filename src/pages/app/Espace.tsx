@@ -1,3 +1,4 @@
+import { AnimatedGarrotLogo } from "@/components/app/AnimatedGarrotLogo";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
@@ -382,8 +383,7 @@ if (!d && q.isLoading) return <MemberAppLayout><p className="p-10 text-center">C
         <section className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/20 bg-white text-center shadow-2xl">
           <div className="relative overflow-hidden bg-[#071735] px-6 py-8">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(249,115,22,.24),transparent_65%)]" />
-            <video src="/816921794_1797417111897304.mp4" autoPlay muted loop playsInline preload="auto" poster="/logo-le-garrot.png" aria-label="Logo animé de LE GARROT" className="garrot-welcome-video relative mx-auto h-36 w-full max-w-[260px] object-contain" />
-            <img src="/logo-le-garrot.png" alt="Logo LE GARROT" className="garrot-welcome-static relative mx-auto hidden h-36 w-full max-w-[260px] object-contain" />
+            <AnimatedGarrotLogo className="garrot-welcome-video relative mx-auto h-36 w-full max-w-[260px] object-contain" />
           </div>
           <div className="px-6 py-7">
             <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT 2.0</p>

@@ -1,3 +1,4 @@
+import { AnimatedGarrotLogo } from "@/components/app/AnimatedGarrotLogo";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -105,7 +106,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
           <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/10" />
           <div className="absolute -bottom-36 -left-24 h-96 w-96 rounded-full border border-orange-300/15" />
           <div className="relative z-10 flex items-center gap-3">
-            <img src="/logo-le-garrot.png" alt="LE GARROT" className="h-12 w-12 rounded-xl bg-white p-1 object-contain" />
+            <AnimatedGarrotLogo className="h-12 w-12 rounded-xl bg-white p-1 object-contain" />
             <span className="text-xs font-bold uppercase tracking-[.18em] text-orange-300">Mutuelle d’assistance</span>
           </div>
           <div className="relative z-10 max-w-2xl">
@@ -119,7 +120,7 @@ export default function Connexion({ bureau = false }: { bureau?: boolean }) {
         <section className="flex min-w-0 flex-col items-center px-4 py-5 sm:px-7 lg:px-10 lg:py-4">
           <div className="flex w-full max-w-[520px] flex-1 flex-col justify-center">
             <div className="mb-5 flex items-center gap-3 lg:hidden">
-              <img src="/logo-le-garrot.png" alt="LE GARROT" className="h-10 w-10 rounded-lg bg-white object-contain" />
+              <AnimatedGarrotLogo className="h-10 w-10 rounded-lg bg-white object-contain" />
               <span className="text-xs font-extrabold uppercase tracking-[.14em] text-[#10275a]">Mutuelle d’assistance · 2.0</span>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(16,39,90,.35)] sm:p-7">
