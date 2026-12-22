@@ -65,6 +65,7 @@ export function AnimatedGarrotLogo({ className = "" }: AnimatedGarrotLogoProps) 
       poster="/logo-le-garrot.png"
       aria-label="Logo animé de la Mutuelle d’Assistance LE GARROT"
       className={className}
+      style={{ display: "block", width: "3rem", height: "3rem", maxWidth: "100%", flexShrink: 0, objectFit: "contain" }}
     >
       <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
     </video>
