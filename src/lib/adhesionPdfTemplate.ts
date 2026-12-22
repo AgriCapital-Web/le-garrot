@@ -1,7 +1,7 @@
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { GARROT_OFFICIAL_ASSETS } from "@/lib/garrot-official-assets";
-import adhesionTemplateUrl from "@/assets/Fiche_Adhesion_Modele_Vierge.pdf?url";
+const adhesionTemplateUrl = "/Fiche_Adhesion_Modele_Vierge.pdf";
 
 export type FicheAdhesion = {
   numero: string;

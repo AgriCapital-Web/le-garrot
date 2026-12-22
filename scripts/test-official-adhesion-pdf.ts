@@ -66,6 +66,16 @@ try {
   assert.equal(pendingPdf.getPageCount(), 1, "Une fiche simple doit tenir sur une page.");
   await writeFile("/tmp/garrot-pdf-pending-test.pdf", pendingBytes);
 
+  // Une photo/signature mal formée ne doit jamais bloquer la création du PDF.
+  const brokenImage = "data:image/png;base64,not-a-valid-image";
+  const resilientBlob = await genererFicheAdhesionPdf({
+    ...makeData(1),
+    photoDataUrl: brokenImage,
+    signatureDataUrl: brokenImage,
+  }, false);
+  const resilientPdf = await PDFDocument.load(new Uint8Array(await resilientBlob.arrayBuffer()));
+  assert.equal(resilientPdf.getPageCount(), 1, "Une image source illisible ne doit pas bloquer le PDF.");
+
   const officialBlob = await genererFicheAdhesionPdf(makeData(6), true);
   const officialBytes = new Uint8Array(await officialBlob.arrayBuffer());
   const officialPdf = await PDFDocument.load(officialBytes);
