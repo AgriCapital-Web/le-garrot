@@ -72,7 +72,10 @@ export default function ReinitialiserMotDePasse() {
       if (error) throw error;
       const bureauAccess = params.get("source") === "bureau" || estBureau;
       if (bureauAccess && recoveryReady) {
-        const { error: activationError } = await supabase.rpc("activer_compte_bureau_profil", {
+        const activationClient = supabase as unknown as {
+          rpc(name: string, args: Record<string, unknown>): Promise<{ error: { message: string } | null }>;
+        };
+        const { error: activationError } = await activationClient.rpc("activer_compte_bureau_profil", {
           _first_name: null, _last_name: null, _phone: null, _avatar_url: null, _residence_address: null,
         });
         if (activationError) throw activationError;
