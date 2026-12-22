@@ -73,12 +73,18 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
       let nomComplet = String(metadata.full_name ?? metadata.name ?? user.name ?? "").trim();
       let photo = String(metadata.avatar_url ?? metadata.picture ?? metadata.image ?? "").trim();
       try {
-        const rpc = supabase as unknown as {
-          rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+        const profileClient = supabase as unknown as {
+          from: (table: "user_profiles") => {
+            select: (columns: string) => {
+              eq: (column: string, value: string) => {
+                maybeSingle: () => Promise<{ data: { first_name?: string | null; last_name?: string | null; avatar_url?: string | null } | null; error: { message: string } | null }>;
+              };
+            };
+          };
         };
-        const { data, error } = await rpc.rpc("mon_profil_bureau", {});
+        const { data: profil, error } = await profileClient.from("user_profiles")
+          .select("first_name,last_name,avatar_url").eq("user_id", user.id).maybeSingle();
         if (error) throw error;
-        const profil = (Array.isArray(data) ? data[0] : data) as { first_name?: string | null; last_name?: string | null; avatar_url?: string | null } | null;
         if (profil) {
           nomComplet = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim() || nomComplet;
           const avatar = String(profil.avatar_url || "").trim();
@@ -123,10 +129,15 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         contentType: file.type, cacheControl: "3600", upsert: false,
       });
       if (uploadError) throw uploadError;
-      const rpc = supabase as unknown as {
-        rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+      const profileClient = supabase as unknown as {
+        from: (table: "user_profiles") => {
+          update: (values: { avatar_url: string }) => {
+            eq: (column: string, value: string) => Promise<{ error: { message: string } | null }>;
+          };
+        };
       };
-      const { error: saveError } = await rpc.rpc("modifier_photo_profil_bureau", { _avatar_url: key });
+      const { error: saveError } = await profileClient.from("user_profiles")
+        .update({ avatar_url: key }).eq("user_id", user.id);
       if (saveError) {
         await supabase.storage.from("documents-prives").remove([key]);
         throw saveError;
