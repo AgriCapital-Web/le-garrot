@@ -17,6 +17,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const [moreOpen, setMoreOpen] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [profilMembre, setProfilMembre] = useState<{ nom: string; telephone: string; effectif: number; photo: string } | null>(null);
+  const [profilBureau, setProfilBureau] = useState<{ nom: string; photo: string } | null>(null);
   const base = area === "bureau" ? "/be" : "/me";
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
@@ -60,6 +61,34 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     return () => { actif = false; window.removeEventListener("garrot-profile-updated", actualiser); };
   }, [area, user?.id]);
 
+  useEffect(() => {
+    if (area !== "bureau" || !user?.id) { setProfilBureau(null); return; }
+    let actif = true;
+    const chargerProfilBureau = async () => {
+      const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+      let nomComplet = String(metadata.full_name ?? metadata.name ?? user.name ?? "").trim();
+      let photo = String(metadata.avatar_url ?? metadata.picture ?? "").trim();
+      try {
+        const { data, error } = await supabase.from("user_profiles").select("first_name,last_name,avatar_url").eq("user_id", user.id).maybeSingle();
+        if (!error && data) {
+          const profil = data as { first_name?: string | null; last_name?: string | null; avatar_url?: string | null };
+          nomComplet = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim() || nomComplet;
+          const avatar = String(profil.avatar_url || "").trim();
+          if (avatar) {
+            if (/^https:\/\//i.test(avatar)) photo = avatar;
+            else {
+              const { data: blob } = await supabase.storage.from("documents-prives").download(avatar);
+              if (blob) photo = URL.createObjectURL(blob);
+            }
+          }
+        }
+      } catch { /* L’identité reste affichée même si la photo privée est indisponible. */ }
+      if (actif) setProfilBureau({ nom: nomComplet || user.name || "Bureau Exécutif", photo });
+    };
+    void chargerProfilBureau();
+    return () => { actif = false; };
+  }, [area, user?.id, user?.name]);
+
   const visibleItems = items.filter((item) => (item.href !== "/be/comptes" || roles.includes("super_admin")) && (!item.permission || roles.includes("super_admin") || permissions.includes(item.permission)));
   const deconnecter = () => {
     const retour = area === "bureau" ? "/be/login" : "/login";
@@ -85,17 +114,17 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
-          {area === "member" ? <div className="relative">
-            <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-1 text-left transition hover:border-orange-300 sm:max-w-[220px] sm:pr-3">
-              {profilMembre?.photo ? <img src={profilMembre.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover"/> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilMembre?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
-              <span className="hidden min-w-0 sm:block"><span className="block truncate text-xs font-bold text-[#10275a]">{profilMembre?.nom || nom}</span><span className="block text-[10px] text-slate-500">Mon profil</span></span>
+          <div className="relative">
+            <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center sm:max-w-[180px]">
+              {(area === "member" ? profilMembre?.photo : profilBureau?.photo) ? <img src={area === "member" ? profilMembre!.photo : profilBureau!.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(area === "member" ? profilMembre?.nom : profilBureau?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
+              <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom}</span>
             </button>
             {profilOuvert && <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-              <p className="font-bold text-[#10275a]">{profilMembre?.nom || nom}</p>
-              <p className="mt-2 text-xs text-slate-500">Numéro principal</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.telephone || "Non renseigné"}</p>
-              <p className="mt-2 text-xs text-slate-500">Personnes inscrites au dossier</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p><Link to="/me/adhesion" onClick={() => setProfilOuvert(false)} className="mt-3 inline-flex text-xs font-bold text-orange-600 hover:underline">Modifier mon profil</Link>
+              <p className="font-bold text-[#10275a]">{area === "member" ? profilMembre?.nom || nom : profilBureau?.nom || nom}</p>
+              {area === "member" && <><p className="mt-2 text-xs text-slate-500">Numéro principal</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.telephone || "Non renseigné"}</p><p className="mt-2 text-xs text-slate-500">Personnes inscrites au dossier</p><p className="text-sm font-semibold text-slate-800">{profilMembre?.effectif ?? "—"}</p></>}
+              <Link to={area === "member" ? "/me/adhesion" : "/be/comptes"} onClick={() => setProfilOuvert(false)} className="mt-3 inline-flex text-xs font-bold text-orange-600 hover:underline">Modifier mon profil</Link>
             </div>}
-          </div> : <span className="hidden max-w-[180px] truncate text-sm text-slate-500 lg:block">{nom}</span>}
+          </div>
           <Button type="button" size="sm" variant="ghost" onClick={() => void deconnecter()} aria-label="Déconnexion"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Déconnexion</span></Button>
         </div>
       </div>
