@@ -206,7 +206,7 @@ function markShown(key: string) {
   try { window.sessionStorage.setItem(key, "1"); } catch { /* Storage may be unavailable. */ }
 }
 
-const SeasonalCelebration = () => {
+export const SeasonalCelebration = () => {
   const [campaign, setCampaign] = useState<ActiveCelebration | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -309,7 +309,7 @@ export const SiteLayout = ({ children, chrome = true }: { children: ReactNode; c
       {publicChrome && <SiteHeader />}
       <main className="min-w-0 flex-1">{children}</main>
       {appAccess && <AppAccessFooter />}
-      {publicChrome && <><SiteFooter /><WhatsAppButton /><Garrot /><SeasonalCelebration /></>}
+      {publicChrome && <><SiteFooter /><WhatsAppButton /><Garrot /></>}
     </div>
   );
 };
