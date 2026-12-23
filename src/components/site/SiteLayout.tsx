@@ -57,12 +57,27 @@ type Celebration = {
   category: "civil" | "religious" | "family" | "international" | "commercial";
   month: number;
   day: number;
+  startOffsetDays?: number;
 };
 
 type ActiveCelebration = Celebration & { year: number; dateKey: string };
 
 const fixedCelebrations: Celebration[] = [
   { id: "new-year", title: "Bonne année", message: "Que cette nouvelle année ouvre la voie à de belles réalisations, à la santé et à la prospérité. Merci de faire vivre la solidarité avec LE GARROT.", category: "civil", month: 1, day: 1 },
+  { id: "new-years-eve", title: "Bonne soirée du réveillon", message: "À l’approche de la nouvelle année, toute l’équipe LE GARROT vous souhaite un réveillon chaleureux, rempli de paix et de beaux moments de partage.", category: "civil", month: 12, day: 31 },
+  { id: "world-cancer-day", title: "Journée mondiale contre le cancer", message: "Unissons nos pensées et nos efforts pour la prévention, le dépistage et le soutien aux personnes touchées par le cancer.", category: "international", month: 2, day: 4 },
+  { id: "francophonie-day", title: "Journée internationale de la Francophonie", message: "Célébrons la richesse de la langue française, la diversité de nos cultures et les liens qui nous rassemblent.", category: "international", month: 3, day: 20 },
+  { id: "earth-day", title: "Journée mondiale de la Terre", message: "Notre planète est un patrimoine commun. Préservons-la aujourd’hui pour les générations de demain.", category: "international", month: 4, day: 22 },
+  { id: "mothers-day-africa", title: "Journée internationale des familles", message: "La famille est un espace essentiel de solidarité, de transmission et de soutien. Bonne célébration à toutes les familles.", category: "family", month: 5, day: 15 },
+  { id: "world-refugee-day", title: "Journée mondiale des réfugiés", message: "Pensons aux personnes contraintes de quitter leur foyer et réaffirmons l’importance de l’accueil, de la dignité et de la solidarité.", category: "international", month: 6, day: 20 },
+  { id: "youth-day", title: "Journée internationale de la jeunesse", message: "La jeunesse porte les idées, l’énergie et les initiatives qui façonnent demain. Encourageons son engagement et ses talents.", category: "international", month: 8, day: 12 },
+  { id: "literacy-day", title: "Journée internationale de l’alphabétisation", message: "L’accès à la lecture, à l’écriture et au savoir ouvre des possibilités et renforce l’autonomie de chacun.", category: "international", month: 9, day: 8 },
+  { id: "teachers-day", title: "Journée mondiale des enseignants", message: "Hommage à celles et ceux qui transmettent le savoir, éveillent les talents et contribuent à construire l’avenir.", category: "international", month: 10, day: 5 },
+  { id: "food-day", title: "Journée mondiale de l’alimentation", message: "L’alimentation, la sécurité alimentaire et la solidarité sont des enjeux essentiels pour nos communautés et les générations futures.", category: "international", month: 10, day: 16 },
+  { id: "un-day", title: "Journée des Nations Unies", message: "Célébrons la coopération, le dialogue et les efforts communs en faveur de la paix et du développement.", category: "international", month: 10, day: 24 },
+  { id: "child-rights-day", title: "Journée mondiale de l’enfance", message: "Protéger les droits, la dignité et l’avenir de chaque enfant est une responsabilité collective.", category: "international", month: 11, day: 20 },
+  { id: "aids-day", title: "Journée mondiale de lutte contre le sida", message: "Renforçons la prévention, l’information, le dépistage et la solidarité envers toutes les personnes concernées.", category: "international", month: 12, day: 1 },
+  { id: "human-rights-day", title: "Journée des droits de l’homme", message: "La dignité, l’égalité et les droits fondamentaux de chaque personne méritent d’être respectés et protégés.", category: "international", month: 12, day: 10 },
   { id: "valentines-day", title: "Bonne Saint-Valentin", message: "En cette journée dédiée à l’amour et à l’affection, LE GARROT vous souhaite de beaux moments de partage avec ceux qui comptent.", category: "commercial", month: 2, day: 14 },
   { id: "womens-day", title: "Bonne Journée internationale des droits des femmes", message: "À toutes les femmes qui entreprennent, construisent, transmettent et font avancer nos communautés : honneur à votre courage et à votre contribution.", category: "international", month: 3, day: 8 },
   { id: "labour-day", title: "Bonne fête du Travail", message: "Nous célébrons le travail, le savoir-faire et l’engagement de toutes celles et ceux qui bâtissent l’avenir chaque jour. Bonne fête du Travail !", category: "civil", month: 5, day: 1 },
@@ -75,7 +90,7 @@ const fixedCelebrations: Celebration[] = [
   { id: "peace-day", title: "Journée nationale de la Paix", message: "La paix se construit chaque jour par le respect, le dialogue et la solidarité. Cultivons ensemble un avenir de paix en Côte d’Ivoire.", category: "civil", month: 11, day: 15 },
   { id: "all-saints", title: "Bonne fête de la Toussaint", message: "En cette journée de la Toussaint, LE GARROT adresse ses pensées respectueuses à toutes les familles qui se recueillent et honorent la mémoire de leurs proches.", category: "religious", month: 11, day: 1 },
   { id: "halloween", title: "Bonne fête d’Halloween", message: "Une petite pensée festive pour cette journée pleine de créativité, de partage et de sourires. Belle célébration à tous !", category: "commercial", month: 10, day: 31 },
-  { id: "christmas", title: "Joyeux Noël", message: "Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe LE GARROT vous souhaite un merveilleux Noël.", category: "religious", month: 12, day: 25 },
+  { id: "christmas", title: "Joyeux Noël", message: "Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe LE GARROT vous souhaite un merveilleux Noël.", category: "religious", month: 12, day: 25, startOffsetDays: 4 },
 ];
 
 function utcDate(year: number, month: number, day: number) {
@@ -221,8 +236,14 @@ function getCelebrationForToday(): ActiveCelebration | null {
   celebrations.push(...islamicCelebrations(year));
   const exact = celebrations.find((item) => item.dateKey === today);
   if (exact) return exact;
-  const latestVisibleDate = dateKey(addDays(utcDate(year, month, day), 2));
-  return celebrations.filter((item) => item.dateKey > today && item.dateKey <= latestVisibleDate).sort((a, b) => a.dateKey.localeCompare(b.dateKey))[0] ?? null;
+  const todayDate = utcDate(year, month, day);
+  return celebrations
+    .filter((item) => {
+      if (item.dateKey <= today) return false;
+      const leadDays = item.startOffsetDays ?? 2;
+      return item.dateKey <= dateKey(addDays(todayDate, leadDays));
+    })
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))[0] ?? null;
 }
 
 function wasShown(key: string) {
@@ -237,17 +258,29 @@ export const SeasonalCelebration = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const active = getCelebrationForToday();
-    if (!active) return;
-    setCampaign(active);
-    const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v6";
-    if (wasShown(key)) return;
-    setOpen(true);
-    const timer = window.setTimeout(() => {
-      markShown(key);
-      setOpen(false);
-    }, 8000);
-    return () => window.clearTimeout(timer);
+    let dismissalTimer: number | undefined;
+    const syncCelebration = () => {
+      const active = getCelebrationForToday();
+      if (!active) {
+        setCampaign(null);
+        return;
+      }
+      setCampaign(active);
+      const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v7";
+      if (wasShown(key)) return;
+      setOpen(true);
+      if (dismissalTimer) window.clearTimeout(dismissalTimer);
+      dismissalTimer = window.setTimeout(() => {
+        markShown(key);
+        setOpen(false);
+      }, 8000);
+    };
+    syncCelebration();
+    const refresh = window.setInterval(syncCelebration, 60_000);
+    return () => {
+      window.clearInterval(refresh);
+      if (dismissalTimer) window.clearTimeout(dismissalTimer);
+    };
   }, []);
 
   useEffect(() => {
@@ -260,7 +293,7 @@ export const SeasonalCelebration = () => {
   }, [open]);
 
   if (!campaign) return <style>{garrotSeasonalStyles}</style>;
-  const key = "legarrot-seasonal-" + campaign.year + "-" + campaign.id + "-v6";
+  const key = "legarrot-seasonal-" + campaign.year + "-" + campaign.id + "-v7";
   const theme = campaign.month % 4;
   const collapse = () => {
     markShown(key);
