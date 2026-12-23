@@ -1,4 +1,4 @@
-import { callRpc,sendBureauAccessLinkEmail,getTrustedOrigin,generateBureauActionLink } from "../bureau-access.js";
+import { callRpc,sendSupabaseRecoveryEmail,getTrustedOrigin } from "../bureau-access.js";
 import { applyOriginHeaders } from "../origin-policy.js";
 export const config = { maxDuration: 20 };
 export default async function handler(req, res) {
@@ -14,10 +14,8 @@ export default async function handler(req, res) {
       callRpc(req, "obtenir_identifiant_compte_bureau", { _user_id: userId }),
     ]);
     if (typeof email !== "string" || !email.includes("@") || typeof username !== "string" || !username) throw new Error("Identifiants du compte introuvables.");
-    const origin = getTrustedOrigin(req);
-    const generated = await generateBureauActionLink({ email, username, kind: "recovery", origin });
-    const mail = await sendBureauAccessLinkEmail({ to: email, username, actionLink: generated.actionLink, kind: "recovery" });
-    return res.status(200).json({ ok: true, email, username, actionLink: generated.actionLink, emailSent: mail.sent, emailReason: mail.reason });
+    await sendSupabaseRecoveryEmail({ email, username, origin: getTrustedOrigin(req) });
+    return res.status(200).json({ ok: true, emailSent: true, username, email });
   } catch (error) {
     console.error("[LE GARROT] Bureau account password reset:", error instanceof Error ? error.message : "unknown");
     return res.status(400).json({ error: error instanceof Error ? error.message : "Réinitialisation impossible." });
