@@ -20,7 +20,7 @@ const AppAccessFooter = () => (
 
 
 
-const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;right:18px;bottom:18px;z-index:120;display:block;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow:visible;overscroll-behavior:contain;padding:0;background:transparent;pointer-events:none;animation:seasonalFade .28s ease both}
+const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;right:16px;bottom:calc(9rem + env(safe-area-inset-bottom));z-index:120;display:block;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow:visible;overscroll-behavior:contain;padding:0;background:transparent;pointer-events:none;animation:seasonalFade .28s ease both}
 .garrot-seasonal-card{--brand-blue:#10275a;position:relative;isolation:isolate;width:100%;max-height:calc(100dvh - 36px);overflow:hidden;overflow-y:auto;overscroll-behavior:contain;padding:clamp(20px,4vw,30px) clamp(17px,4vw,26px) 20px;border:1px solid rgba(255,255,255,.9);border-radius:20px;color:#173b29;text-align:center;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.22);pointer-events:auto;animation:seasonalRise .38s cubic-bezier(.2,.8,.2,1) both}
 .garrot-seasonal-video{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16}
 .garrot-seasonal-video-shade{position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.96) 58%,#fff)}
@@ -37,11 +37,10 @@ const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;right:18px
 .garrot-seasonal-signature{position:relative;margin:18px 0 22px;color:#10275a;font-size:.76rem;font-weight:800;letter-spacing:.035em}
 .garrot-seasonal-continue{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:11px 22px;border:1px solid #10275a;border-radius:999px;color:#fff;background:#10275a;font-size:.86rem;font-weight:800;transition:background .2s,transform .2s,box-shadow .2s;box-shadow:0 5px 16px rgba(16,39,90,.18)}
 .garrot-seasonal-continue:hover{background:#0b1c42;transform:translateY(-1px);box-shadow:0 8px 20px rgba(16,39,90,.24)}
-.garrot-seasonal-launcher{position:fixed;right:0;top:50%;bottom:auto;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;width:48px;min-height:62px;padding:.55rem .35rem;border:1px solid rgba(16,39,90,.25);border-right:0;border-radius:14px 0 0 14px;color:#10275a;background:#fff;box-shadow:0 8px 26px rgba(5,20,42,.2);font-size:.72rem;font-weight:800;transition:width .22s ease,background .2s,box-shadow .2s;transform:translateY(-50%);animation:seasonalLauncherIn .4s ease both}
-.garrot-seasonal-launcher:hover,.garrot-seasonal-launcher:focus-visible{width:min(190px,calc(100vw - 12px));flex-direction:row;justify-content:flex-start;gap:.55rem;padding:.48rem .8rem;background:#fff;box-shadow:0 12px 30px rgba(5,20,42,.25);outline-offset:3px}
+.garrot-seasonal-launcher{position:fixed;right:16px;top:auto;bottom:calc(9rem + env(safe-area-inset-bottom));z-index:80;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:.55rem;width:auto;max-width:min(310px,calc(100vw - 24px));min-height:42px;padding:.55rem .9rem;border:1px solid rgba(16,39,90,.22);border-radius:999px;color:#10275a;background:#fff;box-shadow:0 8px 26px rgba(5,20,42,.2);font-size:.78rem;font-weight:800;transition:transform .2s ease,background .2s,box-shadow .2s;animation:seasonalLauncherIn .4s ease both}
+.garrot-seasonal-launcher:hover,.garrot-seasonal-launcher:focus-visible{transform:translateY(-2px);background:#fff;box-shadow:0 12px 30px rgba(5,20,42,.25);outline-offset:3px}
 .garrot-seasonal-launcher-icon{display:grid;flex:0 0 29px;width:29px;height:29px;place-items:center;border-radius:50%;color:#fff;background:#10275a}
-.garrot-seasonal-launcher>span:nth-child(2){display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.garrot-seasonal-launcher:hover>span:nth-child(2),.garrot-seasonal-launcher:focus-visible>span:nth-child(2){display:block}
+.garrot-seasonal-launcher>span:nth-child(2){display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .garrot-seasonal-launcher-sparkle{flex:0 0 auto;color:#e97924}
 .garrot-seasonal-theme-new-year .garrot-seasonal-card{border:1px solid rgba(220,169,72,.72);background:radial-gradient(circle at 50% 0%,#fff8e7 0,#fff 62%);box-shadow:0 20px 60px rgba(16,39,90,.28)}
 .garrot-seasonal-theme-new-year .garrot-seasonal-kicker{color:#a46b13}
@@ -54,7 +53,7 @@ const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;right:18px
 @keyframes seasonalRise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes seasonalFloat{0%{transform:translate3d(0,-8px,0) rotate(0);opacity:0}20%,75%{opacity:.55}100%{transform:translate3d(16px,430px,0) rotate(180deg);opacity:0}}
 @keyframes seasonalLauncherIn{from{opacity:0}to{opacity:1}}
-@media(max-width:560px){.garrot-seasonal-overlay{right:10px;bottom:10px;width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}.garrot-seasonal-card{width:100%;max-height:calc(100dvh - 20px);padding:23px 17px 19px;border-radius:18px}.garrot-seasonal-close{top:9px;right:9px;width:34px;height:34px}.garrot-seasonal-brand{margin-bottom:12px}.garrot-seasonal-message{line-height:1.58}.garrot-seasonal-signature{margin:14px 0 18px}.garrot-seasonal-launcher{right:0;top:50%;bottom:auto;min-height:60px;width:46px;padding:.5rem .3rem;font-size:.7rem;transform:translateY(-50%)}}
+@media(max-width:560px){.garrot-seasonal-overlay{right:10px;bottom:calc(9rem + env(safe-area-inset-bottom));width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}.garrot-seasonal-card{width:100%;max-height:calc(100dvh - 20px);padding:23px 17px 19px;border-radius:18px}.garrot-seasonal-close{top:9px;right:9px;width:34px;height:34px}.garrot-seasonal-brand{margin-bottom:12px}.garrot-seasonal-message{line-height:1.58}.garrot-seasonal-signature{margin:14px 0 18px}.garrot-seasonal-launcher{right:10px;top:auto;bottom:calc(9rem + env(safe-area-inset-bottom));min-height:40px;max-width:calc(100vw - 20px);padding:.5rem .8rem;font-size:.74rem;transform:none}}
 @media(prefers-reduced-motion:reduce){.garrot-seasonal-overlay,.garrot-seasonal-card,.garrot-seasonal-decoration span,.garrot-seasonal-launcher{animation:none!important;transition:none!important}.garrot-seasonal-decoration{display:none}}`;
 
 type Celebration = {
@@ -424,7 +423,7 @@ export const SeasonalCelebration = () => {
   return (
     <>
       {!open && (
-        <button type="button" className="garrot-seasonal-launcher" onClick={() => setOpen(true)} aria-label={"Afficher le message : " + campaign.title}>
+        <button type="button" className="garrot-seasonal-launcher" onClick={() => setOpen(true)} aria-label={"Afficher le message : " + campaign.title} title={campaign.title}>
           <span className="garrot-seasonal-launcher-icon"><Gift size={17} /></span>
           <span>{campaign.title}</span>
           <Sparkles size={14} className="garrot-seasonal-launcher-sparkle" />
