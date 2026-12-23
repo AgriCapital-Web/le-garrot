@@ -43,6 +43,13 @@ const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;right:18px
 .garrot-seasonal-launcher>span:nth-child(2){display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .garrot-seasonal-launcher:hover>span:nth-child(2),.garrot-seasonal-launcher:focus-visible>span:nth-child(2){display:block}
 .garrot-seasonal-launcher-sparkle{flex:0 0 auto;color:#e97924}
+.garrot-seasonal-theme-new-year .garrot-seasonal-card{border:1px solid rgba(220,169,72,.72);background:radial-gradient(circle at 50% 0%,#fff8e7 0,#fff 62%);box-shadow:0 20px 60px rgba(16,39,90,.28)}
+.garrot-seasonal-theme-new-year .garrot-seasonal-kicker{color:#a46b13}
+.garrot-seasonal-theme-new-year .garrot-seasonal-card h2{color:#10275a}
+.garrot-seasonal-theme-new-year .garrot-seasonal-rule{background:#d6a33e;width:82px;height:4px}
+.garrot-seasonal-theme-ramadan .garrot-seasonal-card,.garrot-seasonal-theme-christian-lent .garrot-seasonal-card{background:radial-gradient(circle at 50% 0%,#eef4ff 0,#fff 65%);border-color:#d6e0f0}
+.garrot-seasonal-theme-eid .garrot-seasonal-card{background:radial-gradient(circle at 50% 0%,#e9f8ef 0,#fff 65%);border-color:#c5e8d2}
+.garrot-seasonal-theme-christmas .garrot-seasonal-card{background:radial-gradient(circle at 50% 0%,#fff0ef 0,#fff 65%);border-color:#efd0ce}
 @keyframes seasonalFade{from{opacity:0}to{opacity:1}}
 @keyframes seasonalRise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes seasonalFloat{0%{transform:translate3d(0,-8px,0) rotate(0);opacity:0}20%,75%{opacity:.55}100%{transform:translate3d(16px,430px,0) rotate(180deg);opacity:0}}
@@ -339,7 +346,10 @@ function getCelebrationForToday(): ActiveCelebration | null {
 
   return schedules
     .filter((item) => now >= item.startsAt && now <= item.endsAt)
-    .sort((a, b) => b.startsAt - a.startsAt)[0]?.campaign ?? null;
+    .sort((a, b) => {
+      const seasonalPriority = (id: string) => ["ramadan", "christian-lent"].includes(id) ? 2 : 0;
+      return seasonalPriority(b.campaign.id) - seasonalPriority(a.campaign.id) || b.startsAt - a.startsAt;
+    })[0]?.campaign ?? null;
 }
 
 function wasShown(key: string) {
@@ -400,7 +410,12 @@ export const SeasonalCelebration = () => {
 
   if (!campaign) return <style>{garrotSeasonalStyles}</style>;
   const key = "legarrot-seasonal-" + campaign.year + "-" + campaign.id + "-v8";
-  const theme = campaign.month % 4;
+  const theme = campaign.id.startsWith("new-year") ? "new-year"
+    : campaign.id === "christmas" ? "christmas"
+    : campaign.id === "ramadan" ? "ramadan"
+    : campaign.id === "christian-lent" ? "christian-lent"
+    : campaign.id.startsWith("eid-") ? "eid"
+    : "standard";
   const collapse = () => {
     markShown(key);
     setOpen(false);
