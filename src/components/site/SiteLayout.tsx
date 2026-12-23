@@ -20,8 +20,8 @@ const AppAccessFooter = () => (
 
 
 
-const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;overflow-y:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(7,25,17,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:seasonalFade .28s ease both}
-.garrot-seasonal-card{--brand-blue:#10275a;position:relative;isolation:isolate;width:min(100%,520px);max-height:min(760px,calc(100dvh - 32px));overflow:hidden;overflow-y:auto;overscroll-behavior:contain;padding:clamp(24px,5vw,42px) clamp(20px,5vw,38px) clamp(22px,4vw,32px);border:1px solid rgba(255,255,255,.82);border-radius:24px;color:#173b29;text-align:center;background:#fff;box-shadow:0 28px 90px rgba(0,0,0,.32);animation:seasonalRise .48s cubic-bezier(.2,.8,.2,1) both}
+const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;right:18px;bottom:18px;z-index:120;display:block;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow:visible;overscroll-behavior:contain;padding:0;background:transparent;pointer-events:none;animation:seasonalFade .28s ease both}
+.garrot-seasonal-card{--brand-blue:#10275a;position:relative;isolation:isolate;width:100%;max-height:calc(100dvh - 36px);overflow:hidden;overflow-y:auto;overscroll-behavior:contain;padding:clamp(20px,4vw,30px) clamp(17px,4vw,26px) 20px;border:1px solid rgba(255,255,255,.9);border-radius:20px;color:#173b29;text-align:center;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.22);pointer-events:auto;animation:seasonalRise .38s cubic-bezier(.2,.8,.2,1) both}
 .garrot-seasonal-video{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16}
 .garrot-seasonal-video-shade{position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.96) 58%,#fff)}
 .garrot-seasonal-close{position:absolute;z-index:5;top:12px;right:12px;display:grid;width:38px;height:38px;place-items:center;border:1px solid rgba(16,39,90,.16);border-radius:50%;color:#10275a;background:rgba(255,255,255,.92);transition:background .2s,transform .2s}
@@ -47,7 +47,7 @@ const garrotSeasonalStyles = `.garrot-seasonal-overlay{position:fixed;inset:0;z-
 @keyframes seasonalRise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes seasonalFloat{0%{transform:translate3d(0,-8px,0) rotate(0);opacity:0}20%,75%{opacity:.55}100%{transform:translate3d(16px,430px,0) rotate(180deg);opacity:0}}
 @keyframes seasonalLauncherIn{from{opacity:0}to{opacity:1}}
-@media(max-width:560px){.garrot-seasonal-overlay{padding:12px}.garrot-seasonal-card{width:100%;max-height:calc(100dvh - 24px);padding:26px 19px 22px;border-radius:20px}.garrot-seasonal-close{top:9px;right:9px;width:34px;height:34px}.garrot-seasonal-brand{margin-bottom:12px}.garrot-seasonal-message{line-height:1.58}.garrot-seasonal-signature{margin:14px 0 18px}.garrot-seasonal-launcher{right:0;top:50%;bottom:auto;min-height:60px;width:46px;padding:.5rem .3rem;font-size:.7rem;transform:translateY(-50%)}}
+@media(max-width:560px){.garrot-seasonal-overlay{right:10px;bottom:10px;width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}.garrot-seasonal-card{width:100%;max-height:calc(100dvh - 20px);padding:23px 17px 19px;border-radius:18px}.garrot-seasonal-close{top:9px;right:9px;width:34px;height:34px}.garrot-seasonal-brand{margin-bottom:12px}.garrot-seasonal-message{line-height:1.58}.garrot-seasonal-signature{margin:14px 0 18px}.garrot-seasonal-launcher{right:0;top:50%;bottom:auto;min-height:60px;width:46px;padding:.5rem .3rem;font-size:.7rem;transform:translateY(-50%)}}
 @media(prefers-reduced-motion:reduce){.garrot-seasonal-overlay,.garrot-seasonal-card,.garrot-seasonal-decoration span,.garrot-seasonal-launcher{animation:none!important;transition:none!important}.garrot-seasonal-decoration{display:none}}`;
 
 type Celebration = {
@@ -194,56 +194,152 @@ function getCurrentAbidjanDate() {
   return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
 }
 
-function getCelebrationForToday(): ActiveCelebration | null {
-  const { year, month, day } = getCurrentAbidjanDate();
-  const today = dateKey(utcDate(year, month, day));
-  const celebrations: ActiveCelebration[] = fixedCelebrations.map((item) => ({
-    ...item,
-    year,
-    dateKey: dateKey(utcDate(year, item.month, item.day)),
-  }));
+type ScheduledCampaign = {
+  campaign: ActiveCelebration;
+  startsAt: number;
+  endsAt: number;
+};
 
-  const easter = easterSunday(year);
-  const easterEvents = [
-    { id: "good-friday", title: "Vendredi saint", message: "En cette journée de recueillement, LE GARROT adresse ses pensées respectueuses à toutes les personnes qui observent cette célébration.", offset: -2 },
-    { id: "easter", title: "Joyeuses fêtes de Pâques", message: "Que Pâques soit pour chacun un temps d’espérance, de paix et de renouveau. Toute l’équipe LE GARROT vous souhaite de belles fêtes.", offset: 0 },
-    { id: "easter-monday", title: "Bon lundi de Pâques", message: "Toute l’équipe LE GARROT vous souhaite un agréable lundi de Pâques, placé sous le signe de la paix, du partage et de l’espérance.", offset: 1 },
-    { id: "ascension", title: "Bonne fête de l’Ascension", message: "LE GARROT souhaite une belle fête de l’Ascension à toutes celles et ceux qui la célèbrent.", offset: 39 },
-    { id: "pentecost", title: "Bonne fête de Pentecôte", message: "Que cette fête soit un moment de paix, de fraternité et de renouveau. Bonne Pentecôte à toutes et à tous.", offset: 49 },
-    { id: "whit-monday", title: "Bon lundi de Pentecôte", message: "LE GARROT vous souhaite un agréable lundi de Pentecôte, dans la paix et le partage.", offset: 50 },
-  ];
-  for (const event of easterEvents) {
-    const date = addDays(easter, event.offset);
-    celebrations.push({
-      id: event.id, title: event.title, message: event.message, category: "religious",
-      month: date.getUTCMonth() + 1, day: date.getUTCDate(), year, dateKey: dateKey(date),
-    });
+function abidjanDateTime(year: number, month: number, day: number, hour: number, minute = 0) {
+  return Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+}
+
+function scheduleCampaign(
+  year: number,
+  id: string,
+  title: string,
+  message: string,
+  category: Celebration["category"],
+  startDate: Date,
+  endDate: Date,
+  startHour = 1,
+  endHour = 23,
+  endMinute = 59,
+): ScheduledCampaign {
+  const startsAt = abidjanDateTime(startDate.getUTCFullYear(), startDate.getUTCMonth() + 1, startDate.getUTCDate(), startHour);
+  const endsAt = abidjanDateTime(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, endDate.getUTCDate(), endHour, endMinute);
+  return {
+    campaign: {
+      id, title, message, category,
+      month: startDate.getUTCMonth() + 1,
+      day: startDate.getUTCDate(),
+      year,
+      dateKey: dateKey(startDate),
+    },
+    startsAt,
+    endsAt,
+  };
+}
+
+function getCelebrationForToday(): ActiveCelebration | null {
+  const now = Date.now();
+  const { year } = getCurrentAbidjanDate();
+  const schedules: ScheduledCampaign[] = [];
+
+  for (const targetYear of [year - 1, year, year + 1]) {
+    const fixed = fixedCelebrations.filter((item) => item.id !== "new-year" && item.id !== "new-years-eve" && item.id !== "christmas");
+    for (const item of fixed) {
+      const day = utcDate(targetYear, item.month, item.day);
+      schedules.push(scheduleCampaign(targetYear, item.id, item.title, item.message, item.category, day, day));
+    }
+
+    const christmas = utcDate(targetYear, 12, 25);
+    schedules.push(scheduleCampaign(
+      targetYear, "christmas", "Joyeux Noël",
+      "Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe LE GARROT vous souhaite un merveilleux Noël.",
+      "religious", utcDate(targetYear, 12, 21), christmas, 1, 1, 0,
+    ));
+
+    // Nouvel An : message d'annonce, puis vœux distincts le 1er janvier.
+    schedules.push(scheduleCampaign(
+      targetYear, "new-year-announcement", "Le Nouvel An approche !",
+      "Une nouvelle année se prépare. LE GARROT vous remercie pour votre confiance et vous souhaite de terminer l’année dans la paix, la joie et la solidarité. Rendez-vous le 1er janvier pour nos vœux.",
+      "civil", utcDate(targetYear - 1, 12, 26), utcDate(targetYear - 1, 12, 31), 1, 23, 59,
+    ));
+    schedules.push(scheduleCampaign(
+      targetYear, "new-year-wishes", "Bonne et heureuse année !",
+      "Toute l’équipe de la Mutuelle d’Assistance LE GARROT vous présente ses meilleurs vœux. Que cette nouvelle année vous apporte santé, paix, réussite et prospérité. Merci de faire partie de notre communauté solidaire.",
+      "civil", utcDate(targetYear, 1, 1), utcDate(targetYear, 1, 1), 1, 23, 59,
+    ));
+
+    const easter = easterSunday(targetYear);
+    const easterStart = addDays(easter, -1);
+    const easterEnd = addDays(easter, 1);
+    schedules.push(scheduleCampaign(
+      targetYear, "easter", "Joyeuses fêtes de Pâques",
+      "Que Pâques soit pour chacun un temps d’espérance, de paix et de renouveau. Toute l’équipe LE GARROT vous souhaite de belles fêtes.",
+      "religious", easterStart, easterEnd,
+    ));
+
+    // Carême chrétien : de mercredi des Cendres jusqu'au samedi précédant Pâques.
+    const lentStart = addDays(easter, -46);
+    const lentEnd = addDays(easter, -2);
+    schedules.push(scheduleCampaign(
+      targetYear, "christian-lent", "Bon temps de Carême",
+      "Le temps du Carême est une invitation au recueillement, au partage, au pardon et à la solidarité. La Mutuelle LE GARROT souhaite un cheminement spirituel paisible à toutes celles et ceux qui l’observent.",
+      "religious", lentStart, lentEnd,
+    ));
+
+    const ascension = addDays(easter, 39);
+    const pentecost = addDays(easter, 49);
+    for (const [id, title, message, date] of [
+      ["ascension", "Bonne fête de l’Ascension", "LE GARROT souhaite une belle fête de l’Ascension à toutes celles et ceux qui la célèbrent.", ascension],
+      ["pentecost", "Bonne fête de Pentecôte", "Que cette fête soit un moment de paix, de fraternité et de renouveau. Bonne Pentecôte à toutes et à tous.", pentecost],
+      ["whit-monday", "Bon lundi de Pentecôte", "LE GARROT vous souhaite un agréable lundi de Pentecôte, dans la paix et le partage.", addDays(pentecost, 1)],
+    ] as const) {
+      schedules.push(scheduleCampaign(targetYear, id, title, message, "religious", date, date));
+    }
+
+    const mothersDay = lastSundayOfMay(targetYear);
+    schedules.push(scheduleCampaign(targetYear, "mothers-day", "Bonne fête des Mères",
+      "À toutes les mamans, celles qui donnent la vie, accompagnent, éduquent et transmettent : LE GARROT vous célèbre et vous souhaite une merveilleuse fête des Mères.",
+      "family", mothersDay, mothersDay));
+    const fathersDay = nthWeekdayOfMonth(targetYear, 6, 0, 3);
+    schedules.push(scheduleCampaign(targetYear, "fathers-day", "Bonne fête des Pères",
+      "À tous les papas, pour leur présence, leurs efforts et les valeurs qu’ils transmettent : LE GARROT vous souhaite une très belle fête des Pères.",
+      "family", fathersDay, fathersDay));
+
+    // Dates du calendrier hégirien : calculées pour chaque année, sans figer les dates grégoriennes.
+    let ramadanStart: Date | null = null;
+    let ramadanEnd: Date | null = null;
+    let eidFitr: Date | null = null;
+    let eidAdha: Date | null = null;
+    for (let cursor = utcDate(targetYear, 1, 1); cursor <= utcDate(targetYear, 12, 31); cursor = addDays(cursor, 1)) {
+      const islamic = islamicDateForGregorian(cursor);
+      if (!islamic) continue;
+      if (islamic.month === 9 && islamic.day === 1) ramadanStart = new Date(cursor);
+      if (islamic.month === 10 && islamic.day === 1) {
+        ramadanEnd = addDays(cursor, -1);
+        eidFitr = new Date(cursor);
+      }
+      if (islamic.month === 12 && islamic.day === 10) eidAdha = new Date(cursor);
+    }
+    if (ramadanStart && ramadanEnd) {
+      schedules.push(scheduleCampaign(
+        targetYear, "ramadan", "Bon mois de Ramadan",
+        "À l’occasion du mois béni de Ramadan, LE GARROT souhaite à toute la communauté musulmane un temps de foi, de patience, de partage et de solidarité. Que ce mois apporte paix et bénédictions à chaque famille.",
+        "religious", ramadanStart, ramadanEnd,
+      ));
+    }
+    if (eidFitr) {
+      schedules.push(scheduleCampaign(
+        targetYear, "eid-al-fitr", "Bonne fête de l’Aïd el-Fitr",
+        "À l’occasion de l’Aïd el-Fitr, LE GARROT souhaite une excellente fête à toute la communauté musulmane. Paix, partage et fraternité à toutes les familles.",
+        "religious", addDays(eidFitr, -1), addDays(eidFitr, 1),
+      ));
+    }
+    if (eidAdha) {
+      schedules.push(scheduleCampaign(
+        targetYear, "eid-al-adha", "Bonne fête de la Tabaski",
+        "À l’occasion de la Tabaski, LE GARROT adresse ses meilleurs vœux de paix, de partage et de solidarité à toute la communauté musulmane.",
+        "religious", addDays(eidAdha, -1), addDays(eidAdha, 1),
+      ));
+    }
   }
 
-  const mothersDay = lastSundayOfMay(year);
-  celebrations.push({
-    id: "mothers-day", title: "Bonne fête des Mères",
-    message: "À toutes les mamans, celles qui donnent la vie, accompagnent, éduquent et transmettent : LE GARROT vous célèbre et vous souhaite une merveilleuse fête des Mères.",
-    category: "family", month: 5, day: mothersDay.getUTCDate(), year, dateKey: dateKey(mothersDay),
-  });
-  const fathersDay = nthWeekdayOfMonth(year, 6, 0, 3);
-  celebrations.push({
-    id: "fathers-day", title: "Bonne fête des Pères",
-    message: "À tous les papas, pour leur présence, leurs efforts et les valeurs qu’ils transmettent : LE GARROT vous souhaite une très belle fête des Pères.",
-    category: "family", month: 6, day: fathersDay.getUTCDate(), year, dateKey: dateKey(fathersDay),
-  });
-
-  celebrations.push(...islamicCelebrations(year));
-  const exact = celebrations.find((item) => item.dateKey === today);
-  if (exact) return exact;
-  const todayDate = utcDate(year, month, day);
-  return celebrations
-    .filter((item) => {
-      if (item.dateKey <= today) return false;
-      const leadDays = item.startOffsetDays ?? 2;
-      return item.dateKey <= dateKey(addDays(todayDate, leadDays));
-    })
-    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))[0] ?? null;
+  return schedules
+    .filter((item) => now >= item.startsAt && now <= item.endsAt)
+    .sort((a, b) => b.startsAt - a.startsAt)[0]?.campaign ?? null;
 }
 
 function wasShown(key: string) {
@@ -266,17 +362,17 @@ export const SeasonalCelebration = () => {
         return;
       }
       setCampaign(active);
-      const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v7";
+      const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v8";
       if (wasShown(key)) return;
       setOpen(true);
       if (dismissalTimer) window.clearTimeout(dismissalTimer);
       dismissalTimer = window.setTimeout(() => {
         markShown(key);
         setOpen(false);
-      }, 8000);
+      }, 15000);
     };
     syncCelebration();
-    const refresh = window.setInterval(syncCelebration, 60_000);
+    const refresh = window.setInterval(syncCelebration, 15_000);
     return () => {
       window.clearInterval(refresh);
       if (dismissalTimer) window.clearTimeout(dismissalTimer);
@@ -293,7 +389,7 @@ export const SeasonalCelebration = () => {
   }, [open]);
 
   if (!campaign) return <style>{garrotSeasonalStyles}</style>;
-  const key = "legarrot-seasonal-" + campaign.year + "-" + campaign.id + "-v7";
+  const key = "legarrot-seasonal-" + campaign.year + "-" + campaign.id + "-v8";
   const theme = campaign.month % 4;
   const collapse = () => {
     markShown(key);
