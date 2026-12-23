@@ -354,7 +354,9 @@ export const SeasonalCelebration = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    let openingTimer: number | undefined;
     let dismissalTimer: number | undefined;
+    let pendingKey: string | undefined;
     const syncCelebration = () => {
       const active = getCelebrationForToday();
       if (!active) {
@@ -363,18 +365,26 @@ export const SeasonalCelebration = () => {
       }
       setCampaign(active);
       const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v8";
-      if (wasShown(key)) return;
-      setOpen(true);
+      if (wasShown(key) || pendingKey === key) return;
+      if (openingTimer) window.clearTimeout(openingTimer);
       if (dismissalTimer) window.clearTimeout(dismissalTimer);
-      dismissalTimer = window.setTimeout(() => {
-        markShown(key);
-        setOpen(false);
-      }, 15000);
+      pendingKey = key;
+      openingTimer = window.setTimeout(() => {
+        setOpen(true);
+        openingTimer = undefined;
+        dismissalTimer = window.setTimeout(() => {
+          markShown(key);
+          setOpen(false);
+          dismissalTimer = undefined;
+          pendingKey = undefined;
+        }, 15000);
+      }, 10000);
     };
     syncCelebration();
     const refresh = window.setInterval(syncCelebration, 15_000);
     return () => {
       window.clearInterval(refresh);
+      if (openingTimer) window.clearTimeout(openingTimer);
       if (dismissalTimer) window.clearTimeout(dismissalTimer);
     };
   }, []);
