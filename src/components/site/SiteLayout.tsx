@@ -240,7 +240,7 @@ export const SeasonalCelebration = () => {
     const active = getCelebrationForToday();
     if (!active) return;
     setCampaign(active);
-    const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v5";
+    const key = "legarrot-seasonal-" + active.year + "-" + active.id + "-v6";
     if (wasShown(key)) return;
     setOpen(true);
     const timer = window.setTimeout(() => {
