@@ -8,7 +8,6 @@ import { AuthProvider, Protege } from "@/lib/auth";
 import NotFound from "./pages/NotFound";
 import ScrollToTop from "./components/ScrollToTop";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
-import { SeasonalCelebration } from "@/components/site/SiteLayout";
 
 const Index = lazy(() => import("./pages/Index"));
 const Actualites = lazy(() => import("./pages/Actualites"));
@@ -58,7 +57,6 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
-        <SeasonalCelebration />
         <AuthProvider>
           <PWAInstallPrompt />
           <Suspense fallback={<PageLoading />}>
