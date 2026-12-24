@@ -18,10 +18,24 @@ export const Logo = ({ className = "h-12", animate = false }: { className?: stri
     <span className={animate ? "garrot-logo-motion" : "inline-flex max-w-full items-center justify-center"}>
       {animate && (
         <span className="garrot-logo-motion__decor" aria-hidden="true">
-          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--one">✿</span>
-          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--two">✦</span>
-          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--three">❀</span>
-          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--four">✧</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--1">✿</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--2">✦</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--3">❀</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--4">✧</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--5">✽</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--6">✺</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--7">❋</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--8">✼</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--9">✧</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--10">✿</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--11">✦</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--12">❀</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--13">✽</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--14">✺</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--15">❋</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--16">✧</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--17">·</span>
+          <span className="garrot-logo-motion__particle garrot-logo-motion__particle--18">•</span>
         </span>
       )}
       <img
