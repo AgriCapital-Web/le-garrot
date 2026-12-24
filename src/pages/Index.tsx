@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActualitesTeaser } from "@/components/site/ActualitesTeaser";
 import { QuestionnaireAvis } from "@/components/site/QuestionnaireAvis";
 import { ArrowRight, ArrowUpRight, HeartHandshake, ShieldCheck, Users, GraduationCap, Gift, PartyPopper, Sun, Clock3, FileCheck2, HandHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteLayout } from "@/components/site/SiteLayout";
+import { Logo } from "@/components/site/Logo";
 import { FORMULES, formatFCFA } from "@/lib/mutuelle";
 
 const heroSlides = [
@@ -44,82 +45,11 @@ const tempsForts = [
 
 export default function Index() {
   const [heroIndex, setHeroIndex] = useState(0);
-  const heroVideoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setHeroIndex((v) => (v + 1) % heroSlides.length), 3800);
     return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const video = heroVideoRef.current;
-    if (!video) return;
-
-    // Les navigateurs mobiles exigent un média explicitement muet pour l’autoplay.
-    // Forcer les propriétés au niveau DOM : certains navigateurs ignorent
-    // l'autoplay React tant que muted/defaultMuted ne sont pas définis avant play().
-    video.muted = true;
-    video.defaultMuted = true;
-    video.autoplay = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.setAttribute("muted", "");
-    video.setAttribute("playsinline", "");
-    video.setAttribute("webkit-playsinline", "");
-
-    let retryFrame = 0;
-    const startPlayback = () => {
-      if (document.visibilityState !== "visible" || !video.isConnected) return;
-      video.muted = true;
-      video.defaultMuted = true;
-      const attempt = video.play();
-      if (attempt && typeof attempt.catch === "function") {
-        void attempt.catch(() => {
-          // Réessayer à la prochaine disponibilité réelle du média.
-        });
-      }
-    };
-    const resumeWhenVisible = () => {
-      if (document.visibilityState === "visible") startPlayback();
-    };
-    const restartAtEnd = () => {
-      if (document.visibilityState !== "visible") return;
-      try { video.currentTime = 0; } catch { /* attendre les métadonnées */ }
-      startPlayback();
-    };
-    const recoverPausedPlayback = () => {
-      if (document.visibilityState !== "visible" || video.ended) return;
-      if (video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-        window.cancelAnimationFrame(retryFrame);
-        retryFrame = window.requestAnimationFrame(startPlayback);
-      }
-    };
-
-    video.addEventListener("loadedmetadata", startPlayback);
-    video.addEventListener("loadeddata", startPlayback);
-    video.addEventListener("canplay", startPlayback);
-    video.addEventListener("canplaythrough", startPlayback);
-    video.addEventListener("ended", restartAtEnd);
-    video.addEventListener("pause", recoverPausedPlayback);
-    document.addEventListener("visibilitychange", resumeWhenVisible);
-    window.addEventListener("pageshow", startPlayback);
-    // Recharger explicitement l'URL directe si le navigateur n'a pas encore
-    // initialisé le média après l'hydratation.
-    if (video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
-    startPlayback();
-
-    return () => {
-      window.cancelAnimationFrame(retryFrame);
-      video.removeEventListener("loadedmetadata", startPlayback);
-      video.removeEventListener("loadeddata", startPlayback);
-      video.removeEventListener("canplay", startPlayback);
-      video.removeEventListener("canplaythrough", startPlayback);
-      video.removeEventListener("ended", restartAtEnd);
-      video.removeEventListener("pause", recoverPausedPlayback);
-      document.removeEventListener("visibilitychange", resumeWhenVisible);
-      window.removeEventListener("pageshow", startPlayback);
-    };
   }, []);
 
   return (
@@ -155,26 +85,9 @@ export default function Index() {
           </div>
           <div className="block w-full min-w-0">
             <div className="ml-auto w-full min-w-0 max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
-              <video
-                ref={heroVideoRef}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
-                poster="/logo-le-garrot.png"
-                aria-label="Animation du logo de la Mutuelle d’Assistance LE GARROT"
-                onClick={() => {
-                  const video = heroVideoRef.current;
-                  if (video) {
-                    video.muted = true;
-                    void video.play().catch(() => undefined);
-                  }
-                }}
-                className="block h-[220px] w-full max-w-full rounded-[1.4rem] bg-[#071735] object-contain sm:h-[260px] lg:h-[330px]"
-              >
-                <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
-              </video>
+              <div className="flex h-[220px] w-full max-w-full items-center justify-center rounded-[1.4rem] bg-white px-5 sm:h-[260px] lg:h-[330px]">
+                <Logo className="h-auto max-h-[190px] w-auto max-w-full object-contain sm:max-h-[225px] lg:max-h-[285px]" />
+              </div>      </video>
               <div className="flex min-w-0 items-center gap-3 px-2 py-4 sm:gap-4 sm:px-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
                 <div className="min-w-0"><p className="break-words font-bold">Une présence à vos côtés</p><p className="mt-1 text-sm text-white/75">Une mutuelle à l’écoute de ses membres et de leurs familles.</p></div>
