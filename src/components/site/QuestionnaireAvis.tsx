@@ -166,7 +166,7 @@ export function QuestionnaireAvis() {
         {termine ? <div className="py-8 text-center animate-[garrot-question-in_750ms_cubic-bezier(.16,1,.3,1)_both]">
           <div className="mx-auto mb-7 flex min-h-36 items-center justify-center rounded-2xl bg-white px-6 py-3">
             <Logo className="h-auto max-h-32 w-auto max-w-full object-contain" />
-          </div>    </div>
+          </div>
           <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-6 w-6" /></span>
           <h2 id="garrot-avis-title" className="mt-5 text-3xl font-black text-[#10275a]">Merci pour le temps que vous avez accordé à LE GARROT.</h2>
           <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">Votre avis compte. Il aidera le Bureau Exécutif à mieux comprendre les attentes et à faire évoluer les services de la mutuelle.</p>
