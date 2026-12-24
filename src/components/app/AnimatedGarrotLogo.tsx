@@ -9,5 +9,5 @@ type AnimatedGarrotLogoProps = {
  * partagé avec le menu du site, sans média animé distinct.
  */
 export function AnimatedGarrotLogo({ className = "" }: AnimatedGarrotLogoProps) {
-  return <Logo className={className} />;
+  return <Logo animate className={className} />;
 }
