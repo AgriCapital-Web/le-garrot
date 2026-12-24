@@ -18,7 +18,14 @@ export function creerCompteBureau(username: string, email: string, roleId: strin
 }
 export async function reactiverMotDePasseBureau(userId: string): Promise<AccessResult> {
   const { data, error } = await supabase.functions.invoke("bureau-password-reset", { body: { user_id: userId } });
-  if (error) throw new Error(error.message || "Réinitialisation impossible.");
+  if (error) {
+    const context = (error as unknown as { context?: Response }).context;
+    if (context && typeof context.json === "function") {
+      const payload = await context.json().catch(() => null) as { error?: string } | null;
+      if (payload?.error) throw new Error(payload.error);
+    }
+    throw new Error(error.message || "Réinitialisation impossible.");
+  }
   const result = data as AccessResult & { error?: string };
   if (result?.error) throw new Error(result.error);
   return result;

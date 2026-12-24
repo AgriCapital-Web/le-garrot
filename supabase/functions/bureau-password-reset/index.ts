@@ -45,8 +45,8 @@ Deno.serve(async (req: Request) => {
     const userId = String(body?.user_id || "");
     if (!/^[0-9a-f-]{36}$/i.test(userId) || userId === actor.id) return json({ error: "Compte cible invalide." }, 400, origin);
     const [{ data: profile, error: profileError }, { data: systemRoles, error: systemRoleError }, { data: targetAuth, error: targetAuthError }] = await Promise.all([
-      service.from("user_profiles").select("username,first_name,last_name,is_active").eq("user_id", userId).maybeSingle(),
-      service.from("user_roles").select("role").eq("user_id", userId),
+      service.from("user_profiles").select("username,first_name,last_name,is_active,temporary_password_expires_at,temporary_password_used_at").eq("user_id", userId).maybeSingle(),
+      service.from("user_roles").select("role,force_password_change").eq("user_id", userId),
       service.auth.admin.getUserById(userId),
     ]);
     if (profileError || systemRoleError || targetAuthError || !profile || !targetAuth.user?.email) return json({ error: "Compte Bureau introuvable." }, 404, origin);
@@ -54,14 +54,20 @@ Deno.serve(async (req: Request) => {
     const isBureau = roles.some((role: string) => role === "bureau" || role === "admin");
     if (!isBureau || roles.includes("super_admin") || roles.includes("adherent")) return json({ error: "La réinitialisation est réservée aux comptes membres du Bureau Exécutif." }, 403, origin);
     const password = temporaryPassword();
-    const { error: passwordError } = await service.auth.admin.updateUserById(userId, { password });
-    if (passwordError) return json({ error: "Supabase Auth n’a pas pu remplacer le mot de passe. Aucun changement n’a été appliqué." }, 400, origin);
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const previousRoleFlags = (systemRoles || []).filter((row: { role: string }) => row.role === "bureau" || row.role === "admin");
     const { error: roleUpdateError } = await service.from("user_roles").update({ force_password_change: true }).eq("user_id", userId).in("role", ["bureau", "admin"]);
+    if (roleUpdateError) return json({ error: "Impossible de préparer le changement obligatoire du mot de passe." }, 500, origin);
     const { error: profileUpdateError } = await service.from("user_profiles").update({ temporary_password_expires_at: expiresAt, temporary_password_used_at: null, updated_at: new Date().toISOString() }).eq("user_id", userId);
-    if (roleUpdateError || profileUpdateError) {
-      console.error("Bureau password reset state update failed", roleUpdateError?.message || profileUpdateError?.message || "unknown");
-      return json({ error: "Le mot de passe a été remplacé, mais le statut de changement obligatoire n’a pas pu être enregistré. Contactez l’administrateur technique." }, 500, origin);
+    if (profileUpdateError) {
+      for (const previous of previousRoleFlags) await service.from("user_roles").update({ force_password_change: previous.force_password_change }).eq("user_id", userId).eq("role", previous.role);
+      return json({ error: "Impossible d’enregistrer l’état temporaire du compte. Aucun mot de passe n’a été remplacé." }, 500, origin);
+    }
+    const { error: passwordError } = await service.auth.admin.updateUserById(userId, { password });
+    if (passwordError) {
+      await service.from("user_profiles").update({ temporary_password_expires_at: profile.temporary_password_expires_at, temporary_password_used_at: profile.temporary_password_used_at, updated_at: new Date().toISOString() }).eq("user_id", userId);
+      for (const previous of previousRoleFlags) await service.from("user_roles").update({ force_password_change: previous.force_password_change }).eq("user_id", userId).eq("role", previous.role);
+      return json({ error: "Supabase Auth n’a pas pu remplacer le mot de passe. L’état précédent du compte a été restauré." }, 400, origin);
     }
     await service.from("journal_operations").insert({ acteur_id: actor.id, entite: "compte_bureau", entite_id: userId, action: "reinitialisation_mot_de_passe", motif: "Réinitialisation par le super administrateur", details: { username: profile.username, email: targetAuth.user.email, temporary_password_length: 8 } });
     const firstName = String(profile.first_name || ""), lastName = String(profile.last_name || "");
