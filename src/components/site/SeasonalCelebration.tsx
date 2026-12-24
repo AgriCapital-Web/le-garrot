@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, X } from "lucide-react";
+import { Logo } from "@/components/site/Logo";
 
 type Campaign = {
   id: "noel" | "nouvel-an";
@@ -104,7 +105,7 @@ export function SeasonalCelebration() {
         </button>
         <div className="p-5 pt-9 sm:p-9 sm:pt-11">
           <div className="flex items-center gap-3">
-            <img src="/logo-le-garrot.png" alt="Logo LE GARROT" className="h-12 w-12 rounded-xl object-contain" />
+            <Logo className="h-12 w-auto max-w-[5rem] object-contain" />
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">{campaign.eyebrow}</p>
               <p className="text-2xl font-black tracking-tight text-[#10275a]">LE GARROT <span className="text-orange-500">2.0</span></p>
@@ -114,20 +115,9 @@ export function SeasonalCelebration() {
           <div className="relative mt-7 overflow-hidden rounded-[1.6rem] bg-[#10275a] px-5 py-7 text-center text-white sm:px-8 sm:py-9">
             <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-orange-400/25 blur-3xl animate-pulse" />
             <div className="pointer-events-none absolute -bottom-16 -left-8 h-40 w-40 rounded-full bg-sky-300/15 blur-3xl animate-pulse" />
-            <div className="relative mx-auto mb-5 flex min-h-36 items-center justify-center">
-              <video
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
-                poster="/logo-le-garrot.png"
-                aria-label="Logo animé de la Mutuelle d’Assistance LE GARROT"
-                className="h-36 w-56 rounded-2xl object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.28)] sm:h-40 sm:w-64"
-              >
-                <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
-              </video>
-            </div>
+            <div className="relative mx-auto mb-5 flex min-h-36 items-center justify-center rounded-2xl bg-white px-6 py-3">
+              <Logo className="h-auto max-h-36 w-auto max-w-full object-contain sm:max-h-40" />
+            </div>      </div>
             <p className="relative text-[10px] font-extrabold uppercase tracking-[.24em] text-orange-200">{campaign.eyebrow}</p>
             <h2 id="garrot-seasonal-title" className="relative mt-2 text-3xl font-black tracking-tight sm:text-4xl">{campaign.title}</h2>
             <p className="relative mx-auto mt-3 max-w-md text-sm leading-6 text-white/80">Mutuelle d’Assistance LE GARROT</p>
