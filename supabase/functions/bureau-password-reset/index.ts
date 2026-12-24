@@ -58,14 +58,14 @@ Deno.serve(async (req: Request) => {
     const previousRoleFlags = (systemRoles || []).filter((row: { role: string }) => row.role === "bureau" || row.role === "admin");
     const { error: roleUpdateError } = await service.from("user_roles").update({ force_password_change: true }).eq("user_id", userId).in("role", ["bureau", "admin"]);
     if (roleUpdateError) return json({ error: "Impossible de préparer le changement obligatoire du mot de passe." }, 500, origin);
-    const { error: profileUpdateError } = await service.from("user_profiles").update({ temporary_password_expires_at: expiresAt, temporary_password_used_at: null, updated_at: new Date().toISOString() }).eq("user_id", userId);
+    const { error: profileUpdateError } = await service.from("user_profiles").update({ is_active: false, temporary_password_expires_at: expiresAt, temporary_password_used_at: null, updated_at: new Date().toISOString() }).eq("user_id", userId);
     if (profileUpdateError) {
       for (const previous of previousRoleFlags) await service.from("user_roles").update({ force_password_change: previous.force_password_change }).eq("user_id", userId).eq("role", previous.role);
       return json({ error: "Impossible d’enregistrer l’état temporaire du compte. Aucun mot de passe n’a été remplacé." }, 500, origin);
     }
     const { error: passwordError } = await service.auth.admin.updateUserById(userId, { password });
     if (passwordError) {
-      await service.from("user_profiles").update({ temporary_password_expires_at: profile.temporary_password_expires_at, temporary_password_used_at: profile.temporary_password_used_at, updated_at: new Date().toISOString() }).eq("user_id", userId);
+      await service.from("user_profiles").update({ is_active: profile.is_active, temporary_password_expires_at: profile.temporary_password_expires_at, temporary_password_used_at: profile.temporary_password_used_at, updated_at: new Date().toISOString() }).eq("user_id", userId);
       for (const previous of previousRoleFlags) await service.from("user_roles").update({ force_password_change: previous.force_password_change }).eq("user_id", userId).eq("role", previous.role);
       return json({ error: "Supabase Auth n’a pas pu remplacer le mot de passe. L’état précédent du compte a été restauré." }, 400, origin);
     }
