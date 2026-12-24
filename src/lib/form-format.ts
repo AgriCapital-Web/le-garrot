@@ -11,7 +11,7 @@ export function majuscules(value: string): string {
 /** Détermine si un champ est destiné à un nom ou un prénom humain. */
 export function estChampNomPrenom(descripteurs: string[]): boolean {
   const valeurs = descripteurs.map((v) =>
-    String(v ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR").replace(/[_-]+/g, " ").trim()
+    String(v ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR").replace(/[_-]+/g, " ").replace(/[’\x27]/g, " ").replace(/\s+/g, " ").trim()
   ).filter(Boolean);
   if (!valeurs.length) return false;
   const texte = valeurs.join(" ");
@@ -19,7 +19,7 @@ export function estChampNomPrenom(descripteurs: string[]): boolean {
     // Un libellé générique « Nom » ne doit jamais transformer un identifiant ou un nom d’organisation.
     if (!/\b(first name|given name|last name|family name|prenom|nom de famille|nom complet|nom du membre|nom de l adherent|nom de l adherente|nom du demandeur|nom du tuteur|nom du beneficiaire)\b/.test(texte)) return false;
   }
-  if (/\b(first name|given name|last name|family name|prenom|prenoms)\b/.test(texte)) return true;
+  if (/\b(first name|given name|last name|family name|full name|name|prenom|prenoms)\b/.test(texte)) return true;
   return valeurs.some((v) =>
     /^(nom|noms|nom complet|nom de famille)$/.test(v) ||
     /^nom (du|de la|de l) (membre|adherent|adherente|demandeur|demandeuse|tuteur|tutrice|beneficiaire|assure|assuree|responsable|parent|enfant|contact)$/.test(v)

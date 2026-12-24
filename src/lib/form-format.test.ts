@@ -13,6 +13,8 @@ describe("normalisation globale des noms et prénoms", () => {
     expect(estChampNomPrenom(["first_name"])).toBe(true);
     expect(estChampNomPrenom(["Prénom(s) *"])).toBe(true);
     expect(estChampNomPrenom(["Nom du membre"])).toBe(true);
+    expect(estChampNomPrenom(["Nom de l’adhérent"])).toBe(true);
+    expect(estChampNomPrenom(["full_name"])).toBe(true);
     expect(estChampNomPrenom(["Nom"])).toBe(true);
   });
   it("ne touche pas aux identifiants, e-mails et noms d’organisations", () => {
