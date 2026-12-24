@@ -1,5 +1,5 @@
 import { AnimatedGarrotLogo } from "@/components/app/AnimatedGarrotLogo";
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, ChevronUp, ClipboardList, CreditCard, FileText, Home, LogOut, MoreHorizontal, Newspaper, MessageSquareText, MessageCircle, Settings, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,10 +17,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
   const [moreOpen, setMoreOpen] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [profilMembre, setProfilMembre] = useState<{ nom: string; telephone: string; effectif: number; photo: string } | null>(null);
-  const [profilBureau, setProfilBureau] = useState<{ nom: string; photo: string } | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoError, setPhotoError] = useState("");
+  const [profilBureau, setProfilBureau] = useState<{ first_name: string; last_name: string; phone: string; photo: string } | null>(null);
   const base = area === "bureau" ? "/be" : "/me";
   const items: Item[] = area === "bureau" ? [
     { label: "Vue d’ensemble", href: base, icon: Home, permission: "dashboard.view" },
@@ -70,23 +67,26 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
     let objectUrl = "";
     const chargerProfilBureau = async () => {
       const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
-      let nomComplet = String(metadata.full_name ?? metadata.name ?? user.name ?? "").trim();
+      let firstName = String(metadata.first_name ?? "").trim();
+      let lastName = String(metadata.last_name ?? "").trim();
+      let phone = String(metadata.phone ?? "").trim();
       let photo = String(metadata.avatar_url ?? metadata.picture ?? metadata.image ?? "").trim();
       try {
         const profileClient = supabase as unknown as {
           from: (table: "user_profiles") => {
             select: (columns: string) => {
               eq: (column: string, value: string) => {
-                maybeSingle: () => Promise<{ data: { first_name?: string | null; last_name?: string | null; avatar_url?: string | null } | null; error: { message: string } | null }>;
+                maybeSingle: () => Promise<{ data: { first_name?: string | null; last_name?: string | null; phone?: string | null; avatar_url?: string | null } | null; error: { message: string } | null }>;
               };
             };
           };
         };
-        const { data: profil, error } = await profileClient.from("user_profiles")
-          .select("first_name,last_name,avatar_url").eq("user_id", user.id).maybeSingle();
+        const { data: profil, error } = await profileClient.from("user_profiles").select("first_name,last_name,phone,avatar_url").eq("user_id", user.id).maybeSingle();
         if (error) throw error;
         if (profil) {
-          nomComplet = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim() || nomComplet;
+          firstName = String(profil.first_name || firstName).trim();
+          lastName = String(profil.last_name || lastName).trim();
+          phone = String(profil.phone || phone).trim();
           const avatar = String(profil.avatar_url || "").trim();
           if (avatar) {
             if (/^https?:\/\//i.test(avatar)) photo = avatar;
@@ -97,62 +97,15 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
             }
           }
         }
-      } catch (error) {
-        console.error("Chargement du profil Bureau impossible", error);
-      }
-      if (actif) setProfilBureau({ nom: nomComplet || user.name || "Bureau Exécutif", photo });
+      } catch (error) { console.error("Chargement du profil Bureau impossible", error); }
+      if (actif) setProfilBureau({ first_name: firstName, last_name: lastName, phone, photo });
       else if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
     void chargerProfilBureau();
-    return () => { actif = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [area, user?.id, user?.name, user?.user_metadata]);
-
-  const changerPhotoBureau = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file || area !== "bureau" || !user?.id) return;
-    setPhotoError("");
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setPhotoError("Choisissez une image JPG, PNG ou WEBP.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setPhotoError("La photo ne doit pas dépasser 5 Mo.");
-      return;
-    }
-    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
-    const key = `profils-bureau/${user.id}/${crypto.randomUUID()}.${extension}`;
-    setPhotoBusy(true);
-    try {
-      const { error: uploadError } = await supabase.storage.from("documents-prives").upload(key, file, {
-        contentType: file.type, cacheControl: "3600", upsert: false,
-      });
-      if (uploadError) throw uploadError;
-      const profileClient = supabase as unknown as {
-        from: (table: "user_profiles") => {
-          update: (values: { avatar_url: string }) => {
-            eq: (column: string, value: string) => Promise<{ error: { message: string } | null }>;
-          };
-        };
-      };
-      const { error: saveError } = await profileClient.from("user_profiles")
-        .update({ avatar_url: key }).eq("user_id", user.id);
-      if (saveError) {
-        await supabase.storage.from("documents-prives").remove([key]);
-        throw saveError;
-      }
-      const { data: blob, error: downloadError } = await supabase.storage.from("documents-prives").download(key);
-      if (downloadError || !blob) throw downloadError || new Error("La photo enregistrée ne peut pas être affichée.");
-      const preview = URL.createObjectURL(blob);
-      setProfilBureau((current) => ({ nom: current?.nom || user.name || "Bureau Exécutif", photo: preview }));
-      window.dispatchEvent(new CustomEvent("garrot-bureau-profile-updated"));
-    } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : "La modification de la photo a échoué.");
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
+    const actualiser = () => { void chargerProfilBureau(); };
+    window.addEventListener("garrot-bureau-profile-updated", actualiser);
+    return () => { actif = false; window.removeEventListener("garrot-bureau-profile-updated", actualiser); if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [area, user?.id, user?.user_metadata]);
 
   const visibleItems = items.filter((item) => (item.href !== "/be/comptes" || roles.includes("super_admin")) && (!item.permission || roles.includes("super_admin") || permissions.includes(item.permission)));
   const deconnecter = () => {
@@ -180,19 +133,17 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 sm:inline-flex"><ArrowLeft className="h-4 w-4" /> Vitrine</Link>
           <div className="relative">
-            {area === "bureau" ? <>
-              <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choisir une nouvelle photo de profil" onChange={changerPhotoBureau}/>
-              <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoBusy} aria-label="Modifier la photo de profil" title="Modifier la photo de profil" className="group flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center disabled:cursor-wait sm:max-w-[180px]">
-                <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 ring-offset-2 transition group-hover:ring-2 group-hover:ring-[#10275a]">
-                  {profilBureau?.photo ? <img src={profilBureau.photo} alt="Photo de profil" className="h-full w-full object-cover"/> : <span className="grid h-full w-full place-items-center bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilBureau?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
-                  <span className="absolute inset-0 grid place-items-center bg-slate-950/55 text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
-                    {photoBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"/> : <MoreHorizontal className="h-5 w-5"/>}
-                  </span>
+            {area === "bureau" ? <div className="group relative">
+              <button type="button" onClick={() => navigate("/be/profil")} aria-label="Ouvrir mon profil" title={[profilBureau?.first_name, profilBureau?.last_name].filter(Boolean).join(" ") + (profilBureau?.phone ? " · " + profilBureau.phone : "")} className="flex h-10 w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10275a]">
+                <span className="relative block h-10 w-10 overflow-hidden rounded-full border border-slate-200 bg-slate-100 ring-offset-2 transition group-hover:ring-2 group-hover:ring-[#10275a]">
+                  {profilBureau?.photo ? <img src={profilBureau.photo} alt="Photo de profil" className="h-full w-full object-cover"/> : <span className="grid h-full w-full place-items-center bg-[#10275a] text-xs font-extrabold text-orange-300">{[profilBureau?.first_name, profilBureau?.last_name].filter(Boolean).map(part => part?.[0] || "").join("").toUpperCase() || "BE"}</span>}
                 </span>
-                <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{profilBureau?.nom || nom}</span>
               </button>
-              {photoError && <p role="alert" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-red-200 bg-white p-2 text-xs text-red-700 shadow-lg">{photoError}</p>}
-            </> : <>
+              <div className="pointer-events-none absolute right-0 top-full z-50 mt-2 hidden w-64 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl group-hover:block group-focus-within:block">
+                <p className="font-bold text-[#10275a]">{[profilBureau?.first_name, profilBureau?.last_name].filter(Boolean).join(" ") || nom}</p>
+                <p className="mt-1 text-sm text-slate-600">{profilBureau?.phone || "Numéro non renseigné"}</p>
+              </div>
+            </div>
               <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center sm:max-w-[180px]">
                 {profilMembre?.photo ? <img src={profilMembre.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilMembre?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
                 <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{profilMembre?.nom || nom}</span>

@@ -148,13 +148,16 @@ export default function GestionRoles() {
   };
 
   const reactivate = async (account: Account) => {
-    if (!window.confirm("Envoyer un lien de réinitialisation à l’adresse associée au compte de " + (account.username || account.email) + " ?")) return;
-    setBusy(true); setError(""); setNotice("");
+    if (!window.confirm("Générer un nouveau mot de passe temporaire de 8 caractères pour " + (account.username || account.email) + " ? L’ancien mot de passe sera remplacé immédiatement et le nouveau sera envoyé par e-mail.")) return;
+    setBusy(true); setError(""); setNotice(""); setNewCredentials(null); setCopyNotice("");
     try {
       const result = await reactiverMotDePasseBureau(account.user_id);
+      if (!result.temporaryPassword) throw new Error("Supabase n’a pas confirmé le remplacement du mot de passe.");
+      setNewCredentials({ firstName: account.first_name || "", lastName: account.last_name || "", username: account.username, email: account.email, password: result.temporaryPassword });
       await load();
-      if (!result.emailSent) throw new Error("Supabase n’a pas confirmé l’envoi du lien de réinitialisation.");
-      setNotice("Lien de réinitialisation envoyé par le service e-mail intégré à Supabase.");
+      setNotice(result.emailSent
+        ? "Mot de passe remplacé. Le nouveau code est affiché ci-dessous et l’e-mail a été envoyé."
+        : "Mot de passe remplacé et affiché ci-dessous, mais l’envoi de l’e-mail n’a pas été confirmé. Communiquez le code au membre de façon sécurisée.");
     } catch (e) { setError(e instanceof Error ? e.message : "Réinitialisation impossible."); }
     finally { setBusy(false); }
   };
@@ -173,14 +176,14 @@ export default function GestionRoles() {
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {newCredentials && <section className="relative rounded-xl border border-blue-200 bg-white p-4 shadow-sm" aria-live="polite">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Accès du nouveau membre</h2><p className="mt-1 text-xs text-slate-500">Le mot de passe provisoire reste valable jusqu’à sa première connexion.</p></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Accès du nouveau membre</h2><p className="mt-1 text-xs text-slate-500">Le nouveau mot de passe temporaire remplace immédiatement l’ancien. Le membre devra le changer à sa prochaine connexion.</p></div>
           <Button type="button" size="sm" variant="outline" onClick={() => { const content = "LE GARROT — Accès Bureau Exécutif\nNom et prénom : " + newCredentials.firstName + " " + newCredentials.lastName + "\nNom d’utilisateur : " + newCredentials.username + "\nAdresse e-mail : " + newCredentials.email + "\nMot de passe provisoire : " + newCredentials.password; void navigator.clipboard.writeText(content).then(() => { setCopyNotice("Tout a été copié !"); window.setTimeout(() => setCopyNotice(""), 2400); }, () => setCopyNotice("Copie indisponible sur cet appareil.")); }}><Copy className="mr-2 h-4 w-4"/>Copier tous les accès</Button>
         </div>
         <div className="mt-4 grid gap-2 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
           <p><span className="text-xs text-slate-500">Nom et prénom</span><strong className="block text-slate-900">{newCredentials.firstName} {newCredentials.lastName}</strong></p>
           <p><span className="text-xs text-slate-500">Nom d’utilisateur</span><strong className="block text-slate-900">{newCredentials.username}</strong></p>
           <p><span className="text-xs text-slate-500">Adresse e-mail</span><strong className="block break-all text-slate-900">{newCredentials.email}</strong></p>
-          <p><span className="text-xs text-slate-500">Mot de passe provisoire</span><strong className="block font-mono tracking-[.18em] text-slate-900">{newCredentials.password}</strong></p>
+          <p><span className="text-xs text-slate-500">Nouveau mot de passe temporaire</span><strong className="block font-mono tracking-[.18em] text-slate-900">{newCredentials.password}</strong></p>
         </div>
         {copyNotice && <div role="status" className="absolute right-4 top-[4.25rem] z-10 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-700 shadow-lg">{copyNotice}</div>}
         <p className="mt-3 text-[11px] text-slate-500">Le membre confirme son adresse avec l’e-mail automatique, puis se connecte avec ces identifiants. Au premier accès, le changement de mot de passe est obligatoire.</p>

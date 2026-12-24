@@ -19,6 +19,7 @@ const InscriptionMembre = lazy(() => import("./pages/InscriptionMembre"));
 const Espace = lazy(() => import("./pages/app/Espace"));
 const Gestion = lazy(() => import("./pages/app/Gestion"));
 const GestionRoles = lazy(() => import("./pages/app/GestionRoles"));
+const ProfilBureau = lazy(() => import("./pages/app/ProfilBureau"));
 const Piliers = lazy(() => import("./pages/Piliers"));
 const Simulateur = lazy(() => import("./pages/Simulateur"));
 const Contact = lazy(() => import("./pages/Contact"));
@@ -75,6 +76,7 @@ const App = () => (
               <Route path="/login" element={<Connexion />} />
               <Route path="/be/login" element={<Connexion bureau />} />
               <Route path="/be/activation" element={<ActivationBureau />} />
+              <Route path="/be/profil" element={<Protege bureau><ProfilBureau /></Protege>} />
               <Route path="/reset" element={<ReinitialiserMotDePasse />} />
 
               <Route path="/me" element={<Protege membre><Espace /></Protege>} />

@@ -1,7 +1,9 @@
-import { randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { callRpc,createSupabaseBureauUser,getTrustedOrigin } from "../bureau-access.js";
 import { applyOriginHeaders } from "../origin-policy.js";
 export const config={maxDuration:20};
+const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+function generateTemporaryPassword(){return Array.from(randomBytes(8),byte=>PASSWORD_ALPHABET[byte%PASSWORD_ALPHABET.length]).join("");}
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, max-age=0");
  if(!applyOriginHeaders(req,res))return res.status(403).json({error:"Origine non autorisée pour ce service."});
@@ -17,7 +19,7 @@ export default async function handler(req,res){
   const allowed=await callRpc(req,"verifier_creation_compte_bureau",{_username:username,_role_id:roleId});
   if(allowed!==true)return res.status(403).json({error:"Création refusée : rôle non autorisé ou nom d’utilisateur déjà utilisé."});
   const origin=getTrustedOrigin(req);
-  const temporaryPassword=String(randomInt(10000000,100000000));
+  const temporaryPassword=generateTemporaryPassword();
   const created=await createSupabaseBureauUser({email,password:temporaryPassword,username,firstName,lastName,origin});
   const account=await callRpc(req,"enregistrer_compte_bureau",{_user_id:created.user.id,_username:username,_role_id:roleId,_first_name:firstName,_last_name:lastName});
   return res.status(201).json({ok:true,username:account?.username||username,email:account?.email||email,firstName,lastName,temporaryPassword,emailSent:created.emailSent});

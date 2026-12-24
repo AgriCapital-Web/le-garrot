@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-type AccessResult = { ok?: boolean; username?: string; email?: string; firstName?: string; lastName?: string; temporaryPassword?: string; emailSent?: boolean };
+type AccessResult = { ok?: boolean; username?: string; email?: string; firstName?: string; lastName?: string; temporaryPassword?: string; emailSent?: boolean; message?: string };
 async function accessToken() {
   const { data } = await supabase.auth.getSession();
   const token = (data as { session?: { access_token?: string } } | null)?.session?.access_token;
@@ -16,6 +16,10 @@ async function post(path: string, body: Record<string, string>): Promise<AccessR
 export function creerCompteBureau(username: string, email: string, roleId: string, firstName: string, lastName: string) {
   return post("/api/auth/create-bureau-user", { username, email, role_id: roleId, first_name: firstName, last_name: lastName });
 }
-export function reactiverMotDePasseBureau(userId: string) {
-  return post("/api/auth/reactivate-bureau-user", { user_id: userId });
+export async function reactiverMotDePasseBureau(userId: string): Promise<AccessResult> {
+  const { data, error } = await supabase.functions.invoke("bureau-password-reset", { body: { user_id: userId } });
+  if (error) throw new Error(error.message || "Réinitialisation impossible.");
+  const result = data as AccessResult & { error?: string };
+  if (result?.error) throw new Error(result.error);
+  return result;
 }
