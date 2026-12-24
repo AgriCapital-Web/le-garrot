@@ -4,6 +4,7 @@ import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { Garrot } from "./Garrot";
+import { SeasonalCelebration } from "./SeasonalCelebration";
 
 const APP_ACCESS_PATHS = new Set(["/join", "/adhesion", "/signup", "/login", "/be/login", "/reset"]);
 const AppAccessFooter = () => (
@@ -54,7 +55,7 @@ export const SiteLayout = ({ children, chrome = true }: { children: ReactNode; c
       {publicChrome && <SiteHeader />}
       <main className="min-w-0 flex-1">{children}</main>
       {appAccess && <AppAccessFooter />}
-      {publicChrome && <><SiteFooter /><WhatsAppButton /><Garrot /></>}
+      {publicChrome && <><SiteFooter /><WhatsAppButton /><Garrot /><SeasonalCelebration /></>}
     </div>
   );
 };
