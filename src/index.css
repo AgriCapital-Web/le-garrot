@@ -159,3 +159,11 @@ html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
   #root :where(h1, h2, h3, h4) { white-space: normal; }
   #root .container { max-width: 100%; }
 }
+
+
+/* Logo officiel LE GARROT : animation sobre, sans déformation ni changement de ratio. */
+.garrot-logo-motion { display: inline-flex; max-width: 100%; align-items: center; justify-content: center; transform-origin: center; animation: garrot-logo-enter 720ms cubic-bezier(.2,.8,.2,1) both; }
+.garrot-logo-motion__image { transform-origin: center; animation: garrot-logo-float 5.8s ease-in-out 720ms infinite; }
+@keyframes garrot-logo-enter { from { opacity: 0; transform: translate3d(0,12px,0) scale(.97); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
+@keyframes garrot-logo-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(0,-3px,0) scale(1.012); } }
+@media (prefers-reduced-motion: reduce) { .garrot-logo-motion, .garrot-logo-motion__image { animation: none !important; transform: none !important; opacity: 1 !important; } }
