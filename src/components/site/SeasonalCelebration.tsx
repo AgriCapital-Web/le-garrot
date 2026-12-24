@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Gift, Sparkles, X, ArrowUpRight, PartyPopper, HeartHandshake } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 
 type Campaign = {
   id: "noel" | "nouvel-an";
@@ -8,7 +8,6 @@ type Campaign = {
   title: string;
   message: string;
   action: string;
-  icon: typeof Gift;
 };
 
 function getActiveCampaign(now: Date): Campaign | null {
@@ -19,11 +18,10 @@ function getActiveCampaign(now: Date): Campaign | null {
     if (now >= christmasStart && now < christmasEnd) {
       return {
         id: "noel",
-        eyebrow: "La magie des fêtes",
+        eyebrow: "Joyeuses fêtes",
         title: "Joyeux Noël !",
         message: "Que cette fête apporte paix, joie et chaleur à chaque membre et à toutes les familles de la grande communauté LE GARROT.",
         action: "Découvrir la mutuelle",
-        icon: Gift,
       };
     }
     const newYearStart = new Date(y, 11, 26, 1, 0, 0);
@@ -35,7 +33,6 @@ function getActiveCampaign(now: Date): Campaign | null {
         title: "Bonne année !",
         message: "Que la nouvelle année soit remplie de santé, de réussite et de solidarité pour vous et vos proches. Merci de faire vivre l’esprit LE GARROT.",
         action: "En savoir plus",
-        icon: PartyPopper,
       };
     }
   }
@@ -66,14 +63,28 @@ export function SeasonalCelebration() {
     if (!campaign || dismissed === campaign.id) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
+    const autoCloseTimer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem("garrot-seasonal-dismissed", campaign.id);
+      } catch {
+        // La fermeture automatique reste active même si le stockage est indisponible.
+      }
+      setDismissed(campaign.id);
+    }, 15_000);
+    return () => {
+      window.clearTimeout(autoCloseTimer);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [campaign?.id, dismissed]);
 
   if (!campaign || dismissed === campaign.id) return null;
 
-  const Icon = campaign.icon;
   const close = () => {
-    try { window.sessionStorage.setItem("garrot-seasonal-dismissed", campaign.id); } catch { /* fermeture locale */ }
+    try {
+      window.sessionStorage.setItem("garrot-seasonal-dismissed", campaign.id);
+    } catch {
+      // La fermeture manuelle reste disponible sans stockage.
+    }
     setDismissed(campaign.id);
   };
 
@@ -86,16 +97,14 @@ export function SeasonalCelebration() {
     >
       <section className="relative max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] border border-white/40 bg-white shadow-[0_30px_100px_rgba(0,0,0,.35)] animate-[garrot-dialog-in_850ms_cubic-bezier(.16,1,.3,1)_both] sm:rounded-[2rem]">
         <div className="absolute inset-x-0 top-0 h-1.5 bg-slate-100">
-          <div className="h-full w-full rounded-full bg-orange-500" />
+          <div className="h-full w-full origin-left rounded-full bg-orange-500 animate-[garrot-popup-timeout_15s_linear_forwards]" />
         </div>
         <button type="button" onClick={close} aria-label="Fermer le message des fêtes" className="absolute right-4 top-5 z-20 grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
           <X className="h-5 w-5" />
         </button>
         <div className="p-5 pt-9 sm:p-9 sm:pt-11">
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15">
-              <HeartHandshake className="h-6 w-6" />
-            </span>
+            <img src="/logo-le-garrot.png" alt="Logo LE GARROT" className="h-12 w-12 rounded-xl object-contain" />
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">{campaign.eyebrow}</p>
               <p className="text-2xl font-black tracking-tight text-[#10275a]">LE GARROT <span className="text-orange-500">2.0</span></p>
@@ -105,14 +114,19 @@ export function SeasonalCelebration() {
           <div className="relative mt-7 overflow-hidden rounded-[1.6rem] bg-[#10275a] px-5 py-7 text-center text-white sm:px-8 sm:py-9">
             <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-orange-400/25 blur-3xl animate-pulse" />
             <div className="pointer-events-none absolute -bottom-16 -left-8 h-40 w-40 rounded-full bg-sky-300/15 blur-3xl animate-pulse" />
-            <div className="relative mx-auto mb-5 grid h-32 w-32 place-items-center sm:h-36 sm:w-36">
-              <span className="absolute inset-0 rounded-full border border-orange-300/70 animate-[garrot-logo-orbit_5s_linear_infinite]" />
-              <span className="absolute inset-3 rounded-full bg-orange-400/10 shadow-[0_0_55px_rgba(242,140,40,.25)] animate-pulse" />
-              <span className="relative z-10 grid h-24 w-24 place-items-center rounded-[1.7rem] border border-white/20 bg-white/10 shadow-xl animate-[garrot-logo-float_3s_ease-in-out_infinite]">
-                <Icon className="h-14 w-14 text-orange-300" strokeWidth={1.5} />
-              </span>
-              <Sparkles className="absolute right-0 top-2 h-5 w-5 text-orange-200 animate-pulse" />
-              <Sparkles className="absolute bottom-1 left-0 h-4 w-4 text-white/70 animate-pulse" />
+            <div className="relative mx-auto mb-5 flex min-h-36 items-center justify-center">
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                poster="/logo-le-garrot.png"
+                aria-label="Logo animé de la Mutuelle d’Assistance LE GARROT"
+                className="h-36 w-56 rounded-2xl object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.28)] sm:h-40 sm:w-64"
+              >
+                <source src="/816921794_1797417111897304.mp4" type="video/mp4" />
+              </video>
             </div>
             <p className="relative text-[10px] font-extrabold uppercase tracking-[.24em] text-orange-200">{campaign.eyebrow}</p>
             <h2 id="garrot-seasonal-title" className="relative mt-2 text-3xl font-black tracking-tight sm:text-4xl">{campaign.title}</h2>
