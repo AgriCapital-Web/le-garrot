@@ -62,7 +62,10 @@ function NormalisationGlobaleIdentite() {
       const start = target.selectionStart;
       const end = target.selectionEnd;
       const cursor = start === null ? original.length : start;
-      target.value = normalized;
+      const valueSetter = target instanceof HTMLInputElement
+        ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set
+        : Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      valueSetter?.call(target, normalized);
       if (start !== null && end !== null) {
         const nextCursor = nomPrenomSansAccent(original.slice(0, cursor)).length;
         const nextEnd = nomPrenomSansAccent(original.slice(0, end)).length;
