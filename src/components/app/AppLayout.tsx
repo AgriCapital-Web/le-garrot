@@ -93,7 +93,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
             else {
               const { data: blob, error: downloadError } = await supabase.storage.from("documents-prives").download(avatar);
               if (downloadError) throw downloadError;
-              if (blob) { objectUrl = URL.createObjectURL(blob); photo = objectUrl; }
+              if (blob) { if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = URL.createObjectURL(blob); photo = objectUrl; }
             }
           }
         }
@@ -143,7 +143,7 @@ export function AppLayout({ area, children }: { area: Area; children: ReactNode 
                 <p className="font-bold text-[#10275a]">{[profilBureau?.first_name, profilBureau?.last_name].filter(Boolean).join(" ") || nom}</p>
                 <p className="mt-1 text-sm text-slate-600">{profilBureau?.phone || "Numéro non renseigné"}</p>
               </div>
-            </div>
+            </div> : <>
               <button type="button" onClick={() => setProfilOuvert((v) => !v)} aria-expanded={profilOuvert} aria-label="Afficher mon profil" className="flex max-w-[44px] flex-col items-center gap-1 border-0 bg-transparent p-0 text-center sm:max-w-[180px]">
                 {profilMembre?.photo ? <img src={profilMembre.photo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"/> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#10275a] text-xs font-extrabold text-orange-300">{(profilMembre?.nom || nom).split(/\s+/).slice(0,2).map((part)=>part[0]||"").join("").toUpperCase()}</span>}
                 <span className="hidden max-w-[180px] truncate text-xs font-bold text-[#10275a] sm:block">{profilMembre?.nom || nom}</span>
