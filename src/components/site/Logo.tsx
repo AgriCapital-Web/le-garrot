@@ -4,6 +4,7 @@ const LOGO_PUBLIC = "/logo-le-garrot.png";
 
 export const Logo = ({ className = "h-12", animate = false }: { className?: string; animate?: boolean }) => {
   const [broken, setBroken] = useState(false);
+
   if (broken) {
     return (
       <span className={`inline-flex items-center gap-2 font-display font-extrabold tracking-wide text-primary ${className}`} role="img" aria-label="LE GARROT">
@@ -12,8 +13,17 @@ export const Logo = ({ className = "h-12", animate = false }: { className?: stri
       </span>
     );
   }
+
   return (
     <span className={animate ? "garrot-logo-motion" : "inline-flex max-w-full items-center justify-center"}>
+      {animate && (
+        <span className="garrot-logo-motion__decor" aria-hidden="true">
+          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--one">✿</span>
+          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--two">✦</span>
+          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--three">❀</span>
+          <span className="garrot-logo-motion__flower garrot-logo-motion__flower--four">✧</span>
+        </span>
+      )}
       <img
         src={LOGO_PUBLIC}
         alt="Mutuelle d'Assistance LE GARROT"
