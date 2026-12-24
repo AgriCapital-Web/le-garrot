@@ -123,7 +123,6 @@ export default function ProfilBureau() {
       <Link to="/be" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-[#10275a]"><ArrowLeft className="h-4 w-4"/> Retour au Bureau Exécutif</Link>
       <p className="text-xs font-bold uppercase tracking-[.16em] text-orange-600">Espace personnel</p>
       <h1 className="mt-1 text-2xl font-extrabold text-[#10275a]">Mon profil</h1>
-      <p className="mt-2 max-w-2xl text-sm text-slate-600">Mettez à jour vos coordonnées et votre photo. Seules les informations de votre propre compte sont modifiables.</p>
     </div>
     <div className="mx-auto max-w-3xl p-4 sm:p-8">
       <form onSubmit={save} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
