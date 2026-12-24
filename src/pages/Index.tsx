@@ -86,7 +86,7 @@ export default function Index() {
           <div className="block w-full min-w-0">
             <div className="ml-auto w-full min-w-0 max-w-[440px] rounded-[2rem] border border-white/30 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
               <div className="flex h-[220px] w-full max-w-full items-center justify-center rounded-[1.4rem] bg-white px-5 sm:h-[260px] lg:h-[330px]">
-                <Logo className="h-auto max-h-[190px] w-auto max-w-full object-contain sm:max-h-[225px] lg:max-h-[285px]" />
+                <Logo animate className="h-auto max-h-[190px] w-auto max-w-full object-contain sm:max-h-[225px] lg:max-h-[285px]" />
               </div>
               <div className="flex min-w-0 items-center gap-3 px-2 py-4 sm:gap-4 sm:px-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500"><HeartHandshake className="h-6 w-6" /></span>
