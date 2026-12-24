@@ -160,12 +160,12 @@ export function QuestionnaireAvis() {
       <button type="button" onClick={fermer} aria-label="Fermer le questionnaire" className="absolute right-4 top-5 z-10 grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"><X className="h-5 w-5" /></button>
       <div className="p-5 pt-9 sm:p-9 sm:pt-11">
         <div className="flex items-center gap-3">
-          <Logo className="h-12 w-auto max-w-[5rem] object-contain" />
+          <Logo animate className="h-12 w-auto max-w-[5rem] object-contain" />
           <div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">Votre parole compte</p><p className="text-2xl font-black tracking-tight text-[#10275a]">LE GARROT <span className="text-orange-500">2.0</span></p></div>
         </div>
         {termine ? <div className="py-8 text-center animate-[garrot-question-in_750ms_cubic-bezier(.16,1,.3,1)_both]">
           <div className="mx-auto mb-7 flex min-h-36 items-center justify-center rounded-2xl bg-white px-6 py-3">
-            <Logo className="h-auto max-h-32 w-auto max-w-full object-contain" />
+            <Logo animate className="h-auto max-h-32 w-auto max-w-full object-contain" />
           </div>
           <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-6 w-6" /></span>
           <h2 id="garrot-avis-title" className="mt-5 text-3xl font-black text-[#10275a]">Merci pour le temps que vous avez accordé à LE GARROT.</h2>
