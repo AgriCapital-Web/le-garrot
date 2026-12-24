@@ -2,7 +2,7 @@ import { useState } from "react";
 
 const LOGO_PUBLIC = "/logo-le-garrot.png";
 
-export const Logo = ({ className = "h-12" }: { className?: string }) => {
+export const Logo = ({ className = "h-12", animate = false }: { className?: string; animate?: boolean }) => {
   const [broken, setBroken] = useState(false);
   if (broken) {
     return (
@@ -13,13 +13,15 @@ export const Logo = ({ className = "h-12" }: { className?: string }) => {
     );
   }
   return (
-    <img
-      src={LOGO_PUBLIC}
-      alt="Mutuelle d'Assistance LE GARROT"
-      className={`${className} w-auto object-contain`}
-      loading="eager"
-      decoding="async"
-      onError={() => setBroken(true)}
-    />
+    <span className={animate ? "garrot-logo-motion" : "inline-flex max-w-full items-center justify-center"}>
+      <img
+        src={LOGO_PUBLIC}
+        alt="Mutuelle d'Assistance LE GARROT"
+        className={`${className} w-auto max-w-full object-contain ${animate ? "garrot-logo-motion__image" : ""}`}
+        loading="eager"
+        decoding="async"
+        onError={() => setBroken(true)}
+      />
+    </span>
   );
 };
