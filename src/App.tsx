@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import { estChampNomPrenom, nomPrenomSansAccent } from "@/lib/form-format";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -32,6 +33,58 @@ const VerifyScan = lazy(() => import("./pages/VerifyScan"));
 
 const queryClient = new QueryClient();
 
+/** Applique la normalisation à tous les formulaires, y compris les champs HTML natifs. */
+function NormalisationGlobaleIdentite() {
+  useEffect(() => {
+    const normaliser = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+      if (target.disabled || target.readOnly || (target instanceof HTMLInputElement && !["text", "search", "tel"].includes(target.type))) return;
+      if (event instanceof InputEvent && event.isComposing) return;
+
+      const label = target.labels ? Array.from(target.labels).map((item) => item.textContent ?? "").join(" ") : "";
+      const parentLabel = target.closest("label")?.textContent ?? "";
+      const descriptors = [
+        target.getAttribute("name") ?? "",
+        target.id,
+        target.getAttribute("autocomplete") ?? "",
+        target.getAttribute("aria-label") ?? "",
+        target.getAttribute("placeholder") ?? "",
+        target.getAttribute("title") ?? "",
+        label,
+        parentLabel,
+      ];
+      if (!target.hasAttribute("data-name-normalize") && !estChampNomPrenom(descriptors)) return;
+
+      const original = target.value;
+      const normalized = nomPrenomSansAccent(original);
+      if (normalized === original) return;
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      const cursor = start === null ? original.length : start;
+      target.value = normalized;
+      if (start !== null && end !== null) {
+        const nextCursor = nomPrenomSansAccent(original.slice(0, cursor)).length;
+        const nextEnd = nomPrenomSansAccent(original.slice(0, end)).length;
+        try { target.setSelectionRange(nextCursor, nextEnd); } catch { /* certains types de champs ne gèrent pas le curseur */ }
+      }
+      if (event.type === "compositionend" || event.type === "change") {
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    };
+    document.addEventListener("input", normaliser, true);
+    document.addEventListener("change", normaliser, true);
+    document.addEventListener("compositionend", normaliser, true);
+    return () => {
+      document.removeEventListener("input", normaliser, true);
+      document.removeEventListener("change", normaliser, true);
+      document.removeEventListener("compositionend", normaliser, true);
+    };
+  }, []);
+  return null;
+}
+
+
 function LegacyVerificationRedirect() {
   const { memberId = "" } = useParams();
   return <Navigate to={"/verify/" + encodeURIComponent(memberId)} replace />;
@@ -58,6 +111,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <NormalisationGlobaleIdentite />
         <AuthProvider>
           <PWAInstallPrompt />
           <Suspense fallback={<PageLoading />}>
