@@ -167,3 +167,92 @@ html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
 @keyframes garrot-logo-enter { from { opacity: 0; transform: translate3d(0,12px,0) scale(.97); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
 @keyframes garrot-logo-float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(0,-3px,0) scale(1.012); } }
 @media (prefers-reduced-motion: reduce) { .garrot-logo-motion, .garrot-logo-motion__image { animation: none !important; transform: none !important; opacity: 1 !important; } }
+
+/* Logo animé LE GARROT — mouvement réellement perceptible et accents floraux discrets. */
+.garrot-logo-motion {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  transform-origin: center;
+  animation: garrot-logo-arrive-v2 900ms cubic-bezier(.2,.8,.2,1) both;
+}
+.garrot-logo-motion__image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  transform-origin: 50% 55%;
+  backface-visibility: hidden;
+  will-change: transform, filter;
+  animation: garrot-logo-breathe-v2 4.2s ease-in-out 900ms infinite;
+}
+.garrot-logo-motion__decor {
+  position: absolute;
+  z-index: 2;
+  inset: -12% -9%;
+  overflow: visible;
+  pointer-events: none;
+}
+.garrot-logo-motion__flower {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  font-family: Georgia, serif;
+  text-shadow: 0 2px 8px rgba(16, 39, 90, .14);
+  will-change: transform, opacity;
+}
+.garrot-logo-motion__flower--one {
+  top: 3%; left: 3%; color: #f28c28; font-size: clamp(13px, 2vw, 21px);
+  animation: garrot-flower-drift-one 5.2s ease-in-out infinite;
+}
+.garrot-logo-motion__flower--two {
+  top: 8%; right: 2%; color: #e8ad42; font-size: clamp(11px, 1.7vw, 18px);
+  animation: garrot-flower-drift-two 4.4s ease-in-out .35s infinite;
+}
+.garrot-logo-motion__flower--three {
+  bottom: 4%; right: 5%; color: #3b9b70; font-size: clamp(14px, 2.2vw, 22px);
+  animation: garrot-flower-drift-three 5.8s ease-in-out .6s infinite;
+}
+.garrot-logo-motion__flower--four {
+  bottom: 8%; left: 1%; color: #f2a45b; font-size: clamp(12px, 1.8vw, 19px);
+  animation: garrot-flower-twinkle 2.8s ease-in-out .2s infinite;
+}
+@keyframes garrot-logo-arrive-v2 {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.94); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes garrot-logo-breathe-v2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); filter: drop-shadow(0 2px 2px rgba(16,39,90,.04)); }
+  50% { transform: translate3d(0, -7px, 0) scale(1.035); filter: drop-shadow(0 9px 9px rgba(16,39,90,.13)); }
+}
+@keyframes garrot-flower-drift-one {
+  0%, 100% { opacity: .55; transform: translate3d(0, 0, 0) rotate(-12deg) scale(.85); }
+  50% { opacity: 1; transform: translate3d(-5px, -9px, 0) rotate(18deg) scale(1.12); }
+}
+@keyframes garrot-flower-drift-two {
+  0%, 100% { opacity: .45; transform: translate3d(0, 0, 0) rotate(0) scale(.8); }
+  50% { opacity: 1; transform: translate3d(5px, -7px, 0) rotate(22deg) scale(1.18); }
+}
+@keyframes garrot-flower-drift-three {
+  0%, 100% { opacity: .6; transform: translate3d(0, 0, 0) rotate(8deg) scale(.9); }
+  50% { opacity: 1; transform: translate3d(4px, 7px, 0) rotate(-18deg) scale(1.12); }
+}
+@keyframes garrot-logo-twinkle {
+  0%, 100% { opacity: .35; transform: scale(.75) rotate(0); }
+  50% { opacity: 1; transform: scale(1.2) rotate(35deg); }
+}
+@keyframes garrot-flower-twinkle {
+  0%, 100% { opacity: .3; transform: scale(.7) rotate(0); }
+  50% { opacity: 1; transform: scale(1.2) rotate(35deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garrot-logo-motion, .garrot-logo-motion__image, .garrot-logo-motion__flower {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}
