@@ -554,7 +554,7 @@ export default function GarrotComm() {
 
   const toggleTrack=async(kind:"audio"|"video")=>{
     if(locked[kind])return toast.error("Ce contrôle a été verrouillé par un participant.");
-    let tracks=kind==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
+    const tracks=kind==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
     if(kind==="video"&&!tracks?.length){
       try{
         const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
