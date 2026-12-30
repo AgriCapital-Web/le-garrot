@@ -25,3 +25,11 @@ Cette version constitue la base stable de LE GARROT. Elle reste la version de r�
 - Réorganisation de la hauteur mobile pour tenir compte de la navigation fixe du Bureau et agrandir la zone de lecture des messages.
 - Réduction de la hauteur des en-têtes, de la recherche et du formulaire de rédaction pour donner davantage d’espace aux échanges.
 - Renouvellement du cache PWA vers `le-garrot-app-v17`.
+
+
+## Correctif Garrot_Comm — appels et réunions unifiés
+
+- Messagerie mobile agrandie et en-tête compact.
+- Appels audio/vidéo, bascule caméra en cours d’appel, lien court partageable et ouverture directe de l’échange.
+- Modification et suppression des programmations ; retrait sécurisé d’un participant par l’organisateur.
+- Sonnerie et alertes préparées dès la première interaction avec l’application, sous réserve des autorisations système.

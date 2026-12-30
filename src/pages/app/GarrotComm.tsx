@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
 import {
   ArrowDown, CalendarClock, Check, ChevronDown, FileText, Hand, Headphones,
   ImagePlus, MessageCircle, Mic, MicOff, MonitorUp, Paperclip, Phone, Plus,
   Search, Send, Smile, Users, Video, VideoOff, X, Clock3, Shield, Pencil,
-  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles, Bell, BellRing, Volume2,
+  Download, PhoneOff, CircleStop, Radio, CalendarDays, Sparkles, Bell, BellRing, Volume2, Copy, Share2, Trash2, UserMinus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 type Message = { id:string; channel_id:string; author_id:string; body:string; reply_to:string|null; created_at:string; edited_at:string|null; deleted_at:string|null };
 type FileRow = { id:string; message_id:string|null; uploaded_by:string; file_name:string; content_type:string; byte_size:number; created_at:string; content_base64?:string };
 type Reaction = { id:string; message_id:string; user_id:string; emoji:string };
-type Meeting = { id:string; title:string; agenda:string; scheduled_at:string; created_by:string; status:string; media_mode:"audio"|"video"; created_at:string; started_at:string|null; ended_at:string|null };
+type Meeting = { id:string; room_code:string; title:string; agenda:string; scheduled_at:string; created_by:string; status:string; media_mode:"audio"|"video"; created_at:string; started_at:string|null; ended_at:string|null };
 type Participant = { id:string; meeting_id:string; user_id:string; joined_at:string; left_at:string|null };
 type Signal = { id:string; meeting_id:string; from_user:string; to_user:string|null; kind:string; payload:Record<string,unknown>; created_at:string };
 type Profile = { user_id:string; username:string };
@@ -26,7 +27,7 @@ const db = supabase as any;
 const EMOJIS = ["👍","❤️","😂","👏","🙏","🎉","👀","💡"];
 const QUICK_EMOJIS = ["😀","😂","😍","🙏","👍","🎉","❤️","🔥","👏","🤝"];
 const MAX_CALL_PEERS = 5;
-const rtcConfig: RTCConfiguration = { iceServers: [] };
+const rtcConfig: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }], iceCandidatePoolSize: 10, bundlePolicy: "max-bundle" };
 
 let garrotAudioContext:AudioContext|null=null;
 function garrotTone(frequency=880,duration=0.22){
@@ -84,6 +85,7 @@ function VideoTile({name,stream,muted,local,hand,videoOff,onModerate}:{
 }
 
 export default function GarrotComm() {
+  const { roomCode } = useParams<{ roomCode: string }>();
   const { user } = useAuth();
   const userId = user?.id ?? "";
   const displayName = user?.name || user?.email?.split("@")[0] || "Membre du Bureau";
@@ -101,6 +103,7 @@ export default function GarrotComm() {
   const [busy,setBusy]=useState(false);
   const [tab,setTab]=useState<"chat"|"meetings"|"files">("chat");
   const [scheduleOpen,setScheduleOpen]=useState(false);
+  const [editingMeeting,setEditingMeeting]=useState<Meeting|null>(null);
   const [meetingTitle,setMeetingTitle]=useState("");
   const [meetingAgenda,setMeetingAgenda]=useState("");
   const [meetingDate,setMeetingDate]=useState("");
@@ -218,6 +221,11 @@ export default function GarrotComm() {
     return()=>window.clearInterval(timer);
   },[channelId,loadMessages,userId]);
   useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});},[messages.length]);
+  useEffect(()=>{
+    if(!roomCode||activeMeeting||!meetings.length)return;
+    const target=meetings.find(meeting=>meeting.room_code===roomCode);
+    if(target&&!handledCallLinks.current.has(target.id)){handledCallLinks.current.add(target.id);setTab("meetings");void rejoindre(target);}
+  },[roomCode,meetings,activeMeeting]);
 
   const waitingForAnswer=!!activeMeeting&&activeMeeting.created_by===userId&&participants.every(p=>p.user_id===userId);
   useEffect(()=>{
@@ -392,19 +400,28 @@ export default function GarrotComm() {
 
   const creerReunion=async(instant:boolean, mode:"audio"|"video"="video")=>{
     if(!userId)return;
-    const title=meetingTitle.trim()||(instant?"Réunion du Bureau Exécutif":"Réunion du Bureau Exécutif");
+    const title=meetingTitle.trim()||"Échange du Bureau Exécutif";
     const scheduled=instant?new Date().toISOString():new Date(meetingDate).toISOString();
     if(!instant&&(!meetingDate||Number.isNaN(new Date(meetingDate).getTime())))return toast.error("Choisissez une date et une heure.");
+    if(editingMeeting&&instant)return toast.error("Terminez la modification avant de lancer un appel.");
     setBusy(true);
     try{
-      const result=await db.from("garrot_comm_meetings").insert({title,agenda:meetingAgenda.trim(),scheduled_at:scheduled,created_by:userId,status:instant?"live":"scheduled",media_mode:mode,started_at:instant?new Date().toISOString():null}).select("*").single();
-      if(result.error)throw result.error;
-      setMeetingTitle("");setMeetingAgenda("");setMeetingDate("");setMeetingMode("video");setScheduleOpen(false);
+      let meeting:Meeting;
+      if(editingMeeting){
+        const result=await db.from("garrot_comm_meetings").update({title,agenda:meetingAgenda.trim(),scheduled_at:scheduled,media_mode:mode}).eq("id",editingMeeting.id).eq("created_by",userId).eq("status","scheduled").select("*").single();
+        if(result.error)throw result.error;
+        meeting=result.data as Meeting;
+        toast.success("Programmation mise à jour.");
+      }else{
+        const result=await db.from("garrot_comm_meetings").insert({title,agenda:meetingAgenda.trim(),scheduled_at:scheduled,created_by:userId,status:instant?"live":"scheduled",media_mode:mode,started_at:instant?new Date().toISOString():null}).select("*").single();
+        if(result.error)throw result.error;
+        meeting=result.data as Meeting;
+      }
+      setMeetingTitle("");setMeetingAgenda("");setMeetingDate("");setMeetingMode("video");setScheduleOpen(false);setEditingMeeting(null);
       await loadBase();
-      if(instant)void envoyerPush({kind:"call",meetingId:result.data.id});
-      if(instant)await rejoindre(result.data as Meeting);
-      else toast.success("Réunion programmée.");
-    }catch(e){toast.error(e instanceof Error?e.message:"Création impossible.");}
+      if(instant){await rejoindre(meeting);void envoyerPush({kind:"call",meetingId:meeting.id});}
+      else if(!editingMeeting)toast.success("Échange programmé. Le lien commun est prêt à partager.");
+    }catch(e){toast.error(e instanceof Error?e.message:"Enregistrement impossible.");}
     finally{setBusy(false);}
   };
 
@@ -535,9 +552,27 @@ export default function GarrotComm() {
     return()=>{active=false;window.clearInterval(timer);};
   },[activeMeeting,userId,ensurePeer,signal,profileName]);
 
-  const toggleTrack=(kind:"audio"|"video")=>{
+  const toggleTrack=async(kind:"audio"|"video")=>{
     if(locked[kind])return toast.error("Ce contrôle a été verrouillé par un participant.");
-    const tracks=kind==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
+    let tracks=kind==="audio"?localStreamRef.current?.getAudioTracks():localStreamRef.current?.getVideoTracks();
+    if(kind==="video"&&!tracks?.length){
+      try{
+        const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+        const track=camera.getVideoTracks()[0];
+        if(!track)throw new Error("Caméra introuvable.");
+        const stream=localStreamRef.current??new MediaStream();
+        stream.addTrack(track);localStreamRef.current=stream;setLocalStream(new MediaStream(stream.getTracks()));
+        for(const [peerId,pc] of peers.current){
+          const sender=pc.getSenders().find(item=>item.track?.kind==="video");
+          if(sender)await sender.replaceTrack(track);else pc.addTrack(track,stream);
+          if(userId.localeCompare(peerId)<0&&pc.signalingState==="stable"){
+            const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+            await signal("offer",{description:pc.localDescription?.toJSON()},peerId);
+          }
+        }
+        setCameraOn(true);return;
+      }catch(error){toast.error(error instanceof Error?error.message:"Impossible d’ouvrir la caméra. Vérifiez l’autorisation caméra du navigateur.");return;}
+    }
     if(!tracks?.length)return toast.error("Aucun équipement "+(kind==="audio"?"micro":"caméra")+" disponible.");
     const next=!tracks[0].enabled;tracks.forEach(t=>t.enabled=next);
     if(kind==="audio")setMicOn(next);else setCameraOn(next);
@@ -590,9 +625,32 @@ export default function GarrotComm() {
 
   const finirReunion=async()=>{
     if(!activeMeeting)return;
-    if(activeMeeting.created_by!==userId)return toast.error("Seul l’organisateur peut clôturer cette réunion.");
-    await db.from("garrot_comm_meetings").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",activeMeeting.id);
+    if(activeMeeting.created_by!==userId)return toast.error("Seul l’organisateur peut clôturer cet échange.");
+    const result=await db.from("garrot_comm_meetings").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",activeMeeting.id).eq("created_by",userId);
+    if(result.error)return toast.error("Impossible de clôturer cet échange : "+result.error.message);
     await quitter();await loadBase();
+  };
+  const lienEchange=(meeting:Meeting)=>window.location.origin+"/c/"+meeting.room_code;
+  const partagerLien=async(meeting:Meeting)=>{
+    const url=lienEchange(meeting);
+    try{if(navigator.share)await navigator.share({title:meeting.title,text:"Rejoindre l’échange LE GARROT",url});else{await navigator.clipboard.writeText(url);toast.success("Lien copié.");}}
+    catch(error){if(error instanceof Error&&error.name!=="AbortError")toast.error("Impossible de partager le lien.");}
+  };
+  const supprimerReunion=async(meeting:Meeting)=>{
+    if(meeting.created_by!==userId)return toast.error("Seul l’organisateur peut supprimer cette programmation.");
+    if(!window.confirm("Supprimer définitivement cette programmation et son historique d’appel ?"))return;
+    const result=await db.from("garrot_comm_meetings").delete().eq("id",meeting.id).eq("created_by",userId);
+    if(result.error)return toast.error("Suppression impossible : "+result.error.message);
+    setMeetings(old=>old.filter(item=>item.id!==meeting.id));toast.success("Programmation supprimée.");
+  };
+  const retirerParticipant=async(participant:Participant)=>{
+    if(!activeMeeting||activeMeeting.created_by!==userId||participant.user_id===userId)return;
+    const result=await db.rpc("garrot_comm_remove_participant",{_meeting_id:activeMeeting.id,_user_id:participant.user_id});
+    if(result.error)return toast.error("Impossible de retirer ce participant : "+result.error.message);
+    peers.current.get(participant.user_id)?.close();peers.current.delete(participant.user_id);
+    setRemotePeers(old=>old.filter(peer=>peer.userId!==participant.user_id));
+    setParticipants(old=>old.filter(item=>item.user_id!==participant.user_id));
+    toast.success(profileName(participant.user_id)+" a été retiré de l’appel.");
   };
 
   const editMessage=async(message:Message)=>{
@@ -604,14 +662,14 @@ export default function GarrotComm() {
   return <BureauAppLayout>
     <audio ref={ringtoneRef} src="/garrot-ringtone.mp3" preload="auto" loop className="hidden" aria-hidden="true" />
     {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>{if(incomingMeeting){const m=incomingMeeting;setIncomingMeeting(null);void rejoindre(m);}}} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
-    <div className="flex h-[calc(100dvh-68px-88px)] min-h-0 flex-col overflow-hidden bg-[#f4f6fa] lg:h-[calc(100dvh-68px)]">
+    <div className="flex h-[calc(100dvh-68px-80px)] min-h-0 flex-col overflow-hidden bg-[#f4f6fa] lg:h-[calc(100dvh-68px)]">
       <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 sm:px-7 sm:py-3">
-        <div className="mx-auto flex max-w-[1500px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15 sm:h-12 sm:w-12 sm:rounded-2xl"><MessageCircle className="h-5 w-5 sm:h-6 sm:w-6"/></div><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-orange-600 sm:text-[11px] sm:tracking-[.2em]">LE GARROT - v2.0</p><h1 className="text-xl font-extrabold leading-tight tracking-tight text-[#10275a] sm:text-2xl">Garrot_Comm</h1><p className="text-[11px] text-slate-500 sm:text-xs">Bureau Exécutif</p></div></div>
-          <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
+        <div className="mx-auto flex max-w-[1500px] flex-row items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15 sm:h-12 sm:w-12 sm:rounded-2xl"><MessageCircle className="h-5 w-5 sm:h-6 sm:w-6"/></div><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-orange-600 sm:text-[11px] sm:tracking-[.2em]">LE GARROT - v2.0</p><h1 className="text-xl font-extrabold leading-tight tracking-tight text-[#10275a] sm:text-2xl">Garrot_Comm</h1></div></div>
+          <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1 sm:gap-2">
             <Button type="button" variant="outline" onClick={()=>void activerSonnerie()} aria-label={ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"} title={ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"} aria-pressed={ringtoneEnabled} className="h-9 w-9 shrink-0 border-orange-200 p-0 text-orange-700 sm:h-10 sm:w-auto sm:px-3"><Volume2 className="h-4 w-4"/><span className="sr-only sm:not-sr-only sm:ml-2">{ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"}</span></Button>
             <Button type="button" variant="outline" onClick={()=>void activerNotifications()} aria-label={notificationsEnabled?"Alertes activées":"Activer les alertes"} title={notificationsEnabled?"Alertes activées":"Activer les alertes"} aria-pressed={notificationsEnabled} className="h-9 w-9 shrink-0 border-orange-200 p-0 text-orange-700 sm:h-10 sm:w-auto sm:px-3">{notificationsEnabled?<BellRing className="h-4 w-4"/>:<Bell className="h-4 w-4"/>}<span className="sr-only sm:not-sr-only sm:ml-2">{notificationsEnabled?"Alertes activées":"Activer les alertes"}</span></Button>
-            <Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="h-9 shrink-0 whitespace-nowrap bg-orange-500 px-3 text-white hover:bg-orange-600 sm:h-10"><CalendarClock className="mr-1.5 h-4 w-4"/> Programmer</Button>
+            <Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="h-9 shrink-0 whitespace-nowrap bg-orange-500 px-2.5 text-white hover:bg-orange-600 sm:h-10 sm:px-3"><CalendarClock className="mr-1.5 h-4 w-4"/> Programmer</Button>
             <Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="hidden border-[#10275a] text-[#10275a] md:inline-flex"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button>
             <Button onClick={()=>void creerReunion(true,"video")} className="hidden bg-[#10275a] text-white hover:bg-[#183a78] md:inline-flex"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button>
           </div>
@@ -626,7 +684,7 @@ export default function GarrotComm() {
             {tab==="chat"&&<div className="relative w-[min(42%,13rem)] shrink-0 sm:w-56"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher…" className="h-9 pl-8 text-xs"/></div>}
           </div>
 
-          {activeMeeting&&<div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-[#10275a] px-3 py-2 text-white xl:hidden"><span className="min-w-0 truncate text-xs font-semibold">Appel en cours · {activeMeeting.title}</span><div className="flex shrink-0 items-center gap-1"><button type="button" onClick={()=>toggleTrack("audio")} aria-label="Activer ou couper le microphone" className="grid h-9 w-9 place-items-center rounded-lg bg-white/10">{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button><button type="button" onClick={()=>toggleTrack("video")} aria-label="Activer ou couper la caméra" className="grid h-9 w-9 place-items-center rounded-lg bg-white/10">{cameraOn?<Video className="h-4 w-4"/>:<VideoOff className="h-4 w-4"/>}</button><button type="button" onClick={()=>void quitter()} aria-label="Quitter l’appel" className="grid h-9 w-9 place-items-center rounded-lg bg-red-600"><PhoneOff className="h-4 w-4"/></button></div></div>}
+          {activeMeeting&&<div className="shrink-0 border-b border-slate-200 bg-[#0b1732] p-3 text-white xl:hidden"><div className="mb-2 flex items-center justify-between gap-2"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-orange-300">En direct</p><p className="truncate text-sm font-bold">{activeMeeting.title}</p></div><span className="rounded-full bg-emerald-500/20 px-2 py-1 text-[10px]">{participants.length} connecté(s)</span></div><div className="grid grid-cols-2 gap-2"><VideoTile name={displayName} stream={localStream??undefined} muted local videoOff={!cameraOn}/>{remotePeers.map(p=><VideoTile key={p.userId} name={profileName(p.userId)} stream={p.stream} videoOff={!p.stream.getVideoTracks().length}/>)}</div><div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" onClick={()=>void toggleTrack("audio")} aria-label="Microphone" className={"grid h-10 w-10 place-items-center rounded-xl "+(micOn?"bg-white/15":"bg-red-500")}>{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button><button type="button" onClick={()=>void toggleTrack("video")} aria-label="Caméra" className={"grid h-10 w-10 place-items-center rounded-xl "+(cameraOn?"bg-white/15":"bg-red-500")}>{cameraOn?<Video className="h-4 w-4"/>:<VideoOff className="h-4 w-4"/>}</button><button type="button" onClick={()=>void quitter()} aria-label="Quitter l’appel" className="grid h-10 w-10 place-items-center rounded-xl bg-red-600"><PhoneOff className="h-4 w-4"/></button></div>{activeMeeting.created_by===userId&&participants.filter(p=>p.user_id!==userId).map(p=><div key={p.user_id} className="mt-2 flex items-center justify-between rounded-lg bg-white/10 px-3 py-2 text-xs"><span>{profileName(p.user_id)}</span><button type="button" onClick={()=>void retirerParticipant(p)} aria-label={"Retirer "+profileName(p.user_id)} className="text-red-200"><UserMinus className="h-4 w-4"/></button></div>)}</div>}
           {tab==="chat"&&<>
             <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-gradient-to-r from-[#10275a] to-[#1b3e79] px-3 py-2 text-white sm:gap-3 sm:px-4 sm:py-3"><div className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 sm:h-10 sm:w-10"><Users className="h-4 w-4 sm:h-5 sm:w-5"/></div><div className="min-w-0 flex-1"><h2 className="text-sm font-bold sm:text-base">Groupe · Bureau Exécutif</h2></div><span className="rounded-full bg-white/10 px-2 py-1 text-[10px] sm:px-3 sm:text-[11px]">{profiles.length} comptes</span></div>
             <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#f8f9fc] p-3 sm:space-y-4 sm:p-5">
@@ -662,11 +720,11 @@ export default function GarrotComm() {
           </>}
 
           {tab==="meetings"&&<div className="space-y-4 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Réunions du Bureau</h2></div><Button size="sm" variant="outline" onClick={()=>setScheduleOpen(v=>!v)}><Plus className="mr-1 h-4 w-4"/> Programmer</Button></div>
-            {scheduleOpen&&<div className="grid gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 sm:grid-cols-2"><div className="sm:col-span-2"><label className="mb-1 block text-xs font-bold text-slate-600">Objet de la réunion</label><Input value={meetingTitle} onChange={e=>setMeetingTitle(e.target.value)} placeholder="Ex. Réunion de coordination"/></div><div><label className="mb-1 block text-xs font-bold text-slate-600">Date et heure</label><Input type="datetime-local" value={meetingDate} onChange={e=>setMeetingDate(e.target.value)}/></div><div><label className="mb-1 block text-xs font-bold text-slate-600">Format</label><select value={meetingMode} onChange={e=>setMeetingMode(e.target.value as "audio"|"video")} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="video">Audio et vidéo</option><option value="audio">Audio uniquement</option></select></div><div className="sm:col-span-2"><label className="mb-1 block text-xs font-bold text-slate-600">Ordre du jour</label><Input value={meetingAgenda} onChange={e=>setMeetingAgenda(e.target.value)} placeholder="Points à traiter"/></div><div className="flex justify-end gap-2 sm:col-span-2"><Button variant="ghost" onClick={()=>setScheduleOpen(false)}>Annuler</Button><Button disabled={busy} onClick={()=>void creerReunion(false,meetingMode)} className="bg-[#10275a]">Enregistrer la réunion</Button></div></div>}
-            <div className="space-y-3">{meetings.filter(m=>m.status!=="cancelled").map(m=><div key={m.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 p-4"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10275a]"><CalendarDays className="h-5 w-5"/></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-slate-800">{m.title}</h3><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(m.status==="live"?"bg-emerald-100 text-emerald-700":m.status==="ended"?"bg-slate-100 text-slate-500":"bg-orange-50 text-orange-700")}>{m.status==="live"?"En cours":m.status==="ended"?"Terminée":"Programmée"}</span></div><p className="mt-1 text-xs text-slate-500">{dateLabel(m.scheduled_at)} · Organisée par {profileName(m.created_by)}</p>{m.agenda&&<p className="mt-1 text-xs text-slate-500">{m.agenda}</p>}</div>{m.status!=="ended"&&<Button size="sm" onClick={()=>void rejoindre(m)} disabled={!!activeMeeting} className="bg-[#10275a]">{m.status==="live"?"Rejoindre":"Participer"}</Button>}</div>)}
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold text-[#10275a]">Appels et réunions</h2><p className="text-xs text-slate-500">Un même espace pour tous les échanges.</p></div><Button size="sm" variant="outline" onClick={()=>{setEditingMeeting(null);setMeetingTitle("");setMeetingAgenda("");setMeetingDate("");setScheduleOpen(v=>!v);}}><CalendarClock className="mr-1 h-4 w-4"/> Programmer</Button></div><div className="flex flex-wrap gap-2"><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="border-[#10275a] text-[#10275a]"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="bg-[#10275a] text-white"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
+            {scheduleOpen&&<div className="grid gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-3 sm:grid-cols-2"><div className="sm:col-span-2"><label className="mb-1 block text-xs font-bold text-slate-600">Objet</label><Input value={meetingTitle} onChange={e=>setMeetingTitle(e.target.value)} placeholder="Échange du Bureau Exécutif"/></div><div><label className="mb-1 block text-xs font-bold text-slate-600">Date et heure</label><Input type="datetime-local" value={meetingDate} onChange={e=>setMeetingDate(e.target.value)}/></div><div><label className="mb-1 block text-xs font-bold text-slate-600">Mode</label><select value={meetingMode} onChange={e=>setMeetingMode(e.target.value as "audio"|"video")} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="video">Audio et vidéo</option><option value="audio">Audio uniquement</option></select></div><div className="sm:col-span-2"><label className="mb-1 block text-xs font-bold text-slate-600">Ordre du jour</label><Input value={meetingAgenda} onChange={e=>setMeetingAgenda(e.target.value)} placeholder="Points à traiter (facultatif)"/></div><div className="flex justify-end gap-2 sm:col-span-2"><Button variant="ghost" onClick={()=>{setScheduleOpen(false);setEditingMeeting(null);setMeetingTitle("");setMeetingAgenda("");setMeetingDate("");}}>Annuler</Button><Button disabled={busy} onClick={()=>void creerReunion(false,meetingMode)} className="bg-[#10275a]">{editingMeeting?"Enregistrer les modifications":"Programmer"}</Button></div></div>}
+            <div className="space-y-3">{meetings.filter(m=>m.status!=="cancelled").map(m=><div key={m.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 p-3 sm:p-4"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10275a]"><CalendarDays className="h-5 w-5"/></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-slate-800">{m.title}</h3><span className={"rounded-full px-2 py-1 text-[10px] font-bold "+(m.status==="live"?"bg-emerald-100 text-emerald-700":m.status==="ended"?"bg-slate-100 text-slate-500":"bg-orange-50 text-orange-700")}>{m.status==="live"?"En cours":m.status==="ended"?"Terminée":"Programmée"}</span></div><p className="mt-1 text-xs text-slate-500">{dateLabel(m.scheduled_at)} · {profileName(m.created_by)}</p>{m.agenda&&<p className="mt-1 text-xs text-slate-500">{m.agenda}</p>}<button type="button" onClick={()=>void partagerLien(m)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#10275a]"><Share2 className="h-3 w-3"/> Partager le lien court</button></div><div className="flex flex-wrap items-center gap-1">{m.status!=="ended"&&<Button size="sm" onClick={()=>void rejoindre(m)} disabled={!!activeMeeting} className="bg-[#10275a]">{m.status==="live"?"Rejoindre":"Participer"}</Button>}{m.created_by===userId&&m.status==="scheduled"&&<><Button size="icon" variant="outline" aria-label="Modifier" onClick={()=>{setEditingMeeting(m);setMeetingTitle(m.title);setMeetingAgenda(m.agenda);setMeetingDate(new Date(new Date(m.scheduled_at).getTime()-new Date(m.scheduled_at).getTimezoneOffset()*60000).toISOString().slice(0,16));setMeetingMode(m.media_mode);setScheduleOpen(true);}}><Pencil className="h-4 w-4"/></Button><Button size="icon" variant="destructive" aria-label="Supprimer" onClick={()=>void supprimerReunion(m)}><Trash2 className="h-4 w-4"/></Button></>}{m.created_by===userId&&m.status==="ended"&&<Button size="icon" variant="destructive" aria-label="Supprimer" onClick={()=>void supprimerReunion(m)}><Trash2 className="h-4 w-4"/></Button>}</div></div>)}
             {meetings.length===0&&<div className="rounded-2xl border border-dashed p-10 text-center"><CalendarClock className="mx-auto h-8 w-8 text-slate-300"/><p className="mt-3 font-semibold text-slate-600">Aucune réunion enregistrée</p></div>}</div>
-            <div className="rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-900"><b>Appels directs :</b> les flux audio/vidéo circulent entre les navigateurs. Le fonctionnement dépend des règles réseau et des autorisations du navigateur. Sans relais TURN, certains réseaux ne permettent pas l’établissement de la liaison.</div>
+
           </div>}
 
           {tab==="files"&&<div className="p-4 sm:p-5"><h2 className="font-bold text-[#10275a]">Documents partagés</h2><div className="grid gap-2 sm:grid-cols-2">{sharedFiles.map(f=><button key={f.id} type="button" onClick={()=>downloadFile(f)} className="flex items-center gap-3 rounded-xl border p-3 text-left hover:border-orange-300 hover:bg-orange-50/40"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10275a]"><FileText className="h-5 w-5"/></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-700">{f.file_name}</p><p className="text-[11px] text-slate-400">{(f.byte_size/1024).toFixed(0)} Ko · {dateLabel(f.created_at)}</p></div><Download className="h-4 w-4 text-slate-400"/></button>)}</div>{sharedFiles.length===0&&<p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-400">Aucun document partagé pour le moment.</p>}</div>}

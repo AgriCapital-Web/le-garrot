@@ -131,3 +131,15 @@ Supabase est désormais la source unique des données métier, de l’authentifi
 - Les panneaux de discussion, de recherche et de rédaction sont compactés afin d’augmenter la surface réellement disponible pour les messages.
 - Activation audio préparée au premier geste et notifications initialisées automatiquement lorsque l’autorisation du navigateur le permet. Les navigateurs imposent une interaction utilisateur pour débloquer le son et demander l’autorisation push ; aucune activation silencieuse au chargement ne peut contourner cette règle.
 - Cache applicatif porté à `le-garrot-app-v17`.
+
+
+### 30 décembre 2026 — Garrot_Comm : appels et réunions unifiés
+
+- Réorganisation de l’espace mobile pour donner la priorité à l’historique des messages et à la zone de rédaction ; suppression du bandeau de sécurité redondant.
+- Barre de commandes compacte : sonnerie, alertes et programmation sur une ligne ; commandes de notification réduites à des icônes sur mobile.
+- Activation des alertes et du contexte audio dès le premier geste utilisateur, dans les limites des autorisations natives du navigateur.
+- Réunions modifiables et supprimables par leur organisateur ; suppression protégée par RLS.
+- Liens courts uniques `/c/{room_code}` et ouverture directe de la salle après authentification Bureau.
+- Appels audio/vidéo réunis dans le même espace ; caméra activable pendant un appel audio ; commandes mobiles visibles ; retrait de participant limité à l’organisateur.
+- Ajout de serveurs STUN pour la négociation WebRTC ; un relais TURN reste nécessaire pour garantir les connexions derrière tous les pare-feu et NAT restrictifs.
+- Migration Supabase : code court, droits de suppression et RPC sécurisée de retrait de participant.

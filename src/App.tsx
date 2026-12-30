@@ -156,6 +156,7 @@ const App = () => (
               <Route path="/be/donnees" element={<Protege bureau permission="reports.export"><Gestion /></Protege>} />
               <Route path="/be/actualites" element={<Protege bureau permission="communication.manage"><GestionActualites /></Protege>} />
               <Route path="/be/garrot-comm" element={<Protege bureau><GarrotComm /></Protege>} />
+              <Route path="/c/:roomCode" element={<Protege bureau><GarrotComm /></Protege>} />
               <Route path="/be/avis" element={<Protege bureau permission="feedback.view"><AvisVisiteurs /></Protege>} />
               <Route path="/be/avis/tous" element={<Protege bureau permission="feedback.view"><AvisVisiteurs /></Protege>} />
               <Route path="/team" element={<LegacyRedirect to="/be" />} />
