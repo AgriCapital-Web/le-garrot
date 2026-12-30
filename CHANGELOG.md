@@ -10,3 +10,9 @@ Cette version constitue la base stable de LE GARROT. Elle reste la version de r�
 - Navigation propre à l'espace Actualités, sans l'en-tête ni le pied de page génériques du site.
 - Actualisation du cache PWA pour servir la version 2.0.0.
 
+## Correctif PWA — suppression de Progressier
+
+- Suppression du script tiers Progressier dans la page HTML.
+- Suppression de l'import du service worker Progressier ; le service worker LE GARROT gère désormais seul le cache et les notifications push.
+- Incrément du cache applicatif à `le-garrot-app-v16` pour déclencher le remplacement des anciens actifs PWA.
+- Conservation du manifeste, de l'installation native, des notifications push et du mode hors ligne.

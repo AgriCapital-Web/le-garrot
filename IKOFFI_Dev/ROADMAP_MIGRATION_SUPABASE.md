@@ -114,3 +114,11 @@ Supabase est désormais la source unique des données métier, de l’authentifi
 - Code applicatif et API mis à jour sur `main`.
 - Déploiement et tests de production non encore confirmés.
 - Compte super administrateur non encore confirmé : la page d’initialisation attend son utilisation.
+
+
+### 30 décembre 2026 — retrait de Progressier de la PWA
+
+- Cause confirmée dans le dépôt : le script tiers était chargé depuis `index.html` et le service worker externe était importé depuis `public/sw.js`.
+- Les deux références d’exécution ont été supprimées ; le service worker natif LE GARROT conserve l’app shell, le mode hors ligne et les notifications push.
+- Cache PWA renouvelé de `le-garrot-app-v15` à `le-garrot-app-v16` pour forcer le remplacement du worker et des ressources mises en cache.
+- CI et déploiement à confirmer après le commit.
