@@ -137,6 +137,7 @@ export default function GarrotComm() {
   const lastMessageId=useRef<string|null>(null);
   const ringInterval=useRef<number|undefined>(undefined);
   const ringtoneRef=useRef<HTMLAudioElement>(null);
+  const autoActivationStarted=useRef(false);
   const handledCallLinks=useRef<Set<string>>(new Set());
   const declinedCallLinks=useRef<Set<string>>(new Set());
 
@@ -310,6 +311,31 @@ export default function GarrotComm() {
       toast.error(error instanceof Error?error.message:"Activation des alertes impossible.");
     }
   };
+  useEffect(()=>{
+    // Les navigateurs exigent une première interaction pour autoriser l'audio et les notifications.
+    // On utilise cette première interaction pour préparer les deux services sans ajouter d'étape manuelle.
+    const activerAuPremierGeste=()=>{
+      if(autoActivationStarted.current)return;
+      autoActivationStarted.current=true;
+      window.removeEventListener("pointerdown",activerAuPremierGeste);
+      window.removeEventListener("keydown",activerAuPremierGeste);
+      try{
+        const AudioContextClass=window.AudioContext;
+        if(AudioContextClass){garrotAudioContext??=new AudioContextClass();void garrotAudioContext.resume().then(()=>setRingtoneEnabled(true)).catch(()=>undefined);}
+        const audio=ringtoneRef.current;
+        if(audio){audio.volume=0;audio.currentTime=0;void audio.play().then(()=>{audio.pause();audio.currentTime=0;audio.volume=0.85;setRingtoneEnabled(true);}).catch(()=>{audio.volume=0.85;});}
+      }catch{/* Audio indisponible sur cet appareil. */}
+      if(typeof Notification!=="undefined"&&Notification.permission!=="denied"&&"serviceWorker" in navigator&&"PushManager" in window){
+        void activerNotifications();
+      }
+    };
+    window.addEventListener("pointerdown",activerAuPremierGeste,{passive:true});
+    window.addEventListener("keydown",activerAuPremierGeste);
+    return()=>{
+      window.removeEventListener("pointerdown",activerAuPremierGeste);
+      window.removeEventListener("keydown",activerAuPremierGeste);
+    };
+  },[]);
   const refuserAppel=()=>{if(incomingMeeting)declinedCallLinks.current.add(incomingMeeting.id);setIncomingMeeting(null);garrotVibrate(0);};
 
   const profileName=useCallback((id:string)=>id===userId?displayName:(profiles.find(p=>p.user_id===id)?.username||"Membre du Bureau"),[userId,displayName,profiles]);
@@ -578,26 +604,32 @@ export default function GarrotComm() {
   return <BureauAppLayout>
     <audio ref={ringtoneRef} src="/garrot-ringtone.mp3" preload="auto" loop className="hidden" aria-hidden="true" />
     {incomingMeeting&&<div className="fixed inset-0 z-[120] grid place-items-center bg-[#06132e]/85 p-4 backdrop-blur-md"><div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#10275a] p-7 text-center text-white shadow-2xl"><div className="mx-auto grid h-20 w-20 animate-pulse place-items-center rounded-full bg-orange-500 shadow-lg shadow-orange-500/40"><Phone className="h-9 w-9"/></div><p className="mt-5 text-[11px] font-extrabold uppercase tracking-[.22em] text-orange-300">Appel entrant · LE GARROT</p><h2 className="mt-2 text-2xl font-extrabold">{profileName(incomingMeeting.created_by)} vous appelle</h2><p className="mt-2 text-sm text-blue-100">{incomingMeeting.title} · {incomingMeeting.media_mode==="audio"?"Appel audio":"Appel vidéo"}</p><p className="mt-1 text-xs text-blue-200">Le téléphone sonne jusqu’à votre réponse ou votre refus.</p><div className="mt-7 grid grid-cols-2 gap-3"><Button variant="destructive" onClick={refuserAppel} className="h-12 rounded-xl"><PhoneOff className="mr-2 h-4 w-4"/> Refuser</Button><Button onClick={()=>{if(incomingMeeting){const m=incomingMeeting;setIncomingMeeting(null);void rejoindre(m);}}} className="h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600"><Phone className="mr-2 h-4 w-4"/> Répondre</Button></div></div></div>}
-    <div className="flex h-[calc(100dvh-68px)] flex-col overflow-hidden bg-[#f4f6fa]">
-      <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 sm:px-7">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15"><MessageCircle className="h-6 w-6"/></div><div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-orange-600">LE GARROT - v2.0</p><h1 className="text-2xl font-extrabold tracking-tight text-[#10275a]">Garrot_Comm</h1><p className="text-xs text-slate-500">Bureau Exécutif</p></div></div>
-          <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Espace sécurisé</span><Button type="button" variant="outline" onClick={()=>void activerSonnerie()} aria-pressed={ringtoneEnabled} className="border-orange-200 text-orange-700"><Volume2 className="mr-2 h-4 w-4"/>{ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"}</Button><Button variant="outline" onClick={()=>void activerNotifications()} className="border-orange-200 text-orange-700">{notificationsEnabled?<BellRing className="mr-2 h-4 w-4"/>:<Bell className="mr-2 h-4 w-4"/>}{notificationsEnabled?"Alertes activées":"Activer les alertes"}</Button><Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="bg-orange-500 text-white hover:bg-orange-600"><CalendarClock className="mr-2 h-4 w-4"/> Programmer</Button><Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="hidden border-[#10275a] text-[#10275a] md:inline-flex"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button><Button onClick={()=>void creerReunion(true,"video")} className="hidden bg-[#10275a] text-white hover:bg-[#183a78] md:inline-flex"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button></div>
+    <div className="flex h-[calc(100dvh-68px-88px)] min-h-0 flex-col overflow-hidden bg-[#f4f6fa] lg:h-[calc(100dvh-68px)]">
+      <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 sm:px-7 sm:py-3">
+        <div className="mx-auto flex max-w-[1500px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#10275a] text-white shadow-lg shadow-blue-950/15 sm:h-12 sm:w-12 sm:rounded-2xl"><MessageCircle className="h-5 w-5 sm:h-6 sm:w-6"/></div><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-orange-600 sm:text-[11px] sm:tracking-[.2em]">LE GARROT - v2.0</p><h1 className="text-xl font-extrabold leading-tight tracking-tight text-[#10275a] sm:text-2xl">Garrot_Comm</h1><p className="text-[11px] text-slate-500 sm:text-xs">Bureau Exécutif</p></div></div>
+          <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
+            <Button type="button" variant="outline" onClick={()=>void activerSonnerie()} aria-label={ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"} title={ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"} aria-pressed={ringtoneEnabled} className="h-9 w-9 shrink-0 border-orange-200 p-0 text-orange-700 sm:h-10 sm:w-auto sm:px-3"><Volume2 className="h-4 w-4"/><span className="sr-only sm:not-sr-only sm:ml-2">{ringtoneEnabled?"Sonnerie activée":"Activer la sonnerie"}</span></Button>
+            <Button type="button" variant="outline" onClick={()=>void activerNotifications()} aria-label={notificationsEnabled?"Alertes activées":"Activer les alertes"} title={notificationsEnabled?"Alertes activées":"Activer les alertes"} aria-pressed={notificationsEnabled} className="h-9 w-9 shrink-0 border-orange-200 p-0 text-orange-700 sm:h-10 sm:w-auto sm:px-3">{notificationsEnabled?<BellRing className="h-4 w-4"/>:<Bell className="h-4 w-4"/>}<span className="sr-only sm:not-sr-only sm:ml-2">{notificationsEnabled?"Alertes activées":"Activer les alertes"}</span></Button>
+            <Button onClick={()=>{setTab("meetings");setScheduleOpen(true);}} className="h-9 shrink-0 whitespace-nowrap bg-orange-500 px-3 text-white hover:bg-orange-600 sm:h-10"><CalendarClock className="mr-1.5 h-4 w-4"/> Programmer</Button>
+            <Button onClick={()=>void creerReunion(true,"audio")} variant="outline" className="hidden border-[#10275a] text-[#10275a] md:inline-flex"><Phone className="mr-2 h-4 w-4"/> Appel audio</Button>
+            <Button onClick={()=>void creerReunion(true,"video")} className="hidden bg-[#10275a] text-white hover:bg-[#183a78] md:inline-flex"><Video className="mr-2 h-4 w-4"/> Appel vidéo</Button>
+          </div>
         </div>
       </div>
-      <div className="mx-auto grid min-h-0 w-full max-w-[1500px] flex-1 gap-3 overflow-hidden p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_350px]">
+      <div className="mx-auto grid min-h-0 w-full max-w-[1500px] flex-1 gap-2 overflow-hidden p-2 sm:gap-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_350px]">
         <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+          <div className="flex min-h-[52px] flex-nowrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 sm:px-4 sm:py-3">
             <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
               {(["chat","meetings","files"] as const).map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={"rounded-lg px-3 py-2 text-xs font-bold transition "+(tab===t?"bg-white text-[#10275a] shadow-sm":"text-slate-500 hover:text-slate-800")}>{t==="chat"?"Discussion":t==="meetings"?"Réunions":"Documents"}</button>)}
             </div>
-            {tab==="chat"&&<div className="relative w-full sm:w-56"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher un message…" className="h-9 pl-9 text-xs"/></div>}
+            {tab==="chat"&&<div className="relative w-[min(42%,13rem)] shrink-0 sm:w-56"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher…" className="h-9 pl-8 text-xs"/></div>}
           </div>
 
           {activeMeeting&&<div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-[#10275a] px-3 py-2 text-white xl:hidden"><span className="min-w-0 truncate text-xs font-semibold">Appel en cours · {activeMeeting.title}</span><div className="flex shrink-0 items-center gap-1"><button type="button" onClick={()=>toggleTrack("audio")} aria-label="Activer ou couper le microphone" className="grid h-9 w-9 place-items-center rounded-lg bg-white/10">{micOn?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</button><button type="button" onClick={()=>toggleTrack("video")} aria-label="Activer ou couper la caméra" className="grid h-9 w-9 place-items-center rounded-lg bg-white/10">{cameraOn?<Video className="h-4 w-4"/>:<VideoOff className="h-4 w-4"/>}</button><button type="button" onClick={()=>void quitter()} aria-label="Quitter l’appel" className="grid h-9 w-9 place-items-center rounded-lg bg-red-600"><PhoneOff className="h-4 w-4"/></button></div></div>}
           {tab==="chat"&&<>
-            <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[#10275a] to-[#1b3e79] px-4 py-4 text-white"><div className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><Users className="h-5 w-5"/></div><div className="min-w-0 flex-1"><h2 className="font-bold">Groupe · Bureau Exécutif</h2></div><span className="rounded-full bg-white/10 px-3 py-1 text-[11px]">{profiles.length} comptes</span></div>
-            <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#f8f9fc] p-4 sm:p-5">
+            <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-gradient-to-r from-[#10275a] to-[#1b3e79] px-3 py-2 text-white sm:gap-3 sm:px-4 sm:py-3"><div className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 sm:h-10 sm:w-10"><Users className="h-4 w-4 sm:h-5 sm:w-5"/></div><div className="min-w-0 flex-1"><h2 className="text-sm font-bold sm:text-base">Groupe · Bureau Exécutif</h2></div><span className="rounded-full bg-white/10 px-2 py-1 text-[10px] sm:px-3 sm:text-[11px]">{profiles.length} comptes</span></div>
+            <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#f8f9fc] p-3 sm:space-y-4 sm:p-5">
               {visibleMessages.length===0&&<div className="grid min-h-full place-items-center text-center"><div><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[#10275a]"><MessageCircle className="h-7 w-7"/></div><h3 className="mt-4 font-bold text-[#10275a]">La conversation commence ici</h3><p className="mt-1 text-sm text-slate-500">Partagez une information avec le Bureau Exécutif.</p></div></div>}
               {visibleMessages.map(m=>{
                 const own=m.author_id===userId;const messageFiles=files.filter(f=>f.message_id===m.id);const messageReactions=reactions.filter(r=>r.message_id===m.id);
@@ -616,9 +648,8 @@ export default function GarrotComm() {
             </div>
             {reply&&<div className="flex items-center justify-between border-t border-slate-100 bg-orange-50 px-4 py-2 text-xs"><span>Réponse à <b>{profileName(reply.author_id)}</b> : {reply.body.slice(0,90)}</span><button type="button" onClick={()=>setReply(null)} aria-label="Annuler la réponse"><X className="h-4 w-4"/></button></div>}
             {upload&&<div className="flex items-center justify-between border-t border-slate-100 px-4 py-2 text-xs"><span className="truncate">Fichier prêt : <b>{upload.name}</b> · {(upload.size/1024).toFixed(0)} Ko</span><button type="button" onClick={()=>setUpload(null)}><X className="h-4 w-4"/></button></div>}
-            <div className="sticky bottom-0 z-20 shrink-0 border-t border-slate-200 bg-white p-3 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-[0_-8px_20px_rgba(15,23,42,0.06)] sm:p-4">
+            <div className="sticky bottom-0 z-20 shrink-0 border-t border-slate-200 bg-white p-2.5 pb-[calc(env(safe-area-inset-bottom)+10px)] shadow-[0_-8px_20px_rgba(15,23,42,0.06)] sm:p-4">
               {error&&<p role="alert" className="mb-2 text-xs text-red-600">{error}</p>}
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Votre message</div>
               <div className="flex items-end gap-2">
                 <label className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" title="Joindre un document">
                   <Paperclip className="h-4 w-4"/>

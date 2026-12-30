@@ -122,3 +122,12 @@ Supabase est désormais la source unique des données métier, de l’authentifi
 - Les deux références d’exécution ont été supprimées ; le service worker natif LE GARROT conserve l’app shell, le mode hors ligne et les notifications push.
 - Cache PWA renouvelé de `le-garrot-app-v15` à `le-garrot-app-v16` pour forcer le remplacement du worker et des ressources mises en cache.
 - CI et déploiement à confirmer après le commit.
+
+
+### 30 décembre 2026 — optimisation mobile de Garrot_Comm
+
+- L’en-tête de Garrot_Comm est simplifié : retrait de « Espace sécurisé », sonnerie et alertes sous forme d’icônes sur mobile, et bouton Programmer sur la même ligne.
+- La hauteur de la vue est recalculée pour laisser visible la navigation mobile fixe et préserver la zone de rédaction.
+- Les panneaux de discussion, de recherche et de rédaction sont compactés afin d’augmenter la surface réellement disponible pour les messages.
+- Activation audio préparée au premier geste et notifications initialisées automatiquement lorsque l’autorisation du navigateur le permet. Les navigateurs imposent une interaction utilisateur pour débloquer le son et demander l’autorisation push ; aucune activation silencieuse au chargement ne peut contourner cette règle.
+- Cache applicatif porté à `le-garrot-app-v17`.

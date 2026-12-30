@@ -16,3 +16,12 @@ Cette version constitue la base stable de LE GARROT. Elle reste la version de r�
 - Suppression de l'import du service worker Progressier ; le service worker LE GARROT gère désormais seul le cache et les notifications push.
 - Incrément du cache applicatif à `le-garrot-app-v16` pour déclencher le remplacement des anciens actifs PWA.
 - Conservation du manifeste, de l'installation native, des notifications push et du mode hors ligne.
+
+## Correctif mobile — Garrot_Comm
+
+- Suppression de la mention « Espace sécurisé » dans l’en-tête.
+- Sonnerie, alertes et programmation alignées sur une seule rangée ; commandes de sonnerie et d’alertes réduites à des icônes sur mobile.
+- Initialisation automatique de l’audio et proposition d’autorisation des notifications au premier geste utilisateur, conformément aux restrictions des navigateurs ; les autorisations déjà accordées sont réutilisées.
+- Réorganisation de la hauteur mobile pour tenir compte de la navigation fixe du Bureau et agrandir la zone de lecture des messages.
+- Réduction de la hauteur des en-têtes, de la recherche et du formulaire de rédaction pour donner davantage d’espace aux échanges.
+- Renouvellement du cache PWA vers `le-garrot-app-v17`.

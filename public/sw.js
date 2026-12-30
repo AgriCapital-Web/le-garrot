@@ -1,4 +1,4 @@
-const CACHE_NAME = "le-garrot-app-v16";
+const CACHE_NAME = "le-garrot-app-v17";
 const APP_SHELL = ["/", "/login", "/be/login", "/join", "/about", "/how", "/actualites", "/manifest.webmanifest", "/offline.html", "/logo-le-garrot.png", "/favicon.svg", "/pwa-icon-192.png", "/pwa-icon-512.png", "/pwa-icon-maskable-512.png", "/og-image-share-v4.jpg"];
 self.addEventListener("install", (event) => { event.waitUntil((async () => { const cache = await caches.open(CACHE_NAME); await Promise.all(APP_SHELL.map((path) => cache.add(path).catch(() => undefined))); await self.skipWaiting(); })()); });
 self.addEventListener("message", (event) => { if (event.data?.type === "SKIP_WAITING") void self.skipWaiting(); });
